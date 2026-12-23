@@ -39,7 +39,7 @@ pushes to `main`, with `GAME_WIN_POINTS=5`.
 
 ## Structure
 
-- `src/pages/`: one component per route: `/` lobby, `/room/:roomCode` waiting
+- `src/pages/`: one component per route: `/` landing, `/lobby` rooms, `/room/:roomCode` waiting
   room, `/game/:gameRoomCode` table, `/practice`, `/profile`, `/leaderboard`.
 - `src/hooks/`: REST reads (React Query), socket subscriptions and reconnects.
 - `src/game/`, `src/rooms/`: pure selectors.
@@ -50,6 +50,21 @@ pushes to `main`, with `GAME_WIN_POINTS=5`.
   bridges WebSocket upgrades to Render.
 - `public/images/cards/`: card images named `<value>_<suit>.png`, with the
   suit spelled `denari` (the database uses `denara`). `PlayingCard` maps it.
+
+The landing page at `/` stays accessible after sign-in and never loads room
+data. "Fammi giocare" opens the protected lobby at `/lobby`, asking visitors
+to sign in first. Invitation codes survive sign-in. The BECCA logo opens the landing page; the
+header has no separate play button. Both landing calls to action use the same "Fammi giocare" button. Route changes slide like
+slides in a presentation: deeper pages push left, going back pushes right; with
+reduced motion they only fade. The header portals to `<body>`, so it stays
+fixed while the page content slides. "Come si gioca" opens
+Wikipedia's Marafone rules in a new tab instead of an in-app modal. Leaving a game
+or pausing practice returns to the lobby, not the landing page.
+
+The waiting room keeps the purple/lime arcade identity. Invites, players and
+bot settings have separate sections. Enabling bots selects Medio; the visible
+difficulty choices allow Medio, Forte or Esperto. Changing bot settings resets
+everyone's ready state; friends can still take empty seats before the game starts.
 
 ## Deploy
 

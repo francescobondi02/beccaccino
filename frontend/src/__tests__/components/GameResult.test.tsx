@@ -14,13 +14,13 @@ function result(): GameResultData {
         busso: seat < 2 ? 2 : 0, acesCaptured: seat === 2 ? 2 : 0,
         acesLost: seat === 1 ? 2 : 0,
       })),
-      rounds: [{ number: 1, winnerTeam: 0, score: { team0: { points: 7, figures: 1 }, team1: { points: 4, figures: 1 } } }],
+      rounds: [{ number: 1, winnerTeam: 0, score: { team0: { points: 7 }, team1: { points: 4 } } }],
     },
   };
 }
 
 describe("GameResult", () => {
-  it("shows tied awards, team totals and round figures without a dialog", () => {
+  it("shows tied awards, team totals and round points without a dialog", () => {
     render(<GameResult result={result()} myTeam={0} onHome={vi.fn()} isReturningHome={false} />);
     expect(screen.getByRole("heading", { name: "Vittoria!" })).toHaveFocus();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -29,7 +29,7 @@ describe("GameResult", () => {
     expect(within(busso).getByText("2")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Cacciatore di assi" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Assi in fuga" })).toBeInTheDocument();
-    expect(screen.getByText("7 punti · 1 figure")).toBeInTheDocument();
+    expect(screen.getByText("7 punti")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Torna alla lobby" })).toBeEnabled();
   });
 

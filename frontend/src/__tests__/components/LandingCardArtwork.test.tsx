@@ -23,7 +23,7 @@ describe("LandingCardArtwork", () => {
     const onPlay = vi.fn();
     const { container } = render(
       <>
-        <ArcadeHero onPlay={vi.fn()} onRules={vi.fn()} motionStopped />
+        <ArcadeHero onPlay={vi.fn()} motionStopped />
         <PlayingCard suit="denara" value="tre" onClick={onPlay} clickable />
       </>,
     );

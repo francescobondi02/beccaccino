@@ -54,6 +54,7 @@ export class BotPlayer {
   // ------------------------------------------------------------------
 
   async createRoom(): Promise<string> {
+    await this.page.goto("/lobby");
     await this.page.getByTestId("create-room-button").click();
     // Navigates to /room/:code
     await this.page.waitForURL(/\/room\//);
@@ -63,6 +64,7 @@ export class BotPlayer {
   }
 
   async joinRoomByCode(code: string): Promise<void> {
+    await this.page.goto("/lobby");
     await this.page.getByTestId("room-code-input").fill(code);
     await this.page.getByTestId("join-by-code-button").click();
     await this.page.waitForURL(/\/room\//);
@@ -112,7 +114,10 @@ export class BotPlayer {
     await this.page
       .getByTestId(`suit-button-${suit}`)
       .waitFor({ state: "visible", timeout: 10_000 });
-    await this.page.getByTestId(`suit-button-${suit}`).click();
+    await this.page.getByTestId(`suit-button-${suit}`).click({ timeout: 10_000 });
+    // Radix keeps the closing dialog mounted during its exit animation.
+    // A turn driver must not mistake it for another briscola choice.
+    await expect(this.page.getByTestId(`suit-button-${suit}`)).toHaveCount(0);
   }
 
   async playFirstAvailableCard(): Promise<void> {
@@ -131,10 +136,11 @@ export class BotPlayer {
 
     await playableCard.click();
 
+    // The player who leads picks a card first, then says nothing through the bubbles on their pill.
     if (leadsTrick) {
-      const signalNone = this.page.getByTestId("signal-button-none");
-      await expect(signalNone).toBeVisible();
-      await signalNone.click();
+      const none = this.page.getByTestId("signal-option-none");
+      await expect(none).toBeVisible();
+      await none.click();
     }
 
     await expect(this.page.getByTestId(cardTestId)).toHaveCount(0);

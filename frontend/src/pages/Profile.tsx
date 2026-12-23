@@ -162,7 +162,6 @@ const Profile = () => {
             <span className="club-eyebrow"><Zap size={15} /> IL TUO ANGOLO DI BECCA</span>
             <h1 id="profile-title" className="arcade-page-title">Il mio <em>profilo</em></h1>
             <p>Il tuo nome. Le tue vittorie.<br />La prossima partita è tutta da scrivere.</p>
-            <Link className="club-text-button" to="/leaderboard">Sfida la classifica <ArrowUpRight size={19} /></Link>
           </div>
           <Card className="arcade-player-card">
             <CardHeader className="arcade-player-heading flex-row space-y-0">
@@ -309,7 +308,7 @@ const Profile = () => {
                       <p className="text-sm text-muted-foreground mt-1">
                         Gioca la tua prima partita per vedere le statistiche!
                       </p>
-                      <Button asChild className="mt-5"><Link to="/">Vai ai tavoli <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
+                      <Button asChild className="mt-5"><Link to="/lobby">Vai ai tavoli <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
                     </div>
                   ) : (
                     <ol className="arcade-match-list">

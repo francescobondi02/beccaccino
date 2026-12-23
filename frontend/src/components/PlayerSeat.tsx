@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui/card";
 import SignalBadge from "@/components/SignalBadge";
 
 interface SeatPlayer {
@@ -11,23 +10,29 @@ interface SeatPlayer {
 interface PlayerSeatProps {
   player: SeatPlayer;
   isTurn: boolean;
+  isSelf?: boolean;
   showRole?: boolean;
   countdown?: number | null;
   signal?: string | null;
   // Present only on the vertical-axis seats (self + partner), which Playwright
-  // targets by testid and which use wider horizontal padding than the side seats.
+  // targets by testid.
   testId?: string;
+  // Makes the seat a button (used by the local player to open the signal picker).
+  onToggle?: () => void;
+  expanded?: boolean;
 }
 
 const PlayerSeat = ({
   player,
   isTurn,
+  isSelf = false,
   showRole = false,
   countdown,
   signal,
   testId,
+  onToggle,
+  expanded,
 }: PlayerSeatProps) => {
-  const padding = testId ? "px-4" : "px-3";
   const testAttrs = testId
     ? {
         "data-testid": testId,
@@ -35,34 +40,28 @@ const PlayerSeat = ({
         "data-is-turn": isTurn,
       }
     : {};
+  const relation = isSelf ? "self" : player.isTeammate ? "partner" : "opponent";
+  const role = `${showRole ? `${player.isTeammate ? "Socio" : "Avversario"}${player.botModel ? " · " : ""}` : ""}${player.botModel ? "BOT" : ""}`;
+
+  const Root = onToggle ? "button" : "div";
+  const toggleProps = onToggle
+    ? { type: "button" as const, onClick: onToggle, "aria-expanded": expanded, "aria-label": `${player.username}: segnali per la presa`, title: "Dichiara un segnale" }
+    : {};
 
   return (
-    <Card
-      {...testAttrs}
-      className={`circolo-seat ${padding} border-[hsl(39_45%_50%_/_0.52)] py-2.5 bg-card/95 backdrop-blur-sm transition-[box-shadow,transform] ${
-        isTurn ? "circolo-seat-active ring-2 ring-primary" : ""
-      }`}
-    >
-      <p className="text-sm font-semibold leading-tight" title={player.username}>{player.username}</p>
-      {(showRole || player.botModel) && (
-        <p className="text-xs text-muted-foreground">
-          {showRole && `${player.isTeammate ? "Socio" : "Avversario"}${player.botModel ? " · " : ""}`}
-          {player.botModel && "Bot in gioco"}
-        </p>
-      )}
-      {isTurn && countdown != null && (
-        <p
-          className={`text-xs font-bold mt-0.5 ${
-            countdown <= 10
-              ? "text-destructive animate-pulse"
-              : "text-accent"
-          }`}
-        >
-          {countdown}s
-        </p>
-      )}
-      {signal && <SignalBadge signal={signal} />}
-    </Card>
+    <Root {...testAttrs} {...toggleProps} className="game-seat" data-turn={isTurn} data-relation={relation} data-vertical={Boolean(testId)} data-actionable={Boolean(onToggle)}>
+      <span className="game-seat-portrait">
+        <span className="game-seat-avatar" aria-hidden="true">{player.username.trim().charAt(0) || "?"}</span>
+      </span>
+      <span className="game-seat-text">
+        <strong className="game-seat-name" title={player.username}>{player.username}</strong>
+        {role && <span className="game-seat-role">{role}</span>}
+        {isTurn && countdown != null && (
+          <span className="game-seat-timer" data-urgent={countdown <= 10}>{countdown}s</span>
+        )}
+      </span>
+      {signal && <SignalBadge signal={signal} username={player.username} />}
+    </Root>
   );
 };
 

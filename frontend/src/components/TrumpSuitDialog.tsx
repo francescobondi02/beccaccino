@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -6,7 +6,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import PlayingCard from "./PlayingCard";
 import { cardKey } from "@/game/presentation";
 import type { Card } from "@contract/cards";
@@ -26,6 +25,14 @@ const italianSuits = [
   { name: "Bastoni", value: "bastoni", img: "/images/semi/bastoni_seme.png" },
 ];
 
+// Strongest first, as in the rules.
+const STRENGTH = ["tre", "due", "asso", "re", "cavallo", "fante", "sette", "sei", "cinque", "quattro"];
+
+function sortedHand(cards: Card[]): Card[] {
+  const suitOrder = (suit: string) => italianSuits.findIndex((candidate) => candidate.value === suit);
+  return [...cards].sort((a, b) => suitOrder(a.suit) - suitOrder(b.suit) || STRENGTH.indexOf(a.value) - STRENGTH.indexOf(b.value));
+}
+
 const TrumpSuitDialog = ({
   open,
   onSelectSuit,
@@ -33,70 +40,66 @@ const TrumpSuitDialog = ({
   actions,
   disabled = false,
 }: TrumpSuitDialogProps) => {
+  // Pointing at a suit lifts the cards of that suit in the hand and dims the rest.
+  const [focusedSuit, setFocusedSuit] = useState<string | null>(null);
+  const hand = sortedHand(myCards);
+  const countOf = (suit: string) => myCards.filter((card) => card.suit === suit).length;
+
   return (
     <Dialog open={open} onOpenChange={() => {}}>
       <DialogContent
-        className="max-w-4xl max-h-[90vh] overflow-y-auto border-[hsl(39_45%_50%_/_0.7)] bg-card shadow-2xl [&>button]:hidden"
+        className="trump-dialog [&>button]:hidden"
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
+        // Keep the hand in its neutral state until the player points at a suit.
+        onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-center">
-            Scegli la briscola
-          </DialogTitle>
-          <DialogDescription className="text-center">
-            Osserva la tua mano e seleziona il seme che sarà la briscola per
-            questa smazzata.
+        <DialogHeader className="trump-head">
+          <DialogTitle>Scegli la briscola</DialogTitle>
+          <DialogDescription>
+            Guarda la tua mano, poi scegli il seme che comanda questa smazzata.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Carte in mano */}
-        <div className="my-6">
-          <h3 className="text-sm font-semibold text-muted-foreground mb-3 text-center">
-            La tua mano
-          </h3>
-          <div className="flex gap-2 flex-wrap justify-center max-w-3xl mx-auto">
-            {myCards.map((card) => (
-              <PlayingCard
-                key={cardKey(card)}
-                suit={card.suit}
-                value={card.value}
-                size="sm"
-              />
-            ))}
-          </div>
-        </div>
+        <section className="trump-hand" aria-label="La tua mano">
+          {hand.map((card) => (
+            <PlayingCard
+              key={cardKey(card)}
+              suit={card.suit}
+              value={card.value}
+              size="lg"
+              className="trump-card"
+              data-dim={focusedSuit !== null && card.suit !== focusedSuit}
+              data-match={focusedSuit === card.suit}
+            />
+          ))}
+        </section>
 
-        {/* Selezione briscola */}
-        <div>
-          <h3 className="text-sm font-semibold text-muted-foreground mb-3 text-center">
-            Seleziona la briscola
-          </h3>
-          <div className="grid grid-cols-4 gap-3">
-            {italianSuits.map((suit) => (
-              <Button
+        <div className="trump-suits" role="group" aria-label="Seleziona la briscola">
+          {italianSuits.map((suit) => {
+            const count = countOf(suit.value);
+            return (
+              <button
                 key={suit.value}
-                variant="outline"
-                size="lg"
-                className="h-24 flex flex-col gap-2 border-border/80 bg-secondary/35 hover:border-accent hover:bg-accent/10 hover:text-foreground transition-[transform,border-color,background-color] hover:-translate-y-0.5"
+                type="button"
+                className="trump-suit"
                 onClick={() => onSelectSuit(suit.value)}
+                onMouseEnter={() => setFocusedSuit(suit.value)}
+                onMouseLeave={() => setFocusedSuit(null)}
+                onFocus={() => setFocusedSuit(suit.value)}
+                onBlur={() => setFocusedSuit(null)}
                 disabled={disabled}
                 data-testid={`suit-button-${suit.value}`}
               >
-                <img
-                  src={suit.img}
-                  alt={suit.name}
-                  className="w-10 h-10 object-contain"
-                />
-                <span className="text-sm font-semibold">{suit.name}</span>
-              </Button>
-            ))}
-          </div>
+                <img src={suit.img} alt={suit.name} />
+                <span className="trump-suit-name">{suit.name}</span>
+                <span className="trump-suit-count">{count === 1 ? "1 carta" : `${count} carte`}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {actions && (
-          <div className="border-t border-border pt-4">{actions}</div>
-        )}
+        {actions && <div className="trump-actions">{actions}</div>}
       </DialogContent>
     </Dialog>
   );

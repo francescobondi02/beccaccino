@@ -10,9 +10,9 @@ export const tablePlayers = (names = ["Giulia", "Luca", "Marta", "Diego"]): Game
 
 export const cardsOf = (suit: Suit, values: CardValue[]): Card[] => values.map((value) => ({ suit, value }));
 
-export const score = (team0Points = 0, team1Points = 0, team0Figures = 0, team1Figures = 0): Score => ({
-  team0: { points: team0Points, figures: team0Figures },
-  team1: { points: team1Points, figures: team1Figures },
+export const score = (team0Points = 0, team1Points = 0): Score => ({
+  team0: { points: team0Points },
+  team1: { points: team1Points },
 });
 
 export const gameState = (overrides: Partial<GameState> = {}): GameState => ({

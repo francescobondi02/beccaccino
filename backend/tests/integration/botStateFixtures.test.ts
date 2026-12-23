@@ -72,10 +72,9 @@ describe("Bot state serializer matches the Python fixtures", () => {
     expect(withSignals.length).toBeGreaterThan(0);
     expect([...seatsCovered].sort()).toEqual([0, 1, 2, 3]);
 
-    // A remainder-carrying score is the whole point of the scores case: raw
-    // points that divide evenly would pass even if figures were dropped.
+    // Only whole points count, so cumulative raw scores are always multiples of 3.
     const rawScores = withScores.flatMap((c) => Object.values(c.state.total_scores));
-    expect(rawScores.some((raw) => raw % 3 !== 0)).toBe(true);
+    expect(rawScores.every((raw) => raw % 3 === 0)).toBe(true);
   });
 });
 

@@ -35,6 +35,7 @@ class Signal(Enum):
 TEAM_OF_SEAT = {0: 0, 1: 1, 2: 0, 3: 1}
 WIN_POINTS = 41
 CRICCA_RAW_BONUS = 9  # +3 real points, in raw×3 units
+RAW_PER_POINT = 3  # raw points are thirds of a real point
 
 
 @dataclass
@@ -315,9 +316,15 @@ class BeccaGame:
             info["cricca"] = True
             info["cricca_team"] = caller_team
 
-        # Accumulate
-        self.total_scores[0] += scores["team0"]["raw"]
-        self.total_scores[1] += scores["team1"]["raw"]
+        # Only whole points count. Each team's round score is rounded DOWN to whole
+        # points and the leftover thirds ("figures", 0-2) are discarded: they are never
+        # added to later rounds. A round hands out 35 raw = 11 points + 2 thirds, so
+        # the two teams' points always sum to 11 (14 with Cricca) and 2 thirds are
+        # always lost. total_scores stays in raw units (always a multiple of 3)
+        # because the observation encoder and the bot service use raw units.
+        # Mirrors backend/src/domain/game/gameScore.ts (sumRoundScores).
+        self.total_scores[0] += scores["team0"]["points"] * RAW_PER_POINT
+        self.total_scores[1] += scores["team1"]["points"] * RAW_PER_POINT
 
         # Determine round winner
         if scores["team0"]["points"] > scores["team1"]["points"]:

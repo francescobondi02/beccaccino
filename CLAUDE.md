@@ -31,7 +31,9 @@ Clients send changes over REST and receive state over Socket.IO. Each push of
 - **Cricca**: the caller holds tre, due and asso of the briscola. `Round.cricca`.
 - **Signal**: an optional call by the player who leads a trick: `striscio`,
   `busso` or `volo`. Everyone sees it.
-- **Raw score**: points in thirds. Real points = `raw // 3`, figures = `raw % 3`.
+- **Raw score**: points in thirds, stored per round. Whole points = `raw // 3`.
+  The leftover thirds (`raw % 3`, the "figures") are discarded when the round
+  ends and never carried to later rounds.
 - **Target**: `GAME_WIN_POINTS`, default 41 real points.
 - **Timeout**: a human did not act before the deadline. The server plays for them.
 - **Bot tier**: `facile`, `medio`, `forte` or `esperto`. Stored in
@@ -50,6 +52,11 @@ Clients send changes over REST and receive state over Socket.IO. Each push of
 - Strength, high to low: tre, due, asso, re, cavallo, fante, sette, sei, cinque, quattro.
 - Raw points: asso 3; tre, due, re, cavallo, fante 1; others 0. The last trick
   adds 3. A round gives 35 raw. Cricca adds 9 raw to the caller's team.
+- Only whole points count. Each team's round score is `raw // 3` and the leftover
+  thirds are thrown away at the end of every round: they are never summed into
+  later rounds. 35 raw = 11 points + 2 thirds, so the two teams' round points
+  always add up to 11 (14 with cricca) and the game total is the sum of whole
+  points per round. The UI shows whole points only.
 - The game ends after the round in which a team reaches the target. If both
   teams reach it, more real points win; an exact tie goes to the caller's team.
 
@@ -131,8 +138,9 @@ service. See [ai/CLAUDE.md](./ai/CLAUDE.md).
 Models: `User`, `GameRoom`, `Player`, `Round`, `Trick`, `PlayedCard`,
 `HandCard`. Prisma enums are lowercase: `denara`, `asso`.
 
-- `Round.team0Raw` and `team1Raw` store raw points. `toTeamScore`
-  (`domain/game/gameScore.ts`) turns raw into points and figures.
+- `Round.team0Raw` and `team1Raw` store raw points. `rawToPoints` and
+  `sumRoundScores` (`domain/game/gameScore.ts`) turn them into whole points; the
+  game total sums whole points per round. `ai/becca_env/game.py` mirrors this.
 - `Round.callerId` and `GameRoom.winnerTeam` are stored, not derived.
 - `PlayedCard.autoPlayed` and `Round.briscolaAutoChosen` mark moves the server
   chose. Exclude them from training labels.

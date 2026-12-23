@@ -1,13 +1,12 @@
-import { User, LogOut, Trophy, Zap } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { ChevronDown, User, LogOut, Trophy, Zap } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ArcadeMenuContent, ArcadeMenuItem } from "@/components/ArcadeMenu";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
@@ -20,7 +19,6 @@ interface HeaderProps {
 
 const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const username = user?.username;
 
@@ -53,12 +51,13 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
       .slice(0, 2);
   };
 
-  return (
+  // Portaled to <body> so the page transition in App.tsx never moves the navbar.
+  return createPortal(
     <header className="club-header arcade-header">
       <div className="arcade-header-inner">
         <button
           type="button"
-          aria-label="Beccaccino, torna alla lobby"
+          aria-label="Beccaccino, torna alla home"
           className="club-brand"
           onClick={() => void handleNavigate("/")}
         >
@@ -66,52 +65,32 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
           <span>BECCA<span className="club-brand-caption">VECCHIA SCUOLA. NUOVA ENERGIA.</span></span>
         </button>
 
-        {pathname !== "/" && (
-          <nav aria-label="Navigazione principale">
-            <button onClick={() => void handleNavigate("/")}>Gioca</button>
-            <button aria-current={pathname === "/leaderboard" ? "page" : undefined} onClick={() => void handleNavigate("/leaderboard")}>Classifica</button>
-          </nav>
-        )}
-
         {username ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                aria-label="Menu account"
-                className="flex items-center gap-2 text-foreground hover:bg-secondary hover:text-foreground"
-              >
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-gradient-primary text-primary-foreground">
-                    {getInitials(username)}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="font-medium">{username}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 bg-popover z-50">
-              <DropdownMenuLabel>Il mio account</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => void handleNavigate("/profile")}>
-                <User className="mr-2 h-4 w-4" />
-                <span>Profilo</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void handleNavigate("/leaderboard")}>
-                <Trophy className="mr-2 h-4 w-4" />
-                <span>Classifica</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => void handleLogout()}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Esci</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Menu account" className="account-chip">
+                  <Avatar className="arcade-avatar">
+                    <AvatarFallback>{getInitials(username)}</AvatarFallback>
+                  </Avatar>
+                  <span className="account-chip-name">{username}</span>
+                  <ChevronDown className="account-chip-caret" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <ArcadeMenuContent>
+                <ArcadeMenuItem icon={<User />} title="Profilo" description="Statistiche e partite" onSelect={() => void handleNavigate("/profile")} />
+                <ArcadeMenuItem icon={<Trophy />} title="Classifica" description="I migliori giocatori" onSelect={() => void handleNavigate("/leaderboard")} />
+                <DropdownMenuSeparator className="arcade-menu-separator" />
+                <ArcadeMenuItem icon={<LogOut />} title="Esci" description="Disconnetti l'account" onSelect={() => void handleLogout()} />
+              </ArcadeMenuContent>
+            </DropdownMenu>
+          </div>
         ) : (
           <Button onClick={() => onAuthenticate ? onAuthenticate() : void handleNavigate("/")} data-testid="open-auth-button">Accedi</Button>
         )}
       </div>
-    </header>
+    </header>,
+    document.body,
   );
 };
 

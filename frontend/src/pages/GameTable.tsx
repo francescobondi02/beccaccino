@@ -7,7 +7,6 @@ import LastTrickDialog from "@/components/LastTrickDialog";
 import RoundEndDialog from "@/components/RoundEndDialog";
 import GameResult from "@/components/GameResult";
 import GameChat from "@/components/GameChat";
-import SignalDialog from "@/components/SignalDialog";
 import ConnectionBanner from "@/components/ConnectionBanner";
 import AuthErrorState from "@/components/AuthErrorState";
 import GameBoard from "@/components/game/GameBoard";
@@ -24,11 +23,11 @@ import { useGameTable } from "@/hooks/useGameTable";
 import { useConnectionStatus } from "@/hooks/useConnectionStatus";
 import { useTurnCountdown } from "@/hooks/useTurnCountdown";
 import { useRoundDeal } from "@/hooks/useRoundDeal";
-import { positionPlayers } from "@/game/presentation";
+import { cardKey, positionPlayers } from "@/game/presentation";
 
 const LOAD_ERRORS: Record<number, { message: string; leaveTo: (roomCode: string) => string }> = {
-  404: { message: "La stanza non esiste più", leaveTo: () => "/" },
-  403: { message: "Non sei un giocatore in questa stanza", leaveTo: () => "/" },
+  404: { message: "La stanza non esiste più", leaveTo: () => "/lobby" },
+  403: { message: "Non sei un giocatore in questa stanza", leaveTo: () => "/lobby" },
   400: { message: "La partita non è ancora iniziata", leaveTo: (roomCode) => `/room/${roomCode}` },
 };
 
@@ -54,8 +53,10 @@ const GameTable = () => {
     currentSignal,
     currentTurnUserId,
     turnDeadline,
+    turnStartedAt,
     playableCards,
     roundDeal,
+    summaryEndsAt,
     applyGameState,
     refetchGameState,
   } = useGameTable(gameRoomCode, userId);
@@ -81,10 +82,9 @@ const GameTable = () => {
   const [isResuming, setIsResuming] = useState(false);
   const [confirmPausedAbandon, setConfirmPausedAbandon] = useState(false);
 
-  // Leader card waiting for a signal choice
+  // Card picked to open the trick, waiting for the player to choose a signal (or none).
   const [pendingCard, setPendingCard] = useState<PlayingCard | null>(null);
   const [isPlayingCard, setIsPlayingCard] = useState(false);
-  const signalDialogOpen = pendingCard !== null && !isPlayingCard;
   const [isChoosingTrump, setIsChoosingTrump] = useState(false);
 
   const cleanupRoom = useCallback(async (): Promise<void> => {
@@ -107,9 +107,8 @@ const GameTable = () => {
   }, [loadError, isReturningHome, gameRoomCode, navigate]);
 
   useEffect(() => {
-    if (myPlayer?.abandoned && !result) navigate("/");
-    if (myBotControlled) setPendingCard(null);
-  }, [myPlayer?.abandoned, myBotControlled, result, navigate]);
+    if (myPlayer?.abandoned && !result) navigate("/lobby");
+  }, [myPlayer?.abandoned, result, navigate]);
 
   // Il caller vede il dialog briscola (non chiudibile) finché non sceglie.
   const trumpDialogOpen =
@@ -124,19 +123,20 @@ const GameTable = () => {
     !result;
 
   useEffect(() => {
-    if (gameStatus === "paused") setPendingCard(null);
-    else setConfirmPausedAbandon(false);
+    if (gameStatus !== "paused") setConfirmPausedAbandon(false);
   }, [gameStatus]);
 
+  // Only the player who opens the trick may signal; the picker appears once a card is chosen.
+  const opensTrick = currentTurnUserId === userId && playedCards.length === 0 && playableCards.length > 0 && !myBotControlled && !isPlayingCard;
   useEffect(() => {
-    if (pendingCard && (
-      currentTurnUserId !== userId ||
-      playedCards.length > 0 ||
-      !gameState?.myHand.some((card) => card.suit === pendingCard.suit && card.value === pendingCard.value)
-    )) {
-      setPendingCard(null);
-    }
-  }, [pendingCard, currentTurnUserId, userId, playedCards.length, gameState?.myHand]);
+    if (!opensTrick || gameStatus === "paused") setPendingCard(null);
+  }, [opensTrick, gameStatus]);
+  useEffect(() => {
+    if (!pendingCard) return;
+    const cancelOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setPendingCard(null); };
+    window.addEventListener("keydown", cancelOnEscape);
+    return () => window.removeEventListener("keydown", cancelOnEscape);
+  }, [pendingCard]);
 
   const playersWithPositions = positionPlayers(gameState?.players ?? [], userId);
 
@@ -166,13 +166,11 @@ const GameTable = () => {
   const handleCardClick = async (card: PlayingCard) => {
     if (isPlayingCard) return;
 
-    // If trick leader (no cards on table), show signal dialog
+    // Leading: select the card first (pick it again to change your mind), then choose a signal.
     if (playedCards.length === 0) {
-      setPendingCard(card);
+      setPendingCard((current) => (current && cardKey(current) === cardKey(card) ? null : card));
       return;
     }
-
-    // Not trick leader — play immediately
     await sendPlayCard(card);
   };
 
@@ -202,7 +200,7 @@ const GameTable = () => {
     setIsReturningHome(true);
     try {
       await cleanupRoom();
-      navigate("/");
+      navigate("/lobby");
     } catch (error) {
       console.error("Error leaving game:", error);
       toast.error("Impossibile abbandonare la partita. Riprova.");
@@ -215,11 +213,14 @@ const GameTable = () => {
     setBusy: (busy: boolean) => void,
     failure: string,
     onSuccess: () => unknown,
+    stayBusy = false,
   ) => {
     setBusy(true);
     try {
       await apiPost(`/rooms/${gameRoomCode}/${action}`, {});
       await onSuccess();
+      // The page slides out after navigating; staying busy keeps the paused dialog from flashing.
+      if (stayBusy) return;
     } catch (error) {
       console.error(`Error on ${action}:`, error);
       toast.error(failure);
@@ -228,7 +229,7 @@ const GameTable = () => {
   };
 
   const handlePause = () =>
-    roomAction("pause", setIsPausing, "Impossibile mettere in pausa l'allenamento. Riprova.", () => navigate("/"));
+    roomAction("pause", setIsPausing, "Impossibile mettere in pausa l'allenamento. Riprova.", () => navigate("/lobby"), true);
   const handleResume = () =>
     roomAction("resume", setIsResuming, "Impossibile riprendere l'allenamento. Riprova.", refetchGameState);
   const handleResumeControl = () =>
@@ -243,6 +244,16 @@ const GameTable = () => {
         onLeave={() => void handleReturnHome()}
       />
     ) : null;
+
+  const gameMenu = gameActions && (
+    <GameActions
+      layout="menu"
+      isPausing={isPausing}
+      isLeaving={isReturningHome}
+      onPause={gameState?.isPractice ? () => void handlePause() : undefined}
+      onLeave={() => void handleReturnHome()}
+    />
+  );
 
   if (authError) {
     return <AuthErrorState onRetry={retryAuth} />;
@@ -317,7 +328,6 @@ const GameTable = () => {
       <ConnectionBanner status={connectionStatus} />
 
       <GameScoreHeader
-        roomCode={gameRoomCode}
         briscola={round?.briscola}
         roundNumber={round?.number}
         trickNumber={completedTrick?.trickNumber ?? gameState.trick?.number ?? null}
@@ -331,6 +341,7 @@ const GameTable = () => {
         currentSignal={currentSignal}
         notice={myBotControlled ? "Un bot gioca al tuo posto. Premi Riprendi controllo per tornare a giocare." : notice}
         countdown={deal.phase === "ready" ? countdown : null}
+        turnWindow={deal.phase === "ready" && turnStartedAt !== null && turnDeadline !== null ? { startsAt: turnStartedAt, endsAt: turnDeadline } : null}
         playedCards={playedCards}
         animatedCard={animatedCard}
         completedTrick={completedTrick}
@@ -342,51 +353,40 @@ const GameTable = () => {
         playableCards={myBotControlled || isPlayingCard ? [] : playableCards}
         onCardClick={(card) => void handleCardClick(card)}
         deal={deal}
-      >
-        <div key="table-tools" className="arcade-game-tools relative flex flex-wrap justify-end gap-2 self-end">
-          <GameChat
-            roomCode={gameRoomCode ?? ""}
-            userId={userId}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setLastTrickDialogOpen(true)}
-          >
-            <History className="h-4 w-4" aria-hidden="true" />
-            Ultima presa
+        signalPicker={opensTrick ? { open: pendingCard !== null, onSelect: handleSignalSelect, onCancel: () => setPendingCard(null) } : null}
+        selectedCard={pendingCard}
+      />
+
+      <div className="arcade-game-tools absolute right-4 top-4 z-30 flex flex-wrap items-center justify-end gap-2" data-testid="game-tools">
+        <span className="rounded-full border border-border/70 bg-card/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur-sm">
+          Tavolo <span className="font-mono font-semibold tracking-wider text-foreground">{gameRoomCode}</span>
+        </span>
+        <GameChat roomCode={gameRoomCode ?? ""} userId={userId} />
+        <Button variant="secondary" size="icon" onClick={() => setLastTrickDialogOpen(true)} aria-label="Ultima presa" data-tooltip="Ultima presa">
+          <History className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        {!trumpDialogOpen && gameMenu}
+        {myBotControlled && !result && (
+          <Button size="sm" disabled={isResuming} onClick={() => void handleResumeControl()}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Riprendi controllo
           </Button>
-          {myBotControlled && !result && (
-            <Button size="sm" disabled={isResuming} onClick={() => void handleResumeControl()}>
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Riprendi controllo
-            </Button>
-          )}
-          {!myBotControlled && round?.briscola === null && round.callerUserId === userId && (
-            <Button
-              variant="default"
-              size="sm"
-              disabled
-              title="La scelta si apre appena le carte sono pronte"
-              data-testid="choose-trump-button"
-            >
-              <Crown className="h-4 w-4" aria-hidden="true" />
-              Scegli la briscola
-            </Button>
-          )}
-          {!trumpDialogOpen && gameActions}
-        </div>
-      </GameBoard>
+        )}
+        {!myBotControlled && round?.briscola === null && round.callerUserId === userId && (
+          <Button
+            variant="default"
+            size="sm"
+            disabled
+            title="La scelta si apre appena le carte sono pronte"
+            data-testid="choose-trump-button"
+          >
+            <Crown className="h-4 w-4" aria-hidden="true" />
+            Scegli la briscola
+          </Button>
+        )}
+      </div>
 
       {/* Dialogs */}
-      <SignalDialog
-        disabled={isPlayingCard}
-        open={signalDialogOpen}
-        onOpenChange={(open) => {
-          if (!open) setPendingCard(null);
-        }}
-        onSelect={handleSignalSelect}
-      />
       <TrumpSuitDialog
         disabled={isChoosingTrump}
         open={trumpDialogOpen}
@@ -395,7 +395,7 @@ const GameTable = () => {
         actions={gameActions}
       />
       <PausedPracticeDialog
-        open={gameStatus === "paused"}
+        open={gameStatus === "paused" && !isPausing}
         confirmAbandon={confirmPausedAbandon}
         isLeaving={isReturningHome}
         isResuming={isResuming}
@@ -418,6 +418,7 @@ const GameTable = () => {
           totalPoints={gameState.score}
           myTeam={myPlayer.team}
           callerName={gameState.players.find((player) => player.userId === round?.callerUserId)?.username ?? "Giocatore"}
+          endsAt={summaryEndsAt}
           practiceActions={gameActions}
         />
       )}

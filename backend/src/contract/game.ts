@@ -1,7 +1,7 @@
 import type { BotTier, Card, Signal, Suit, Team } from "./cards";
 
-// From raw points: points = raw // 3, figures = raw % 3.
-export type TeamScore = { points: number; figures: number };
+// Whole points only: a round's leftover thirds are discarded, never carried over.
+export type TeamScore = { points: number };
 export type Score = { team0: TeamScore; team1: TeamScore };
 export type PlayedCard = Card & { userId: number; signal: Signal | null };
 // botModel set: a bot plays this seat.

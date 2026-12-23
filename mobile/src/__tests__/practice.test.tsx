@@ -34,8 +34,8 @@ const openRoom = { id: 2, code: 'XYZ789', started: false, botTier: null,
 let waiting: Record<string, unknown>;
 const otherCard = { suit: 'bastoni', value: 'cavallo' } as const;
 const later = (ms: number) => new Date(Date.now() + ms).toISOString();
-const score = (team0: number, team1: number, figures0 = 0, figures1 = 0) =>
-  ({ team0: { points: team0, figures: figures0 }, team1: { points: team1, figures: figures1 } });
+const score = (team0: number, team1: number) =>
+  ({ team0: { points: team0 }, team1: { points: team1 } });
 const initialGame = (): GameState => ({
   roomCode: 'ABC123', version: 1, serverTime: later(0), status: 'playing', isPractice: true, players: seated([7, 8, 9, 10]),
   round: { number: 1, callerUserId: 7, briscola: 'coppe', cricca: false, deal: null },
@@ -242,21 +242,21 @@ it('chooses briscola through the existing room API and shows final server scores
     body: JSON.stringify({ suit: 'coppe' }),
   }));
   await push({ status: 'finished', turn: null, result: result(0, 42, 35) });
-  await waitFor(() => expect(screen.getByLabelText('Noi 42 punti e 0 figure, loro 35 punti e 0 figure')).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByLabelText('Noi 42 punti, loro 35 punti')).toBeOnTheScreen());
   expect(screen.getByRole('header', { name: 'La partita è vostra!' })).toBeOnTheScreen();
 });
 
 it('shows scores, round summary and result from the side of a player on team 1', async () => {
   game = { ...game, players: seated([8, 7, 9, 10]), status: 'choosing_briscola', trick: null, playableCards: [],
     round: { number: 2, callerUserId: 7, briscola: null, cricca: false, deal: { animationEndsAt: later(8400), reviewEndsAt: later(10_000) } },
-    roundSummary: { roundNumber: 1, score: score(3, 8), winnerTeam: 1, visibleUntil: later(6000) }, score: score(3, 8, 1, 2) };
+    roundSummary: { roundNumber: 1, score: score(3, 8), winnerTeam: 1, visibleUntil: later(6000) }, score: score(3, 8) };
   await renderGame();
   await waitFor(() => expect(screen.getByText('Noi 8 · Loro 3')).toBeOnTheScreen());
   // The round summary hides the table from accessibility; the scoreboard is still drawn behind it.
-  expect(screen.getByLabelText('Noi 8 punti e 2 figure, loro 3 punti e 1 figure', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.getByLabelText('Noi 8 punti, loro 3 punti', { includeHiddenElements: true })).toBeOnTheScreen();
   await push({ status: 'finished', turn: null, roundSummary: null, result: result(1, 35, 42) });
   await waitFor(() => expect(screen.getByRole('header', { name: 'La partita è vostra!' })).toBeOnTheScreen());
-  expect(screen.getByLabelText('Noi 42 punti e 0 figure, loro 35 punti e 0 figure')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Noi 42 punti, loro 35 punti')).toBeOnTheScreen();
   expect(touchFeedback).toHaveBeenCalledWith('success');
 });
 
@@ -385,6 +385,7 @@ it('keeps a failed waiting-room action visible after reloading the room', async 
 it('sets the bot tier for empty seats', async () => {
   await renderScreen(<RoomScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'medio' }));
+  expect(screen.queryByRole('button', { name: 'facile' })).toBeNull();
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/bots', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ tier: 'medio' }) }));
 });

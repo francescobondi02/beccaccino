@@ -51,10 +51,6 @@ vi.mock("@/hooks/useConnectionStatus", () => ({
 vi.mock("@/components/Header", () => ({
   default: () => <div data-testid="header" />,
 }));
-vi.mock("@/components/AuthDialog", () => ({
-  default: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="auth-dialog" /> : null,
-}));
 vi.mock("@/sockets/lobbyHandlers", () => ({
   registerLobbyHandlers: (onReconnect: () => void) => {
     mocks.reconnectLobby = onReconnect;
@@ -81,7 +77,7 @@ vi.mock("sonner", () => ({
   toast: mocks.toast,
 }));
 
-function renderLobby(path = "/") {
+function renderLobby(path = "/lobby") {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
@@ -117,41 +113,45 @@ describe("LobbyPage room commands", () => {
     });
   });
 
-  it.each(["hero-primary-action", "create-room-button"])(
-    "creates a real room from %s using the canonical API path",
-    async (buttonId) => {
-      mocks.apiPost.mockResolvedValue({ code: "NEW123" });
-      renderLobby();
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("NON È SOLO FORTUNA.");
-      expect(screen.getByRole("heading", { name: "TROVA IL TUO SOCIO." })).toBeInTheDocument();
-      expect(screen.queryByText(/dati demo|tavoli dimostrativi/i)).not.toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /^(Pausa|Attiva) effetti$/ })).not.toBeInTheDocument();
-      fireEvent.click(screen.getByTestId(buttonId));
-      await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith("/rooms", {}));
-      expect(mocks.navigate).toHaveBeenCalledWith("/room/NEW123");
-    },
-  );
-
-  it("keeps an invitation code from a signed-out room link", () => {
-    mocks.auth.user = null;
-    renderLobby("/?join=abc123");
-
-    expect(screen.getByRole("textbox", { name: "Codice stanza" })).toHaveValue("ABC123");
+  it("shows a focused room hub without the landing presentation", async () => {
+    mocks.apiPost.mockResolvedValue({ code: "NEW123" });
+    renderLobby();
+    expect(screen.getByRole("heading", { level: 1, name: "SCEGLI COME GIOCARE." })).toBeInTheDocument();
+    expect(screen.queryByTestId("hero-primary-action")).not.toBeInTheDocument();
+    expect(screen.queryByText(/dati demo|tavoli dimostrativi/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Pausa|Attiva) effetti$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Classifica/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Stanze disponibili" })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("create-room-button"));
+    await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith("/rooms", {}));
+    expect(mocks.navigate).toHaveBeenCalledWith("/room/NEW123");
   });
 
-  it("opens sign-in instead of sending room commands while signed out", () => {
+  it("does not render or fetch rooms when signed out", () => {
     mocks.auth.user = null;
     renderLobby();
-
-    fireEvent.click(screen.getByTestId("create-room-button"));
-    expect(screen.getByTestId("auth-dialog")).toBeInTheDocument();
-    fireEvent.change(screen.getByTestId("room-code-input"), { target: { value: "ABC123" } });
-    fireEvent.click(screen.getByTestId("join-by-code-button"));
-    fireEvent.click(screen.getByTestId("practice-button"));
-
-    expect(mocks.apiPost).not.toHaveBeenCalled();
+    expect(screen.getByRole("status", { name: "Verifica sessione" })).toBeInTheDocument();
+    expect(screen.queryByTestId("create-room-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("room-code-input")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Le tue stanze" })).not.toBeInTheDocument();
     expect(mocks.apiGet).not.toHaveBeenCalled();
-    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(mocks.reconnectLobby).toBeNull();
+    expect(screen.queryByRole("link", { name: /Classifica/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps an invitation code from a signed-out room link for after sign-in", () => {
+    mocks.auth.user = null;
+    const view = renderLobby("/lobby?join=abc123");
+    mocks.auth.user = { id: 1, username: "alice" };
+    view.rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/lobby?join=abc123"]}>
+          <LobbyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Codice stanza" })).toHaveValue("ABC123");
   });
 
   it("sends one room command at a time", async () => {
@@ -160,7 +160,6 @@ describe("LobbyPage room commands", () => {
     renderLobby();
 
     fireEvent.click(screen.getByTestId("create-room-button"));
-    fireEvent.click(screen.getByTestId("hero-primary-action"));
     fireEvent.change(screen.getByTestId("room-code-input"), { target: { value: "ABC123" } });
     fireEvent.click(screen.getByTestId("join-by-code-button"));
 

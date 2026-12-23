@@ -42,7 +42,8 @@ test.describe("Responsive table", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/game/ROOM");
       await expect(page.locator("[data-card-user-id]")).toHaveCount(3);
-      await expect(page.getByTestId("table-status")).toContainText("Marta dichiara busso");
+      await expect(page.locator('[data-player-user-id="3"] [data-testid="signal-badge"]')).toContainText("busso");
+      await expect(page.getByTestId("table-status")).not.toContainText("dichiara");
       const collisions = () => page.evaluate(() => {
         const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
         const arena = rect(".arcade-arena");
@@ -57,9 +58,7 @@ test.describe("Responsive table", () => {
         const topCard = rect('[data-testid="table-card-position-top"]');
         const bottomCard = document.querySelector('[data-testid="table-card-position-bottom"]')?.getBoundingClientRect();
         const sideCards = ["left", "right"].map((position) => rect(`[data-testid="table-card-position-${position}"]`));
-        const bubbles = [...document.querySelectorAll(".signal-callout")]
-          .filter((bubble) => getComputedStyle(bubble).display !== "none")
-          .map((bubble) => bubble.getBoundingClientRect());
+        const bubbles = [...document.querySelectorAll('[data-testid="signal-badge"]')].map((badge) => badge.getBoundingClientRect());
         const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         return [
           ...sideCards.map((card, index) =>
@@ -81,6 +80,7 @@ test.describe("Responsive table", () => {
           status.top < arena.top || status.bottom > arena.bottom ? "status outside table" : false,
           overlaps(hand, controls) && "hand / controls",
           seats.some((seat) => overlaps(seat, controls)) && "seat / controls",
+          (controls.top < 0 || controls.bottom > innerHeight) && "controls outside viewport",
           document.documentElement.scrollWidth > innerWidth && "horizontal overflow",
         ].filter(Boolean);
       });
@@ -106,6 +106,15 @@ test.describe("Responsive table", () => {
       await expect(page.locator("[data-card-user-id]")).toHaveCount(0);
       expect(await page.locator(".arcade-arena").boundingBox(), `Table shifted after collection at ${width}x${height}`).toEqual(occupiedLayout.arena);
       expect(await page.getByTestId("player-hand").boundingBox(), `Hand shifted after collection at ${width}x${height}`).toEqual(occupiedLayout.hand);
+
+      socket.send(`42${JSON.stringify(["game_state", withCurrentServerTime({
+        ...state, version: 3, myHand: [], playableCards: [], lastTrick: null,
+        trick: { number: 2, cards: [] }, lastAction: null,
+      })])}`);
+      await expect(page.getByTestId("player-hand").locator("button")).toHaveCount(0);
+      expect((await page.getByTestId("player-hand").boundingBox())!.height,
+        `Empty hand changed height at ${width}x${height}`).toBe(occupiedLayout.hand!.height);
+      await expect(page.locator(".arcade-game-tools")).toBeInViewport({ ratio: 1 });
     }
   });
 });
@@ -219,7 +228,7 @@ for (const [view, reducedMotion, width, height] of [
         if (winner === 1 && position === 0) {
           postResponse = next;
           await page.getByTestId("hand-card-spade-quattro").click();
-          await page.getByRole("button", { name: "Niente", exact: true }).click();
+          await page.getByTestId("signal-option-none").click();
           await expect.poll(() => posts).toBe(1);
         } else {
           emit("game_state", next);

@@ -8,7 +8,8 @@
  *  1. Suits and values cross as ENUM STRINGS, never indices. Python orders suits
  *     DENARA, SPADE, COPPE, BASTONI and Prisma orders them denara, coppe, spade,
  *     bastoni — any index computed here would silently transpose 20 cards.
- *  2. Cumulative scores cross as RAW points, as stored per round.
+ *  2. Cumulative scores cross in RAW units, but only whole points count: each
+ *     round contributes `points * 3` and its leftover thirds are dropped.
  *
  * All four hands are included because the Python encoder rebuilds a full game
  * before taking the acting seat's view. It reads only `player_hands[seat]`, and
@@ -16,6 +17,7 @@
  * hands — but this is why the service must stay internal.
  */
 
+import { RAW_PER_POINT, sumRoundScores } from "../domain/game/gameScore";
 import { GAME_WIN_POINTS } from "../gameConfig";
 import type { LiveGame, LiveTrick } from "../game/liveGame";
 
@@ -52,10 +54,9 @@ export function toBotState(game: LiveGame, userId: number): BotState {
   for (const player of game.players) hands[String(player.seat)] = game.hands.get(player.id) ?? [];
   const callerSeat = seatOf.get(round.callerId)!;
   const trick = game.trick;
-  const raw = game.roundScores.reduce(
-    (sum, score) => ({ team0: sum.team0 + score.team0Raw, team1: sum.team1 + score.team1Raw }),
-    { team0: 0, team1: 0 },
-  );
+  // Whole points per round, expressed in raw units (always a multiple of 3), which
+  // is what the Python engine's observation encoder normalizes.
+  const total = sumRoundScores(game.roundScores);
 
   return {
     phase: round.briscola === null ? "choose_briscola" : "play_card",
@@ -77,7 +78,7 @@ export function toBotState(game: LiveGame, userId: number): BotState {
       })),
     current_trick: seated(trick?.cards ?? []),
     current_signal: trick?.cards[0]?.signal ?? null,
-    total_scores: { "0": raw.team0, "1": raw.team1 },
+    total_scores: { "0": total.team0.points * RAW_PER_POINT, "1": total.team1.points * RAW_PER_POINT },
     win_points: GAME_WIN_POINTS,
   };
 }

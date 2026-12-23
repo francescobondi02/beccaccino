@@ -48,7 +48,7 @@ function gameState(overrides: Partial<GameState> = {}): GameState {
     myHand: [{ suit: "denara", value: "asso" }],
     playableCards: [],
     turn: { userId: 2, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
-    score: { team0: { points: 0, figures: 0 }, team1: { points: 0, figures: 0 } },
+    score: { team0: { points: 0 }, team1: { points: 0 } },
     roundSummary: null,
     result: null,
     lastAction: null,

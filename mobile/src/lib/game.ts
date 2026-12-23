@@ -25,4 +25,6 @@ export function ourSide<T>(players: GamePlayer[], viewerId: number, team0: T, te
 }
 // Starting a table may wait for the bot service to wake up (up to ~75 s on the server).
 export const botStartTimeoutMs = 90_000;
-export const botTiers = ['facile', 'medio', 'forte', 'esperto'] as const;
+// Only tiers whose policies ship in the bot service image. The historical
+// facile checkpoint is not distributed; selecting it prevents game startup.
+export const botTiers = ['medio', 'forte', 'esperto'] as const;

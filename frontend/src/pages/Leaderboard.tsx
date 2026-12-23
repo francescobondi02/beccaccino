@@ -5,7 +5,6 @@ import {
   Trophy,
   Users,
   Loader2,
-  ArrowLeft,
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
@@ -53,10 +52,6 @@ const Leaderboard = () => {
       <Header />
 
       <main className="arcade-dashboard">
-          <Button variant="ghost" size="sm" asChild className="mb-6">
-            <Link to="/"><ArrowLeft className="mr-2 h-4 w-4" />Torna alla home</Link>
-          </Button>
-
           <section className="arcade-dashboard-hero" aria-labelledby="leaderboard-title">
             <div className="arcade-dashboard-copy">
               <span className="club-eyebrow"><Trophy size={15} /> IL BELLO È ARRIVARE IN ALTO</span>
@@ -119,7 +114,7 @@ const Leaderboard = () => {
                 <p className="text-sm text-muted-foreground mt-2">
                   Completa la tua prima partita per apparire in classifica!
                 </p>
-                <Button asChild className="mt-5"><Link to="/">Vai ai tavoli</Link></Button>
+                <Button asChild className="mt-5"><Link to="/lobby">Vai ai tavoli</Link></Button>
               </CardContent>
             </Card>
           )}

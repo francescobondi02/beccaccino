@@ -159,7 +159,7 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
       <Text style={styles.caption}>Tra poco distribuisco le nuove carte.</Text>
     </GameDialog>
     <GameDialog title={won ? 'La partita è vostra!' : 'Vincono gli avversari'} visible={finished}>
-      <View style={styles.finalBoard}><ScoreBoard us={[final?.[0] ?? 0, 0]} them={[final?.[1] ?? 0, 0]} /></View>
+      <View style={styles.finalBoard}><ScoreBoard us={final?.[0] ?? 0} them={final?.[1] ?? 0} /></View>
       <Text style={styles.body}>{game.result?.totalRounds} mani giocate. {practice ? 'Allenamento completato.' : 'Partita conclusa.'}</Text>
       {errorAlert}
       <ActionButton label="Torna a Gioca" disabled={busy} onPress={() => void (practice ? leave() : goHome())} />

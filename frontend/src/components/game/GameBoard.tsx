@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import PlayerSeat from "@/components/PlayerSeat";
 import PlayingCard from "@/components/PlayingCard";
+import SignalPicker from "@/components/game/SignalPicker";
+import TurnClock from "@/components/game/TurnClock";
 import TableCenter from "@/components/TableCenter";
-import SignalCallout from "./SignalCallout";
 import type { Card, Signal } from "@contract/cards";
 import type { PlayedCard } from "@contract/game";
 import type { RoundDealView } from "@/game/model";
@@ -14,6 +15,8 @@ interface GameBoardProps {
   currentTurnUserId: number | null;
   currentSignal: { userId: number; signal: Signal; cardKey?: string } | null;
   countdown: number | null;
+  // Local start and end of the running turn clock, if the turn has a deadline.
+  turnWindow?: { startsAt: number; endsAt: number } | null;
   playedCards: PlayedCard[];
   briscola: string | null | undefined;
   callerUserId: number | null;
@@ -26,6 +29,10 @@ interface GameBoardProps {
   completedTrick?: { winnerUserId: number; cards: PlayedCard[] } | null;
   fastCollection?: boolean;
   notice?: string | null;
+  // Set while the local player opens the trick and may declare a signal.
+  signalPicker?: { open: boolean; onSelect: (signal: Signal | null) => void; onCancel: () => void } | null;
+  // The card picked from the hand while the player chooses a signal for it.
+  selectedCard?: Card | null;
   children?: ReactNode;
 }
 
@@ -56,6 +63,7 @@ export default function GameBoard({
   currentTurnUserId,
   currentSignal,
   countdown,
+  turnWindow,
   playedCards,
   briscola,
   callerUserId,
@@ -68,6 +76,8 @@ export default function GameBoard({
   completedTrick,
   fastCollection = false,
   notice,
+  signalPicker,
+  selectedCard,
   children,
 }: GameBoardProps) {
   const board = useRef<HTMLDivElement>(null);
@@ -163,18 +173,6 @@ export default function GameBoard({
   const signalFor = (userId: number): Signal | null =>
     currentSignal?.userId === userId ? currentSignal.signal : null;
 
-  const calloutFor = (player: PositionedPlayer) => {
-    const signal = signalFor(player.userId);
-    return signal ? (
-      <SignalCallout
-        key={`${currentSignal?.cardKey ?? ""}-${signal}`}
-        signal={signal}
-        position={player.position}
-        username={player.username}
-      />
-    ) : null;
-  };
-
   const handCards = hand.map((card, index) => {
       const isPlayable = playableCards.some(
         (playable) => playable.suit === card.suit && playable.value === card.value,
@@ -194,7 +192,8 @@ export default function GameBoard({
             onCardClick(card);
           }}
           size="lg"
-          className={`xl:w-[5.5rem] xl:h-[7.75rem] xl:hover:scale-105 ${
+          aria-pressed={selectedCard ? cardKey(selectedCard) === cardKey(card) : undefined}
+          className={`xl:w-[5.5rem] xl:h-[7.75rem] xl:hover:scale-105 ${selectedCard && cardKey(selectedCard) === cardKey(card) ? "hand-card-selected " : ""}${
             presentingHand
               ? index < deal.dealtCards
                 ? "arcade-deal-revealed !opacity-100 !grayscale-0"
@@ -232,7 +231,6 @@ export default function GameBoard({
                 signal={signalFor(topPlayer.userId)}
               />
             )}
-            {topPlayer && calloutFor(topPlayer)}
           </div>
 
           <div
@@ -248,7 +246,6 @@ export default function GameBoard({
                 signal={signalFor(leftPlayer.userId)}
               />
             )}
-            {leftPlayer && calloutFor(leftPlayer)}
           </div>
 
           <div
@@ -264,7 +261,6 @@ export default function GameBoard({
                 signal={signalFor(rightPlayer.userId)}
               />
             )}
-            {rightPlayer && calloutFor(rightPlayer)}
           </div>
 
           <TableCenter
@@ -281,18 +277,14 @@ export default function GameBoard({
             <div className="arcade-table-status" data-testid="table-status">
               <div role="status" aria-live="polite" aria-atomic="true">
                 <p className="font-semibold">{statusText}</p>
-                <p className="arcade-table-notice">
-                  {[currentSignal && `${usernameOf(currentSignal.userId)} dichiara ${currentSignal.signal}`, notice]
-                    .filter(Boolean).join(" · ") || "\u00a0"}
+                <p className="arcade-table-notice" data-empty={!notice}>
+                  {notice || "\u00a0"}
                 </p>
               </div>
               {countdown !== null && !completedTrick && !presentingHand && (
-                <span
-                  aria-label={`${countdown} secondi rimanenti`}
-                  className={`shrink-0 font-bold tabular-nums ${countdown <= 10 ? "text-destructive" : "text-primary"}`}
-                >
-                  {countdown}s
-                </span>
+                turnWindow
+                  ? <TurnClock startsAt={turnWindow.startsAt} endsAt={turnWindow.endsAt} seconds={countdown} />
+                  : <span aria-label={`${countdown} secondi rimanenti`} className="shrink-0 font-bold tabular-nums text-primary">{countdown}s</span>
               )}
             </div>
           </TableCenter>
@@ -321,9 +313,13 @@ export default function GameBoard({
             <PlayerSeat
               testId="player-seat-bottom"
               player={bottomPlayer}
+              isSelf
               isTurn={currentTurnUserId === bottomPlayer.userId}
+              signal={signalFor(bottomPlayer.userId)}
+              onToggle={signalPicker?.open ? signalPicker.onCancel : undefined}
+              expanded={signalPicker?.open}
             />
-            {calloutFor(bottomPlayer)}
+            {signalPicker && <SignalPicker open={signalPicker.open} onSelect={signalPicker.onSelect} />}
           </div>
         )}
       </div>

@@ -14,6 +14,7 @@ const CARD_POINTS: Record<Value, number> = {
 };
 
 // Raw points are thirds of a real point. The last trick adds three raw points.
+// Only whole points count toward the game: see `rawToPoints` in gameScore.ts.
 export function computeRoundScore(
   tricks: { winnerId: number; cards: { value: Value }[] }[],
   playerTeams: Record<number, number>,

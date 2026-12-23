@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useSpring } from "framer-motion";
-import { ArrowDown, ArrowUpRight, Layers3, Play, Zap } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Layers3, Zap } from "lucide-react";
+import CardsIcon from "@/components/CardsIcon";
 import LandingCardArtwork from "@/components/lobby/LandingCardArtwork";
 
 // U+FE0E keeps iOS from rendering the asterisk as a green emoji.
@@ -9,11 +10,10 @@ const heroCards = ["asso_denari", "tre_spade", "re_coppe", "cavallo_bastoni", "d
 
 interface ArcadeHeroProps {
   onPlay: () => void;
-  onRules: () => void;
   motionStopped: boolean;
 }
 
-export default function ArcadeHero({ onPlay, onRules, motionStopped }: ArcadeHeroProps) {
+export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const tiltX = useSpring(pointerY, { stiffness: 100, damping: 20 });
@@ -27,8 +27,11 @@ export default function ArcadeHero({ onPlay, onRules, motionStopped }: ArcadeHer
           <h1 id="club-title" tabIndex={-1}><span>NON È </span><span className="club-title-outline">SOLO </span><em>FORTUNA.</em></h1>
           <p>Sfida la chat di gruppo. Trova il tuo socio.<br />Fai quella presa che non si dimentica</p>
           <div className="club-hero-actions">
-            <button className="club-button" onClick={onPlay} data-testid="hero-primary-action">FAMMI GIOCARE <Zap size={20} fill="currentColor" /></button>
-            <button className="club-text-button" onClick={onRules}><span className="club-play-icon" aria-hidden="true"><Play size={12} fill="currentColor" /></span> Come si gioca</button>
+            <button className="club-button" onClick={onPlay} data-testid="hero-primary-action">FAMMI GIOCARE <CardsIcon size={22} /></button>
+            <a className="club-text-button" href="https://it.wikipedia.org/wiki/Marafone#Regole" target="_blank" rel="noopener noreferrer">
+              Come si gioca <ArrowUpRight size={18} aria-hidden="true" />
+              <span className="sr-only">su Wikipedia (si apre in una nuova scheda)</span>
+            </a>
           </div>
           <div className="club-hero-note"><span className="club-people" aria-hidden="true"><i>G</i><i>L</i><i>M</i><i>Tu</i></span><span>4 giocatori. 2 squadre.<br /><strong>Un sacco di "ma le hai contate?"</strong></span></div>
         </motion.div>

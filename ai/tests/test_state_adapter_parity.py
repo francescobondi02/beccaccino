@@ -127,25 +127,25 @@ def test_decoded_action_agrees_across_round_trip():
 def test_scores_cross_the_wire_as_raw_points():
     """Scores must round-trip in RAW units, which is what the encoder normalizes.
 
-    Guards the backend-facing contract: Prisma stores real points and a figures
-    remainder separately, so the serializer must send points*3 + figures.
+    Guards the backend-facing contract: only whole points count, so the serializer
+    sends points * 3 (always a multiple of 3), not real points.
     """
     game = BeccaGame(seed=GAME_SEED_BASE)
-    game.total_scores = {0: 37, 1: 14}  # raw; 37 = 12 real points + 1 figure
+    game.total_scores = {0: 36, 1: 15}  # raw; 36 = 12 real points, 15 = 5
 
     state = game_to_state_dict(game, seat=0)
-    assert state["total_scores"] == {"0": 37, "1": 14}
-    assert state_dict_to_game(state).total_scores == {0: 37, 1: 14}
+    assert state["total_scores"] == {"0": 36, "1": 15}
+    assert state_dict_to_game(state).total_scores == {0: 36, 1: 15}
 
 
-def test_dropping_figures_remainder_is_detectable():
+def test_sending_points_instead_of_raw_is_detectable():
     """A serializer that sends real points instead of raw must not go unnoticed."""
     game = BeccaGame(seed=GAME_SEED_BASE)
-    game.total_scores = {0: 37, 1: 14}
+    game.total_scores = {0: 36, 1: 15}
     faithful = encode_observation(game, 0)
 
     lossy = game_to_state_dict(game, seat=0)
-    lossy["total_scores"] = {"0": 37 // 3, "1": 14 // 3}  # the bug: points, not raw
+    lossy["total_scores"] = {"0": 36 // 3, "1": 15 // 3}  # the bug: points, not raw
 
     assert not np.array_equal(encode_observation(state_dict_to_game(lossy), 0), faithful)
 

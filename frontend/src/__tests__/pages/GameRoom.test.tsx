@@ -132,6 +132,7 @@ function renderGameRoom() {
       <Routes>
         <Route path="/room/:roomCode" element={<GameRoom />} />
         <Route path="/" element={<p>Lobby</p>} />
+        <Route path="/lobby" element={<p>Lobby</p>} />
         <Route path="/game/:roomCode" element={<p>Tavolo</p>} />
       </Routes>
     </BrowserRouter>
@@ -189,15 +190,35 @@ describe("GameRoom state synchronization", () => {
     expect(toast.success).toHaveBeenCalledWith("Sei nella squadra 2!");
   });
 
+  it("offers a manual invite link and returns focus to sharing when closed", async () => {
+    mocks.apiGet.mockResolvedValue(room([alice]));
+    renderGameRoom();
+    const share = await screen.findByRole("button", { name: "Condividi link" });
+    share.focus();
+    fireEvent.click(share);
+
+    expect(await screen.findByRole("textbox", { name: "Link di invito" }))
+      .toHaveValue(`${window.location.origin}/room/ROOM`);
+    fireEvent.click(screen.getByRole("button", { name: "Chiudi" }));
+
+    await waitFor(() => expect(share).toHaveFocus());
+  });
+
   it("configures virtual bots and lets an arriving friend take a placeholder", async () => {
     mocks.apiGet.mockResolvedValue(room([{ ...alice, isReady: true }]));
+    mocks.apiPost.mockResolvedValueOnce({ ...room([alice]), botTier: "medio" });
     mocks.apiPost.mockResolvedValue({ ...room([alice]), botTier: "forte" });
     renderGameRoom();
     await screen.findByText("Giocatori: 1 / 4");
 
-    fireEvent.change(screen.getByLabelText("Completa i posti liberi con bot"), {
-      target: { value: "forte" },
-    });
+    expect(screen.queryByRole("radio", { name: "Facile" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Studente" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("switch", { name: "Completa i posti liberi con bot" }));
+
+    await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith(
+      "/rooms/ROOM/bots", { tier: "medio" },
+    ));
+    fireEvent.click(screen.getByRole("radio", { name: "Studente" }));
 
     await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith(
       "/rooms/ROOM/bots", { tier: "forte" },
@@ -221,9 +242,57 @@ describe("GameRoom state synchronization", () => {
     await changeRoom({ ...room([alice]), botTier: "medio" });
 
     await waitFor(() =>
-      expect(screen.getByLabelText("Completa i posti liberi con bot")).toHaveValue("medio"));
+      expect(screen.getByRole("radio", { name: "Neonato" })).toBeChecked());
+    expect(screen.getByRole("switch", { name: "Completa i posti liberi con bot" })).toBeChecked();
     expect(screen.getAllByText("Bot alla partenza")).toHaveLength(3);
     expect(screen.getByTestId("ready-button")).toHaveTextContent("Sono pronto!");
+  });
+
+  it("disables bots without hiding the available difficulty choices", async () => {
+    mocks.apiGet.mockResolvedValue({ ...room([alice]), botTier: "esperto" });
+    mocks.apiPost.mockResolvedValue(room([alice]));
+    renderGameRoom();
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Completa i posti liberi con bot" }));
+
+    await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith(
+      "/rooms/ROOM/bots", { tier: null },
+    ));
+    expect(await screen.findAllByText("Posto libero")).toHaveLength(3);
+    expect(screen.getByRole("radio", { name: "Anziano al bar" })).toBeDisabled();
+    expect(screen.getByText("Ogni modifica ai bot azzera i pronti di tutti.")).toBeVisible();
+  });
+
+  it("keeps the previous bot setting and reports configuration failures", async () => {
+    mocks.apiGet.mockResolvedValue(room([alice]));
+    mocks.apiPost.mockRejectedValue(new ApiError(503, "Bot non disponibili"));
+    renderGameRoom();
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Completa i posti liberi con bot" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Bot non disponibili"));
+    expect(screen.getByRole("switch", { name: "Completa i posti liberi con bot" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Completa i posti liberi con bot" })).toBeEnabled();
+  });
+
+  it("keeps difficulty focus while saving and ignores overlapping bot changes", async () => {
+    let finishSave!: (value: unknown) => void;
+    mocks.apiGet.mockResolvedValue({ ...room([alice]), botTier: "medio" });
+    mocks.apiPost.mockReturnValueOnce(new Promise((resolve) => { finishSave = resolve; }));
+    renderGameRoom();
+    const forte = await screen.findByRole("radio", { name: "Studente" });
+    forte.focus();
+    fireEvent.click(forte);
+
+    expect(forte).toBeEnabled();
+    expect(forte).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("switch", { name: "Completa i posti liberi con bot" }));
+    expect(mocks.apiPost).toHaveBeenCalledOnce();
+
+    await act(async () => finishSave({ ...room([alice]), botTier: "forte" }));
+
+    expect(forte).toBeChecked();
+    expect(forte).toHaveFocus();
   });
 
   it("reports unavailable bots and leaves ready controls usable for retry", async () => {

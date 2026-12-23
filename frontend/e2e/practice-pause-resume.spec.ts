@@ -31,18 +31,17 @@ test("practice game can be paused, resumed, and abandoned", async ({
     }
   });
 
-  const pauseButton = page.locator(
-    '[data-testid="pause-practice-button"]:visible',
-  );
+  const menuButton = page.getByTestId("game-menu-button");
   const pausedHeading = page.getByRole("heading", {
     name: "Allenamenti in pausa",
   });
 
   try {
     await page.goto("/practice");
-    await expect(page.getByRole("heading", { name: "Bot allenato" })).toBeVisible();
-    await expect(page.getByTestId("start-practice-facile")).toHaveCount(0);
-    await page.getByTestId("start-practice-forte").click();
+    await expect(page.getByRole("heading", { name: "Allenati contro i bot", exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Facile" })).toHaveCount(0);
+    await expect(page.getByRole("radio", { name: "Studente" })).toBeChecked();
+    await page.getByTestId("start-practice-button").click();
     await expect(page).toHaveURL(/\/game\/[^/]+$/);
     const code = new URL(page.url()).pathname.split("/").at(-1)!;
     await expect(page.getByTestId("game-table-page")).toBeVisible();
@@ -52,34 +51,14 @@ test("practice game can be paused, resumed, and abandoned", async ({
       timeout: 10_000,
     });
     const briscola = page.getByTestId("suit-button-denara");
+    // Either the trump dialog or a playable card shows up, depending on who calls.
+    await page.locator('[data-testid="suit-button-denara"], [data-testid="player-hand"] button[data-playable="true"]')
+      .first().waitFor({ timeout: 30_000 });
     if (await briscola.isVisible()) await briscola.click();
     await page.locator('[data-testid="player-hand"] button[data-playable="true"]')
       .first().click({ timeout: 15_000 });
-    const noSignal = page.getByTestId("signal-button-none");
     const tableTools = page.locator(".arcade-game-tools");
-    if (await noSignal.isVisible()) {
-      await expect(page.getByText("Briscola scelta: denari")).toHaveCount(0);
-      const signalDialog = page.getByRole("dialog", {
-        name: "Vuoi dichiarare qualcosa?",
-      });
-      await expect(signalDialog.getByTestId("pause-practice-button")).toHaveCount(0);
-      await expect(signalDialog.getByTestId("abandon-practice-button")).toHaveCount(0);
-      const width = 1440;
-      await page.setViewportSize({ width, height: 844 });
-      await tableTools.getByTestId("pause-practice-button").click({
-        trial: true,
-        timeout: 5_000,
-      });
-      await tableTools.getByTestId("abandon-practice-button").click({
-        trial: true,
-        timeout: 5_000,
-      });
-      await noSignal.click();
-    }
-    await expect(tableTools.getByTestId("pause-practice-button"))
-      .toBeInViewport({ ratio: 1 });
-    await expect(tableTools.getByTestId("abandon-practice-button"))
-      .toBeInViewport({ ratio: 1 });
+    await expect(menuButton).toBeInViewport({ ratio: 1 });
     const tableCards = page.getByTestId("game-table-center")
       .locator('[data-testid^="table-card-position-"]');
     await expect(tableCards).toHaveCount(4);
@@ -96,10 +75,21 @@ test("practice game can be paused, resumed, and abandoned", async ({
       (images) => images.map((image) => image.getAttribute("alt")).sort(),
     )).toEqual(previousCards);
     await lastTrick.getByRole("button", { name: "Chiudi" }).click();
-    await expect(pauseButton.first()).toBeVisible();
-
-    await pauseButton.first().click();
-    await expect(page).toHaveURL("/");
+    await menuButton.click();
+    await page.getByTestId("pause-practice-button").click();
+    await expect(page.getByRole("alertdialog", { name: "Mettere in pausa l'allenamento?" })).toBeVisible();
+    await page.evaluate(() => {
+      const seen = { paused: false };
+      (window as unknown as { __pausedDialogSeen: typeof seen }).__pausedDialogSeen = seen;
+      new MutationObserver(() => {
+        if (document.body.textContent?.includes("Allenamento in pausa")) seen.paused = true;
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    await page.getByRole("button", { name: "Metti in pausa" }).click();
+    await expect(page).toHaveURL("/lobby");
+    // The "paused" dialog must not flash while the table slides away.
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => (window as unknown as { __pausedDialogSeen: { paused: boolean } }).__pausedDialogSeen.paused)).toBe(false);
     await expect(pausedHeading).toBeVisible();
     await expect(page.getByText(code, { exact: true })).toBeVisible();
     await page.screenshot({
@@ -117,24 +107,20 @@ test("practice game can be paused, resumed, and abandoned", async ({
 
     const width = 1440;
     await page.setViewportSize({ width, height: 844 });
-    await expect(tableTools.getByTestId("pause-practice-button"))
-      .toBeInViewport({ ratio: 1 });
-    await expect(tableTools.getByTestId("abandon-practice-button"))
-      .toBeInViewport({ ratio: 1 });
+    await expect(menuButton).toBeInViewport({ ratio: 1 });
     const seatBounds = await page.getByTestId("player-seat-bottom").boundingBox();
     const toolsBounds = await tableTools.boundingBox();
     expect(seatBounds).not.toBeNull();
     expect(toolsBounds).not.toBeNull();
-    const controlsGap = toolsBounds!.y - (seatBounds!.y + seatBounds!.height);
-    expect(controlsGap).toBeGreaterThanOrEqual(4);
-    expect(controlsGap).toBeLessThanOrEqual(20);
+    expect(toolsBounds!.y + toolsBounds!.height).toBeLessThan(seatBounds!.y);
     await page.screenshot({
       path: testInfo.outputPath("practice-controls.png"),
       fullPage: true,
     });
-    await expect(pauseButton.first()).toBeVisible();
-    await pauseButton.first().click();
-    await expect(page).toHaveURL("/");
+    await menuButton.click();
+    await page.getByTestId("pause-practice-button").click();
+    await page.getByRole("button", { name: "Metti in pausa" }).click();
+    await expect(page).toHaveURL("/lobby");
     await expect(pausedHeading).toBeVisible();
 
     await page.goto(`/game/${code}`);
@@ -165,7 +151,7 @@ test("practice game can be paused, resumed, and abandoned", async ({
     await page
       .getByRole("button", { name: "Abbandona definitivamente" })
       .click();
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/lobby");
     await expect(page.getByText(code, { exact: true })).toHaveCount(0);
 
     expect(browserErrors).toEqual([]);

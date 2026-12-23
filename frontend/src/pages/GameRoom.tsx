@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Check, Loader2, LogOut, Share2, Users } from "lucide-react";
+import { Bot, Check, Loader2, LogOut, Share2, Users } from "lucide-react";
 import { toast } from "sonner";
 import AuthErrorState from "@/components/AuthErrorState";
 import ConnectionBanner from "@/components/ConnectionBanner";
 import Header from "@/components/Header";
 import WaitingRoomPlayers from "@/components/rooms/WaitingRoomPlayers";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { useWaitingRoom } from "@/hooks/useWaitingRoom";
 import { apiPost, ApiError } from "@/lib/api";
+import CardsIcon from "@/components/CardsIcon";
+import { BOT_TIER_LABELS, type SelectableBotTier } from "@/lib/botTiers";
 import { handleActiveRoomConflict } from "@/lib/roomRedirect";
 import { waitingRoomSlots } from "@/rooms/waitingRoomState";
+import "@/styles/waiting-room.css";
 
 const GameRoom = () => {
   const { roomCode } = useParams();
@@ -28,6 +31,7 @@ const GameRoom = () => {
   const userId = user?.id ?? null;
   const [isUpdating, setIsUpdating] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const shareButton = useRef<HTMLButtonElement>(null);
   const inviteUrl = `${window.location.origin}/room/${roomCode}`;
 
   const handleLoadError = useCallback(
@@ -45,7 +49,7 @@ const GameRoom = () => {
         console.error("Error fetching room:", error);
         toast.error("Impossibile caricare i dati della stanza");
       }
-      navigate("/");
+      navigate("/lobby");
     },
     [navigate],
   );
@@ -118,6 +122,7 @@ const GameRoom = () => {
   };
 
   const handleConfigureBots = async (tier: string | null) => {
+    if (isUpdating || room?.started) return;
     setIsUpdating(true);
     try {
       await configureBots(tier);
@@ -147,7 +152,7 @@ const GameRoom = () => {
   const handleLeaveRoom = async () => {
     if (await leaveWaitingRoom()) {
       toast.success("Hai lasciato la stanza");
-      navigate("/");
+      navigate("/lobby");
     }
   };
 
@@ -205,130 +210,146 @@ const GameRoom = () => {
       <ConnectionBanner status={connectionStatus} />
       <Header onBeforeNavigate={leaveWaitingRoom} />
 
-      <div className="container mx-auto px-4 pt-24 pb-12">
-        <div className="max-w-4xl mx-auto animate-fade-in">
-          <Card className="circolo-surface mb-8">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <Users className="h-6 w-6 text-primary" />
-                  <div>
-                    <span data-testid="room-code-display">Stanza: {roomCode}</span>
-                    <p className="text-sm font-normal text-muted-foreground mt-1">
-                      Giocatori: {room.players.length} / 4
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleShareLink()}
-                  className="gap-2"
-                >
-                  <Share2 className="h-4 w-4" />
-                  Condividi link
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground text-center">
-                {room.started
-                  ? "La partita è iniziata!"
-                  : "In attesa che tutti i giocatori siano pronti..."}
-              </p>
-              {myPlayer?.team === null && (
-                <Card className="circolo-surface mt-6">
-                  <CardContent className="p-6 text-center">
-                    <p className="text-muted-foreground mb-4">
-                      Scegli una squadra prima di poterti mettere pronto
-                    </p>
-                    <div className="flex justify-center gap-4">
-                      <Button
-                        variant="outline"
-                        onClick={() => void handleChooseTeam(0)}
-                        disabled={team0Players >= 2}
-                        data-testid="team-0-button"
-                      >
-                        Squadra 1 ({team0Players}/2)
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => void handleChooseTeam(1)}
-                        disabled={team1Players >= 2}
-                        data-testid="team-1-button"
-                      >
-                        Squadra 2 ({team1Players}/2)
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-              <div className="mt-6 space-y-2">
-                <label htmlFor="room-bot-tier" className="block text-sm font-medium">
-                  Completa i posti liberi con bot
-                </label>
-                <select
-                  id="room-bot-tier"
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={room.botTier ?? ""}
-                  disabled={isUpdating || room.started}
-                  onChange={(event) => void handleConfigureBots(event.target.value || null)}
-                  aria-describedby="room-bot-description"
-                >
-                  <option value="">No, aspettiamo altri giocatori</option>
-                  <option value="facile">Facile</option>
-                  <option value="medio">Medio</option>
-                  <option value="forte">Forte</option>
-                  <option value="esperto">Esperto</option>
-                </select>
-                <details>
-                  <summary className="cursor-pointer text-sm text-muted-foreground">
-                    {room.botTier ? "Partita classificata · dettagli" : "Come funzionano i bot"}
-                  </summary>
-                  <p id="room-bot-description" className="text-sm text-muted-foreground">
-                    {room.botTier
-                      ? "I bot entrano quando tutti sono pronti. Prima, ogni posto resta libero per un amico. La partita conta per la classifica e non si può mettere in pausa. Cambiare difficoltà azzera i pronti."
-                      : "Potete partire anche in meno di quattro. Cambiare questa impostazione azzera i pronti."}
-                  </p>
-                </details>
-              </div>
-            </CardContent>
-          </Card>
-
-          <WaitingRoomPlayers players={playerSlots} currentUserId={userId} />
-
-          <div className="grid grid-cols-2 gap-4">
-            <Button
-              variant={myPlayer?.isReady ? "secondary" : "gradient"}
-              size="lg"
-              onClick={() => void handleReady()}
-              className="w-full"
-              disabled={!myPlayer || myPlayer.team === null || isUpdating}
-              data-testid="ready-button"
-            >
-              {isUpdating ? (
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              ) : (
-                <Check className="mr-2 h-5 w-5" />
-              )}
-              {isUpdating ? "Preparo il tavolo..." : myPlayer?.isReady ? "Non pronto" : "Sono pronto!"}
-            </Button>
-
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full border-destructive/50 hover:bg-destructive/10 text-destructive"
-              onClick={() => void handleLeaveRoom()}
-              data-testid="leave-room-button"
-            >
-              <LogOut className="mr-2 h-5 w-5" />
-              Lascia la stanza
+      <main className="waiting-room-main">
+        <div className="waiting-room-heading">
+          <div>
+            <p className="circolo-kicker">Sala d'attesa · 2 squadre, 4 posti</p>
+            <h1>Il tavolo è <em>quasi pronto.</em></h1>
+            <p className="text-muted-foreground">Invita gli amici, scegli la squadra e mettiti pronto.</p>
+          </div>
+          <div className="waiting-room-invite">
+            <div>
+              <span className="text-xs text-muted-foreground">Codice stanza</span>
+              <strong data-testid="room-code-display"><span className="sr-only">Stanza: </span>{roomCode}</strong>
+            </div>
+            <Button ref={shareButton} variant="outline" onClick={() => void handleShareLink()}>
+              <Share2 aria-hidden="true" />
+              Condividi link
             </Button>
           </div>
         </div>
-      </div>
+
+        <div className="waiting-room-layout">
+          <section aria-labelledby="waiting-players-title" className="waiting-room-players">
+            <div className="waiting-room-section-heading">
+              <h2 id="waiting-players-title"><Users aria-hidden="true" />Chi c'è al tavolo</h2>
+              <span className="text-sm text-muted-foreground">Giocatori: {room.players.length} / 4</span>
+            </div>
+            {myPlayer?.team === null && (
+              <div className="waiting-room-team-choice">
+                <p className="text-sm text-muted-foreground">
+                  Scegli una squadra prima di poterti mettere pronto
+                </p>
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => void handleChooseTeam(0)}
+                    disabled={team0Players >= 2}
+                    data-testid="team-0-button"
+                  >
+                    Squadra 1 ({team0Players}/2)
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => void handleChooseTeam(1)}
+                    disabled={team1Players >= 2}
+                    data-testid="team-1-button"
+                  >
+                    Squadra 2 ({team1Players}/2)
+                  </Button>
+                </div>
+              </div>
+            )}
+            <WaitingRoomPlayers players={playerSlots} currentUserId={userId} />
+          </section>
+
+          <section aria-labelledby="waiting-bots-title" className="waiting-room-bots" aria-busy={isUpdating}>
+            <div className="waiting-room-section-heading">
+              <h2 id="waiting-bots-title"><Bot aria-hidden="true" />Si parte anche in pochi.</h2>
+            </div>
+            <p className="text-sm text-muted-foreground">Mancano amici? I bot possono occupare i posti liberi.</p>
+            <label className="waiting-room-bot-toggle">
+              <span>Completa i posti liberi con bot</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={Boolean(room.botTier)}
+                disabled={room.started}
+                aria-disabled={isUpdating}
+                onChange={(event) => void handleConfigureBots(event.target.checked ? "medio" : null)}
+                aria-describedby="room-bot-description"
+              />
+            </label>
+            <fieldset className="waiting-room-difficulty" disabled={!room.botTier || room.started}>
+              <legend>Difficoltà dei bot</legend>
+              <div>
+                {(Object.keys(BOT_TIER_LABELS) as SelectableBotTier[]).map((tier) => (
+                  <label key={tier}>
+                    <input
+                      type="radio"
+                      name="room-bot-tier"
+                      value={tier}
+                      checked={room.botTier === tier}
+                      aria-disabled={isUpdating}
+                      onChange={() => void handleConfigureBots(tier)}
+                    />
+                    <span>{BOT_TIER_LABELS[tier]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <p id="room-bot-description" className="text-sm text-muted-foreground">
+              {room.botTier
+                ? "I bot entrano quando tutti sono pronti. Fino ad allora, ogni posto resta libero per un amico."
+                : "Bot disattivati: aspettiamo quattro giocatori."}
+            </p>
+            <p className="waiting-room-bot-warning">Ogni modifica ai bot azzera i pronti di tutti.</p>
+            {room.botTier && (
+              <p className="text-xs text-muted-foreground">La partita conta per la classifica e non si può mettere in pausa.</p>
+            )}
+          </section>
+        </div>
+
+        <div className="waiting-room-footer">
+          <div role="status" className="text-sm text-muted-foreground">
+            {myPlayer?.team == null
+              ? "Scegli una squadra per continuare."
+              : myPlayer.isReady
+                ? "Sei pronto. Aspettiamo gli altri giocatori."
+                : room.botTier
+                  ? "Quando tutti sono pronti, si parte. Ai posti liberi pensano i bot."
+                  : "Si parte quando tutti e quattro sono pronti."}
+          </div>
+          <div className="waiting-room-actions">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="text-muted-foreground"
+              onClick={() => void handleLeaveRoom()}
+              data-testid="leave-room-button"
+            >
+              <LogOut aria-hidden="true" />
+              Lascia la stanza
+            </Button>
+            <Button
+              variant={myPlayer?.isReady ? "secondary" : "default"}
+              size="lg"
+              onClick={() => void handleReady()}
+              className="waiting-room-ready"
+              disabled={!myPlayer || myPlayer.team === null || isUpdating}
+              data-testid="ready-button"
+            >
+              {isUpdating ? <Loader2 className="animate-spin" aria-hidden="true" /> : myPlayer?.isReady ? <Check aria-hidden="true" /> : <CardsIcon />}
+              {isUpdating ? "Preparo il tavolo..." : myPlayer?.isReady ? "Non pronto" : "Sono pronto!"}
+            </Button>
+          </div>
+        </div>
+      </main>
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          shareButton.current?.focus();
+        }}>
           <DialogHeader>
             <DialogTitle>Invita i tuoi amici</DialogTitle>
             <DialogDescription>Seleziona e copia il link, oppure condividi il codice {roomCode}.</DialogDescription>
