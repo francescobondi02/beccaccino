@@ -68,10 +68,7 @@ export default function HomeScreen() {
               </View>
               <View style={styles.actions}>
                 <ActionButton bolt label="Fammi giocare" onPress={() => router.navigate('/play')} />
-                <View style={styles.links}>
-                  <TextLink label="Come si gioca" hint="Squadre, briscola e segni in cinque schede" onPress={() => router.navigate('/rules')} />
-                  <TextLink label="Prova una presa" hint="Una presa guidata per imparare i comandi" onPress={() => router.navigate('/tutorial')} />
-                </View>
+                <TextLink label="Come si gioca" hint="Squadre, briscola e segni in cinque schede" onPress={() => router.navigate('/rules')} />
               </View>
             </View>
             <HomeHeroArt stageHeight={stageHeight} />
@@ -105,9 +102,8 @@ const styles = StyleSheet.create({
   badgeText: { color: colors.ink, fontSize: 15, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 },
   row: { flexDirection: 'row', alignItems: 'center' },
   accent: { color: colors.primary, textShadowColor: '#9560ff70', textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  links: { gap: 2 },
-  link: { minHeight: 24, justifyContent: 'center' },
+  actions: { gap: 4 },
+  link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   linkPressed: { opacity: 0.6 },
   linkText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   tickerRoom: { height: 30 },

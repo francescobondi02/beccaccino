@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo, Animated, AppState, Dimensions, StyleSheet } from 'react-native';
 
@@ -64,7 +65,7 @@ it.each([
     expect(top + height).toBeLessThanOrEqual(panel.height);
   });
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Prova una presa' }));
+  await act(() => router.navigate('/tutorial'));
   expect(app.getPathname()).toBe('/tutorial');
   await fireEvent.press(screen.getByRole('button', { name: 'Re di coppe' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Gioca' }));
@@ -110,7 +111,7 @@ it('returns home when the tutorial was opened directly without navigation histor
   await fireEvent.press(screen.getByRole('button', { name: 'Esci' }));
 
   expect(app.getPathname()).toBe('/');
-  expect(screen.getByRole('button', { name: 'Prova una presa' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Fammi giocare' })).toBeOnTheScreen();
 });
 
 it('pauses home motion in the background and on navigation, and restores it on return', async () => {
