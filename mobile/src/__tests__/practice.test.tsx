@@ -270,8 +270,8 @@ it('creates a real practice game once even if the start button is tapped twice',
     ? new Promise((resolve) => { finish = () => resolve(response({ code: 'ABC123' })); })
     : implementation(url, options));
   await renderScreen(<PlayScreen />);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Gioca contro i bot' })).toBeEnabled());
-  const button = screen.getByRole('button', { name: 'Gioca contro i bot' });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Allenati con i bot' })).toBeEnabled());
+  const button = screen.getByRole('button', { name: 'Allenati con i bot' });
   await fireEvent.press(button);
   await fireEvent.press(button);
   expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/rooms/practice'))).toHaveLength(1);

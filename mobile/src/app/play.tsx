@@ -1,10 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
 import FitScreen from '@/components/FitScreen';
+import { ArrowRightIcon, ArrowUpRightIcon, BotIcon, HashIcon, PlusIcon } from '@/components/LobbyIcons';
+import Offset from '@/components/Offset';
 import OffsetPressable from '@/components/OffsetPressable';
 import Panel from '@/components/Panel';
 import ScreenHeader from '@/components/ScreenHeader';
@@ -14,6 +16,8 @@ import useSocketRefresh from '@/hooks/useSocketRefresh';
 import type { LobbyRooms, Room } from '@contract/rooms';
 import { botStartTimeoutMs, displayName } from '@/lib/game';
 import { latestOnly } from '@/lib/latest';
+import { touchFeedback } from '@/lib/haptics';
+import { playSound } from '@/lib/sound';
 import { sessionRequest, type SessionUser } from '@/lib/session';
 
 type Lobby = { practice: Room | null; games: Room[]; open: Room[] };
@@ -37,7 +41,7 @@ function RoomCard({ room, index, label, me, disabled, onPress }: {
   const names = room.players.map((p) => p.userId === me ? 'Tu' : displayName(p.user.username))
     .sort((a, b) => Number(b === 'Tu') - Number(a === 'Tu')).join(', ');
   return (
-    <OffsetPressable radius={10} disabled={disabled} onPress={onPress}
+    <OffsetPressable radius={10} disabled={disabled} onPress={onPress} style={styles.roomSlot}
       accessibilityLabel={`${label} ${room.code}, ${room.players.length} su 4: ${names}`}>
       <View style={[styles.room, { backgroundColor: roomColors[index % roomColors.length] }, disabled && styles.roomDisabled]}>
         <View style={styles.roomText}>
@@ -46,6 +50,24 @@ function RoomCard({ room, index, label, me, disabled, onPress }: {
         </View>
         <Seats room={room} />
         <Text style={styles.roomAction}>{label.toUpperCase()} ›</Text>
+      </View>
+    </OffsetPressable>
+  );
+}
+
+// The website lobby's three entry cards: coloured face, ink text, flat purple shadow.
+function ModeCard({ color, icon, title, footer, label, disabled, onPress }: {
+  color: string; icon: React.ReactNode; title: string; footer: string; label: string; disabled: boolean; onPress: () => void;
+}) {
+  return (
+    <OffsetPressable radius={14} disabled={disabled} onPress={onPress} accessibilityLabel={label} style={styles.modeSlot}>
+      <View style={[styles.mode, { backgroundColor: color }, disabled && styles.roomDisabled]}>
+        <View style={styles.modeTop}>{icon}<ArrowUpRightIcon color={colors.ink} /></View>
+        <Text style={styles.modeTitle}>{title}</Text>
+        <View style={styles.modeFooter}>
+          <Text style={styles.modeFooterText}>{footer}</Text>
+          <ArrowRightIcon size={18} color={colors.ink} />
+        </View>
       </View>
     </OffsetPressable>
   );
@@ -106,55 +128,61 @@ function LobbyView({ user }: { user: SessionUser }) {
   const validCode = /^[A-Z0-9]{6}$/.test(code);
 
   return (
-    <View style={shared.layout}>
-      <View style={styles.side}>
-        <Panel>
-          <Text style={shared.eyebrow}>✳︎  ALLENAMENTO</Text>
-          <Text style={styles.cardTitle}>Tu, il socio e due rivali: tutti bot allenati.</Text>
-          {lobby?.practice
-            ? <ActionButton bolt label="Riprendi" disabled={pending !== null}
-              onPress={() => router.push(`/game/${lobby.practice!.code}`)} />
-            : <ActionButton bolt label={pending === 'practice' ? 'Preparo il tavolo…' : 'Gioca contro i bot'}
-              disabled={!lobby || pending !== null} onPress={() => void startPractice()} />}
-          {pending === 'practice' && <Text style={shared.note}>Il primo avvio dei bot può richiedere fino a un minuto e mezzo.</Text>}
-        </Panel>
-        <View style={styles.friends}>
-          <Text style={shared.eyebrow}>✳︎  CON GLI AMICI</Text>
-          <ActionButton secondary label={pending === 'create' ? 'Creo la stanza…' : 'Crea una stanza'}
-            disabled={!lobby || pending !== null} onPress={() => void create()} />
-          <View style={styles.codeRow}>
-            <TextInput accessibilityLabel="Codice stanza" placeholder="CODICE" placeholderTextColor="#6f6a7d"
-              value={code} onChangeText={(value) => setCode(value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
-              autoCapitalize="characters" autoCorrect={false} maxLength={6} returnKeyType="go"
-              onSubmitEditing={() => { if (validCode) void join(code); }}
-              selectionColor={colors.primary} style={styles.codeInput} />
-            <ActionButton compact label="Entra" disabled={!validCode || pending !== null} onPress={() => void join(code)} />
+    <View style={styles.lobby}>
+      <View style={styles.modes}>
+        <ModeCard color={colors.primary} icon={<PlusIcon color={colors.ink} />} title="Crea una stanza."
+          footer={pending === 'create' ? 'Creo la stanza…' : 'Si gioca'} label="Crea una stanza"
+          disabled={!lobby || pending !== null} onPress={() => void create()} />
+        {lobby?.practice
+          ? <ModeCard color={colors.pink} icon={<BotIcon color={colors.ink} />} title="Scalda la mano." footer="Riprendi" label="Riprendi"
+            disabled={pending !== null} onPress={() => router.push(`/game/${lobby.practice!.code}`)} />
+          : <ModeCard color={colors.pink} icon={<BotIcon color={colors.ink} />} title="Scalda la mano."
+            footer={pending === 'practice' ? 'Preparo il tavolo…' : 'Allenati con i bot'} label="Allenati con i bot"
+            disabled={!lobby || pending !== null} onPress={() => void startPractice()} />}
+        <Offset color={colors.purpleDeep} depth={4} radius={14} style={styles.modeSlot}>
+          <View style={[styles.mode, { backgroundColor: colors.purple }]}>
+            <View style={styles.modeTop}><HashIcon color={colors.ink} /></View>
+            <Text style={styles.modeTitle}>Hai il codice?</Text>
+            <View style={styles.codeRow}>
+              <TextInput accessibilityLabel="Codice stanza" placeholder="ABC123" placeholderTextColor="#8d86a6"
+                value={code} onChangeText={(value) => setCode(value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+                autoCapitalize="characters" autoCorrect={false} maxLength={6} returnKeyType="go"
+                onSubmitEditing={() => { if (validCode) void join(code); }}
+                selectionColor={colors.primary} style={styles.codeInput} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Entra" disabled={!validCode || pending !== null}
+                onPress={() => { touchFeedback(); playSound('tap'); void join(code); }}
+                style={[styles.codeGo, (!validCode || pending !== null) && styles.codeGoOff]}>
+                <ArrowRightIcon size={22} color={validCode ? colors.primary : '#8d86a6'} />
+              </Pressable>
+            </View>
           </View>
-        </View>
+        </Offset>
       </View>
+      {pending === 'practice' && <Text style={shared.note}>Il primo avvio dei bot può richiedere fino a un minuto e mezzo.</Text>}
       <View style={styles.main}>
         <View style={styles.listHeader}>
           <Text accessibilityRole="header" style={styles.listTitle}>{lobby?.games.length ? 'LE TUE PARTITE' : 'STANZE APERTE'}</Text>
           <View accessible accessibilityLabel={online ? 'Aggiornamento dal vivo attivo' : 'Aggiornamento dal vivo non disponibile'}
             style={styles.live}>
             <View style={[styles.liveDot, online && styles.liveDotOn]} />
-            <Text style={styles.liveText}>{online ? 'DAL VIVO' : 'OFFLINE'}</Text>
+            <Text style={styles.liveText}>{online ? 'Connesso' : 'Offline'}</Text>
           </View>
         </View>
         {error && <Text accessibilityRole="alert" style={shared.error}>{error}</Text>}
         {!lobby && !error && <ActivityIndicator accessibilityLabel="Carico le stanze" color={colors.primary} />}
-        {lobby?.games.slice(0, 2).map((room, index) => <RoomCard key={room.code} room={room} index={index} label="Rientra"
-          me={user.id} disabled={pending !== null} onPress={() => router.push(`/${room.started ? 'game' : 'room'}/${room.code}`)} />)}
-        {!!lobby?.games.length && <Text accessibilityRole="header" style={[styles.listTitle, styles.subTitle]}>STANZE APERTE</Text>}
+        <View style={styles.rooms}>
+          {lobby?.games.slice(0, 2).map((room, index) => <RoomCard key={room.code} room={room} index={index} label="Rientra"
+            me={user.id} disabled={pending !== null} onPress={() => router.push(`/${room.started ? 'game' : 'room'}/${room.code}`)} />)}
+          {lobby?.open.slice(0, visibleRooms - Math.min(2, lobby.games.length)).map((room, index) =>
+            <RoomCard key={room.code} room={room} index={index + 1} label="Entra" me={user.id}
+              disabled={pending !== null} onPress={() => void join(room.code)} />)}
+        </View>
         {lobby && lobby.open.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Nessuna stanza aperta.</Text>
             <Text style={shared.body}>Creane una e condividi il codice: i posti vuoti li possono coprire i bot.</Text>
           </View>
         )}
-        {lobby?.open.slice(0, visibleRooms - Math.min(2, lobby.games.length)).map((room, index) =>
-          <RoomCard key={room.code} room={room} index={index + 1} label="Entra" me={user.id}
-            disabled={pending !== null} onPress={() => void join(room.code)} />)}
         {lobby && lobby.open.length > visibleRooms - Math.min(2, lobby.games.length) &&
           <Text style={shared.note}>Altre stanze disponibili: entra con il codice.</Text>}
       </View>
@@ -167,7 +195,7 @@ export default function PlayScreen() {
   const { state: session } = useSession();
   return (
     <SafeAreaView style={shared.screen}>
-      <ScreenHeader title="Gioca" />
+      <ScreenHeader title="Scegli come" accent="giocare." />
       <FitScreen>
         {session.status === 'signedIn' ? <LobbyView key={session.user.id} user={session.user} /> : (
           <Panel style={styles.signedOut}>
@@ -183,22 +211,32 @@ export default function PlayScreen() {
 }
 
 const styles = StyleSheet.create({
-  side: { width: 300, gap: 18 },
-  main: { flex: 1, gap: 10 },
+  lobby: { gap: 12, paddingHorizontal: 24, paddingVertical: 12, maxWidth: 960, width: '100%', alignSelf: 'center' },
+  modes: { flexDirection: 'row', gap: 14 },
+  modeSlot: { flex: 1 },
+  mode: { height: 146, justifyContent: 'space-between', padding: 14, borderRadius: 14, borderWidth: 2, borderColor: colors.ink },
+  modeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 28 },
+  modeTitle: { ...fonts.display, color: colors.ink, fontSize: 22, lineHeight: 26, letterSpacing: -0.8 },
+  modeFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8,
+    borderTopWidth: 1, borderTopColor: '#14141640' },
+  modeFooterText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  main: { gap: 10 },
+  rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  roomSlot: { width: '48.6%' },
   signedOut: { maxWidth: 520, alignSelf: 'center', margin: 20 },
   title: { ...fonts.display, color: colors.text, fontSize: 28 },
-  cardTitle: { ...fonts.body, color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  friends: { gap: 10 },
-  codeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  codeInput: { flex: 1, minHeight: 44, borderRadius: 7, borderWidth: 2, borderColor: colors.line, paddingHorizontal: 12,
-    color: colors.text, backgroundColor: colors.surface, fontSize: 18, fontWeight: '800', letterSpacing: 4 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  codeInput: { flex: 1, height: 44, borderRadius: 8, borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 12,
+    color: colors.text, backgroundColor: '#241d33', fontSize: 16, fontWeight: '800', letterSpacing: 3 },
+  codeGo: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.ink },
+  codeGoOff: { opacity: 0.55 },
   listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  listTitle: { ...fonts.display, color: colors.text, fontSize: 22 },
-  subTitle: { fontSize: 16, marginTop: 6 },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  listTitle: { ...fonts.display, color: colors.primary, fontSize: 18 },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 28, borderRadius: 14, borderWidth: 1,
+    borderColor: colors.line },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line },
   liveDotOn: { backgroundColor: colors.primary },
-  liveText: { color: colors.muted, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  liveText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   empty: { gap: 6, padding: 18, borderRadius: 12, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.line },
   emptyTitle: { ...fonts.display, color: colors.text, fontSize: 20 },
   room: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingHorizontal: 16, paddingVertical: 8,
