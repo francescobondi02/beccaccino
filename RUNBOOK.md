@@ -82,7 +82,8 @@ pg_dump "$DIRECT_URL" --format=custom --file=becca-YYYY-MM-DD.dump
 
 The dump contains password hashes. Keep it private and outside the repository.
 
-To restore over a schema that has changed since the dump, empty the schema
+Incident only: a restore discards everything written after the dump. To
+restore over a schema that has changed since the dump, empty the schema
 first:
 
 ```sh
@@ -93,16 +94,37 @@ pg_restore --no-owner --dbname "$DIRECT_URL" becca-YYYY-MM-DD.dump
 Then deploy the commit that matches the dump. Neon can also restore a branch to
 a point in time, within the plan's history window.
 
-## Release checkpoint: develop to main with a database wipe
+## Release: develop to main
 
-The first release of the monorepo replaces the old migration history with one
-baseline, so the production database is wiped once. There are no real users
-yet. The owner runs these steps in order.
+Never wipe or reset the production database once the site is public. Accounts,
+passwords and game history must survive every release. The only exception is
+the one-time wipe of test data at public launch, together with a new
+`JWT_SECRET`.
 
-1. Back up the Neon database (see above).
-2. Wipe the schema:
-   `psql "$DIRECT_URL" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'`.
-   The running old backend fails until step 3 finishes.
+Migration rules:
+
+- Add columns with a default or as optional, and backfill existing rows in the
+  same migration.
+- Never drop or rename a column or table that the running code still reads.
+  Release a compatible change first, then remove the old column in a later
+  release.
+- Test every migration against a copy of production data before it ships.
+
+Release at night, when nobody plays. Steps:
+
+1. CI is green on the `develop` pull request.
+2. If the release has a migration, take a backup first (see above).
+3. Merge the pull request from `develop` to `main`.
+4. Wait for Render and Vercel to finish deploying.
+5. Run the checks in "Deploy" above, then play a practice game.
+6. If it fails, redeploy the previous commit. Restore the backup only if data
+   is damaged: a restore discards everything written after the backup.
+
+## One-time service settings
+
+Reference for how the services are configured. Settings 3 to 5 below were
+applied at the first monorepo release.
+
 3. Render backend. Open the service settings and set:
    - Repository: `francescobondi02/beccaccino`, branch `main`.
    - Root Directory: `backend`.
@@ -138,18 +160,11 @@ yet. The owner runs these steps in order.
    - Keep `BOT_SERVICE_TOKEN`. It must match the backend.
 
    Then deploy, or leave it on manual deploys.
-6. Users register again. The 3 bot users are created on demand.
-7. Smoke test: register, play a practice game on the website, log in on the
-   phone app.
-8. Disconnect or archive the old frontend and backend repositories in Render
+6. The 3 bot users are created on demand.
+7. Disconnect or archive the old frontend and backend repositories in Render
    and Vercel. Otherwise a push there still deploys the old code.
 
-Rotate `JWT_SECRET` with the first deploy on the wiped database, not later.
-The backend accepts a token whose user id exists. After the wipe, ids start
-again from 1, so an old token signed with the old secret could act as a new
-user.
-
-Rollback: restore the backup as above, then redeploy the previous commit.
+Keep `JWT_SECRET` unchanged between releases. Changing it only logs users out.
 
 ## Incidents
 

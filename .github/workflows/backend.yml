@@ -8,10 +8,6 @@ on:
       - ai/serving/fixtures/**
       - .github/workflows/backend.yml
   pull_request:
-    paths:
-      - backend/**
-      - ai/serving/fixtures/**
-      - .github/workflows/backend.yml
 
 permissions:
   contents: read
