@@ -9,7 +9,8 @@ import Logo from '@/components/Logo';
 import Offset from '@/components/Offset';
 import OffsetPressable from '@/components/OffsetPressable';
 import SoundToggle from '@/components/SoundToggle';
-import { colors, fonts, shared } from '@/constants/theme';
+import Ticker from '@/components/Ticker';
+import { colors, fonts, hard, shared } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
 import { touchFeedback } from '@/lib/haptics';
 import { playSound } from '@/lib/sound';
@@ -38,6 +39,7 @@ export default function HomeScreen() {
         <View style={styles.content}>
           <View style={styles.header}>
             <Logo />
+            <View style={styles.badgeSlot}><View style={styles.badge}><Text style={styles.badgeText}>ONLINE</Text></View></View>
             <View style={styles.headerActions}>
               <SoundToggle />
               <Pressable accessibilityRole="button" disabled={session.status === 'loading'}
@@ -71,6 +73,8 @@ export default function HomeScreen() {
           </View>
         </View>
       </FitScreen>
+      <View style={styles.tickerRoom} />
+      <Ticker />
     </SafeAreaView>
   );
 }
@@ -78,6 +82,11 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingVertical: 10, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  tickerRoom: { height: 30 },
+  badgeSlot: { flex: 1 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 7, borderWidth: 2, borderColor: colors.ink,
+    backgroundColor: colors.primary, ...hard(colors.purple, 3) },
+  badgeText: { color: colors.ink, fontSize: 13, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 190, paddingLeft: 4, paddingRight: 14, height: 44,
     borderRadius: 22, borderWidth: 2, borderColor: colors.purple, backgroundColor: colors.surface },

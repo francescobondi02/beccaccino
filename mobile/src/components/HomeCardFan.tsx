@@ -1,16 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Animated, AppState, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Easing, Pressable, StyleSheet, View } from 'react-native';
 
+import HomeCardArt, { type HomeCard } from '@/components/HomeCardArt';
 import useReducedMotion from '@/hooks/useReducedMotion';
 
-const cards = [
-  require('../../assets/cards/asso_denari.png'),
-  require('../../assets/cards/tre_spade.png'),
-  require('../../assets/cards/re_coppe.png'),
-  require('../../assets/cards/cavallo_bastoni.png'),
-  require('../../assets/cards/due_denari.png'),
-];
+const cards: HomeCard[] = ['asso_denari', 'tre_spade', 're_coppe', 'cavallo_bastoni', 'due_denari'];
 
 export default function HomeCardFan({ height }: { height: number }) {
   const [width, setWidth] = useState(0);
@@ -64,7 +59,7 @@ export default function HomeCardFan({ height }: { height: number }) {
               { rotateY: touch.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '8deg'] }) },
             ],
           }]}>
-            {cards.map((source, index) => (
+            {cards.map((card, index) => (
               <Animated.View key={index} testID="home-card" style={[styles.card, {
                 width: cardWidth, height: cardHeight,
                 left: (width - cardWidth) / 2 + (index - 2) * cardWidth * 0.42,
@@ -75,7 +70,7 @@ export default function HomeCardFan({ height }: { height: number }) {
                   { rotate: `${(index - 2) * 16}deg` },
                 ],
               }]}>
-                <Image source={source} accessible={false} accessibilityIgnoresInvertColors style={styles.face} />
+                <HomeCardArt card={card} width={cardWidth} height={cardHeight} />
               </Animated.View>
             ))}
           </Animated.View>
@@ -88,9 +83,8 @@ export default function HomeCardFan({ height }: { height: number }) {
 const styles = StyleSheet.create({
   scene: { width: '100%', maxWidth: 360 },
   card: {
-    position: 'absolute', borderRadius: 8, borderWidth: 2, borderColor: '#fff', backgroundColor: '#fff',
+    position: 'absolute', borderRadius: 8, backgroundColor: '#fffef8',
     shadowColor: '#1d123a', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.45, shadowRadius: 0,
     elevation: 8,
   },
-  face: { width: '100%', height: '100%', borderRadius: 6 },
 });
