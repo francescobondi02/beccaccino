@@ -54,7 +54,7 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
       <ActivityIndicator accessibilityLabel="Collegamento al tavolo" color={colors.primary} />
       <Text style={styles.body}>{error ?? 'Collego il tuo tavolo…'}</Text>
       <ActionButton label="Riprova" onPress={() => void refresh()} />
-      <ActionButton secondary label="Torna a Gioca" onPress={() => router.replace('/play')} />
+      <ActionButton secondary label="Torna a Gioca" onPress={() => router.dismissTo('/play')} />
     </View>
   );
   const { game, clockOffset } = snapshot;
@@ -81,7 +81,7 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
   const summary = game.roundSummary &&
     ourSide(game.players, user.id, game.roundSummary.score.team0.points, game.roundSummary.score.team1.points);
   const final = game.result && ourSide(game.players, user.id, game.result.finalScores.team0, game.result.finalScores.team1);
-  const goHome = () => router.replace('/play');
+  const goHome = () => router.dismissTo('/play');
   const pause = async () => {
     setDialog('menu');
     if (practice && !paused && game.status !== 'finished') await mutate(`/api/rooms/${code}/pause`, {});

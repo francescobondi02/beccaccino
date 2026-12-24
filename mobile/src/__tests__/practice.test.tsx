@@ -11,9 +11,10 @@ import { touchFeedback } from '@/lib/haptics';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ code: 'ABC123' }),
-  useRouter: () => ({ replace: mockReplace, push: mockPush, navigate: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush, navigate: jest.fn(), dismissTo: mockDismissTo }),
   useFocusEffect: (callback: () => (() => void) | undefined) => {
     const { useEffect } = jest.requireActual<typeof import('react')>('react');
     useEffect(callback, [callback]);
@@ -155,7 +156,7 @@ it('runs a multiplayer table without pausing: menu, leave for later, and take ba
   expect(fetchMock).not.toHaveBeenCalledWith(expect.stringMatching(/\/pause$/), expect.anything());
   await act(() => appState('active'));
   await fireEvent.press(screen.getByRole('button', { name: 'Esci e torna dopo' }));
-  expect(mockReplace).toHaveBeenCalledWith('/play');
+  expect(mockDismissTo).toHaveBeenCalledWith('/play');
   await push({ players: game.players.map((p) => p.userId === 7 ? { ...p, botModel: 'forte' } : p) });
   await fireEvent.press(screen.getByRole('button', { name: 'Torna al tavolo' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Riprendi controllo' }));
@@ -370,7 +371,7 @@ it('leaves only a waiting room, and opens the table if the game already started'
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/leave', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ onlyIfWaiting: true }) }));
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/game/ABC123'));
-  expect(mockReplace).not.toHaveBeenCalledWith('/play');
+  expect(mockDismissTo).not.toHaveBeenCalledWith('/play');
 });
 
 it('asks for confirmation when the header back button is pressed in a waiting room', async () => {
@@ -379,7 +380,7 @@ it('asks for confirmation when the header back button is pressed in a waiting ro
   await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
   expect(await screen.findByRole('button', { name: 'Esci' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Resta' }));
-  expect(mockReplace).not.toHaveBeenCalledWith('/play');
+  expect(mockDismissTo).not.toHaveBeenCalledWith('/play');
 });
 
 it('keeps a failed waiting-room action visible after reloading the room', async () => {
@@ -411,6 +412,18 @@ it('reopens my rooms where they are: waiting room before the start, table after'
   expect(mockPush).toHaveBeenLastCalledWith('/room/WAIT01');
   await fireEvent.press(screen.getByRole('button', { name: /^Rientra LIVE01/ }));
   expect(mockPush).toHaveBeenLastCalledWith('/game/LIVE01');
+});
+
+it('lists my paused practice game among my tables and reopens it', async () => {
+  const practiceRoom = { ...openRoom, code: 'PRAC01', started: true, isPractice: true, pausedAt: '2026-01-01T00:00:00Z',
+    players: [{ userId: 7, team: 0, isReady: true, user: { username: 'Socio' } }] };
+  const implementation = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url: string, options: RequestInit) => url.endsWith('/api/rooms/available')
+    ? Promise.resolve(response({ activeGames: [practiceRoom], availableRooms: [] }))
+    : implementation(url, options));
+  await renderScreen(<PlayScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Riprendi PRAC01, In pausa · Contro i bot' }));
+  expect(mockPush).toHaveBeenLastCalledWith('/game/PRAC01');
 });
 
 it('shows why joining a room failed', async () => {

@@ -85,7 +85,7 @@ function WaitingRoomView({ code, user, registerBack }: { code: string; user: Ses
   };
   const leave = async () => {
     const result = await act(`/api/rooms/${code}/leave`, { onlyIfWaiting: true });
-    if (result === true) router.replace('/play');
+    if (result === true) router.dismissTo('/play');
     else if (result instanceof SessionHttpError && result.status === 409) toGame();
   };
   const waitingInRoom = room !== null;
@@ -102,7 +102,7 @@ function WaitingRoomView({ code, user, registerBack }: { code: string; user: Ses
       {error ? <>
         <Text accessibilityRole="alert" style={shared.error}>{error}</Text>
         <ActionButton label="Riprova" onPress={() => void load()} />
-        <ActionButton secondary label="Torna a Gioca" onPress={() => router.replace('/play')} />
+        <ActionButton secondary label="Torna a Gioca" onPress={() => router.dismissTo('/play')} />
       </> : <ActivityIndicator accessibilityLabel="Entro nella stanza" color={colors.primary} />}
     </View>
   );
@@ -192,7 +192,7 @@ export default function RoomScreen() {
         ? <WaitingRoomView key={`${session.user.id}:${code}`} code={code} user={session.user} registerBack={registerBack} />
         : <View style={styles.center}>
           <Text style={styles.text}>{session.status === 'loading' ? 'Verifico la sessione…' : 'Accedi per entrare nella stanza.'}</Text>
-          <ActionButton label={valid ? 'Accedi' : 'Torna a Gioca'} onPress={() => router.replace(valid ? '/account' : '/play')} />
+          <ActionButton label={valid ? 'Accedi' : 'Torna a Gioca'} onPress={() => (valid ? router.replace('/account') : router.dismissTo('/play'))} />
         </View>}
     </SafeAreaView>
   );

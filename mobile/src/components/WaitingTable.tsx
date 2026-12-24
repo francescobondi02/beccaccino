@@ -10,20 +10,16 @@ import type { RoomPlayer } from '@contract/rooms';
 const teamColors = [colors.primary, colors.pink];
 type Spot = 'bottom' | 'top' | 'left' | 'right';
 
-// The four seats around the felt. You sit at the bottom with your partner opposite, like at the real table.
+// The four seats around the felt. Squadra 1 sits top and bottom, Squadra 2 on the sides: seats never move when someone joins.
 export default function WaitingTable({ players, userId, botTier, canSit, onSit, height }: {
   players: RoomPlayer[]; userId: number; botTier: BotTier | null; canSit: (team: 0 | 1) => boolean;
   onSit: (team: 0 | 1) => void; height: number;
 }) {
-  const me = players.find((player) => player.userId === userId);
-  const ourTeam = me?.team ?? 0;
-  const spots: Record<0 | 1, [Spot, Spot]> = ourTeam === 0
-    ? { 0: ['bottom', 'top'], 1: ['left', 'right'] } : { 0: ['left', 'right'], 1: ['bottom', 'top'] };
+  const spots: Record<0 | 1, [Spot, Spot]> = { 0: ['bottom', 'top'], 1: ['left', 'right'] };
   const waiting = players.filter((player) => player.team === null);
   const seats = {} as Record<Spot, React.ReactNode>;
   for (const team of [0, 1] as const) {
-    const members = players.filter((player) => player.team === team)
-      .sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
+    const members = players.filter((player) => player.team === team);
     [0, 1].forEach((index) => {
       seats[spots[team][index]] = (
         <WaitingSeat key={`${team}-${index}`} player={members[index]} me={members[index]?.userId === userId} team={team}

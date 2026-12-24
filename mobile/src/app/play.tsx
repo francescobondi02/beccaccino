@@ -38,11 +38,12 @@ function Seats({ room }: { room: Room }) {
 function RoomCard({ room, index, label, me, disabled, onPress }: {
   room: Room; index: number; label: string; me: number; disabled: boolean; onPress: () => void;
 }) {
-  const names = room.players.map((p) => p.userId === me ? 'Tu' : displayName(p.user.username))
-    .sort((a, b) => Number(b === 'Tu') - Number(a === 'Tu')).join(', ');
+  const names = room.isPractice ? `${room.pausedAt ? 'In pausa · ' : ''}Contro i bot`
+    : room.players.map((p) => p.userId === me ? 'Tu' : displayName(p.user.username))
+      .sort((a, b) => Number(b === 'Tu') - Number(a === 'Tu')).join(', ');
   return (
     <OffsetPressable radius={10} disabled={disabled} onPress={onPress} style={styles.roomSlot}
-      accessibilityLabel={`${label} ${room.code}, ${room.players.length} su 4: ${names}`}>
+      accessibilityLabel={room.isPractice ? `${label} ${room.code}, ${names}` : `${label} ${room.code}, ${room.players.length} su 4: ${names}`}>
       <View style={[styles.room, { backgroundColor: roomColors[index % roomColors.length] }, disabled && styles.roomDisabled]}>
         <View style={styles.roomText}>
           <Text style={styles.roomCode}>{room.code}</Text>
@@ -126,6 +127,8 @@ function LobbyView({ user }: { user: SessionUser }) {
   const join = (roomCode: string) => act(`join:${roomCode}`, async (signal) =>
     `/room/${(await sessionRequest(`/api/rooms/${roomCode}/join`, signal, {}) as Room).code}`);
   const validCode = /^[A-Z0-9]{6}$/.test(code);
+  // My own tables first: the practice game (paused or not), then my multiplayer rooms.
+  const mine = lobby ? [...(lobby.practice ? [lobby.practice] : []), ...lobby.games].slice(0, 2) : [];
 
   return (
     <View style={styles.lobby}>
@@ -161,7 +164,7 @@ function LobbyView({ user }: { user: SessionUser }) {
       {pending === 'practice' && <Text style={shared.note}>Il primo avvio dei bot può richiedere fino a un minuto e mezzo.</Text>}
       <View style={styles.main}>
         <View style={styles.listHeader}>
-          <Text accessibilityRole="header" style={styles.listTitle}>{lobby?.games.length ? 'LE TUE PARTITE' : 'STANZE APERTE'}</Text>
+          <Text accessibilityRole="header" style={styles.listTitle}>{mine.length ? 'LE TUE PARTITE' : 'STANZE APERTE'}</Text>
           <View accessible accessibilityLabel={online ? 'Aggiornamento dal vivo attivo' : 'Aggiornamento dal vivo non disponibile'}
             style={styles.live}>
             <View style={[styles.liveDot, online && styles.liveDotOn]} />
@@ -171,22 +174,22 @@ function LobbyView({ user }: { user: SessionUser }) {
         {error && <Text accessibilityRole="alert" style={shared.error}>{error}</Text>}
         {!lobby && !error && <ActivityIndicator accessibilityLabel="Carico le stanze" color={colors.primary} />}
         <View style={styles.rooms}>
-          {lobby?.games.slice(0, 2).map((room, index) => <RoomCard key={room.code} room={room} index={index} label="Rientra"
+          {mine.map((room, index) => <RoomCard key={room.code} room={room} index={index} label={room.isPractice ? 'Riprendi' : 'Rientra'}
             me={user.id} disabled={pending !== null} onPress={() => router.push(`/${room.started ? 'game' : 'room'}/${room.code}`)} />)}
         </View>
-        {!!lobby?.games.length && lobby.open.length > 0 && <Text accessibilityRole="header" style={styles.listTitle}>STANZE APERTE</Text>}
+        {mine.length > 0 && lobby && lobby.open.length > 0 && <Text accessibilityRole="header" style={styles.listTitle}>STANZE APERTE</Text>}
         <View style={styles.rooms}>
-          {lobby?.open.slice(0, visibleRooms - Math.min(2, lobby.games.length)).map((room, index) =>
+          {lobby?.open.slice(0, visibleRooms - mine.length).map((room, index) =>
             <RoomCard key={room.code} room={room} index={index + 1} label="Entra" me={user.id}
               disabled={pending !== null} onPress={() => void join(room.code)} />)}
         </View>
-        {lobby && lobby.open.length === 0 && lobby.games.length === 0 && (
+        {lobby && lobby.open.length === 0 && mine.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Nessuna stanza aperta.</Text>
             <Text style={shared.body}>Creane una e condividi il codice: i posti vuoti li possono coprire i bot.</Text>
           </View>
         )}
-        {lobby && lobby.open.length > visibleRooms - Math.min(2, lobby.games.length) &&
+        {lobby && lobby.open.length > visibleRooms - mine.length &&
           <Text style={shared.note}>Altre stanze disponibili: entra con il codice.</Text>}
       </View>
     </View>
@@ -198,7 +201,7 @@ export default function PlayScreen() {
   const { state: session } = useSession();
   return (
     <SafeAreaView style={shared.screen}>
-      <ScreenHeader title="Scegli come" accent="giocare." />
+      <ScreenHeader title="Scegli come" accent="giocare." onBack={() => router.dismissTo('/')} />
       <FitScreen>
         {session.status === 'signedIn' ? <LobbyView key={session.user.id} user={session.user} /> : (
           <Panel style={styles.signedOut}>
