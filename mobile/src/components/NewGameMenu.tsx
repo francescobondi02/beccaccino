@@ -48,6 +48,8 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion() !== false;
   const [opened, setOpened] = useState(false);
+  // Native glass ignores opacity, so the bubbles must leave the tree when closed or they show through the plus.
+  const [mounted, setMounted] = useState(false);
   const [codeMode, setCodeMode] = useState(false);
   const [code, setCode] = useState('');
   const [keyboard, setKeyboard] = useState(0);
@@ -57,9 +59,10 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
-    const animation = reduced ? null : Animated.spring(open, { toValue: opened ? 1 : 0, damping: 13, stiffness: 170, mass: 0.8, useNativeDriver: true });
-    if (animation) animation.start(); else open.setValue(opened ? 1 : 0);
-    return () => animation?.stop();
+    if (reduced) { open.setValue(opened ? 1 : 0); return; }
+    const animation = Animated.spring(open, { toValue: opened ? 1 : 0, damping: 13, stiffness: 170, mass: 0.8, useNativeDriver: true });
+    animation.start(({ finished }) => { if (finished && !opened) setMounted(false); });
+    return () => animation.stop();
   }, [open, opened, reduced]);
   useEffect(() => {
     const animation = Animated.timing(codeWidth, { toValue: codeMode ? CODE_WIDTH : BUBBLE, duration: reduced ? 0 : 220,
@@ -78,8 +81,8 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
     return () => { show.remove(); hide.remove(); };
   }, [insets.bottom]);
 
-  const close = () => { Keyboard.dismiss(); setCodeMode(false); setOpened(false); };
-  const toggle = () => { touchFeedback(); playSound('tap'); if (opened) close(); else setOpened(true); };
+  const close = () => { Keyboard.dismiss(); setCodeMode(false); setOpened(false); if (reduced) setMounted(false); };
+  const toggle = () => { touchFeedback(); playSound('tap'); if (opened) close(); else { setMounted(true); setOpened(true); } };
   const run = (option: Option) => () => { touchFeedback(); close(); option.onPress(); };
   const validCode = /^[A-Z0-9]{6}$/.test(code);
   const submit = () => { if (!validCode || busy) return; touchFeedback(); const joining = code; close(); setCode(''); onJoin(joining); };
@@ -91,7 +94,7 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
       </Animated.View>
       <GlassGroup spacing={44} style={[styles.menu, { right: 24, bottom: 14 + keyboard }]}>
-        <View pointerEvents={opened ? 'box-none' : 'none'} accessibilityElementsHidden={!opened}
+        {mounted && <View pointerEvents={opened ? 'box-none' : 'none'} accessibilityElementsHidden={!opened}
           importantForAccessibility={opened ? 'auto' : 'no-hide-descendants'} style={StyleSheet.absoluteFill}>
           <Bubble index={0} open={open} fade={fade} tint={colors.primary} icon={<UsersIcon color={colors.ink} />} a11y={create.a11y}
             label={create.busyLabel ?? create.label} disabled={create.disabled || codeMode} onPress={run(create)} />
@@ -113,7 +116,7 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
               </View>
             ) : null}
           </Bubble>
-        </View>
+        </View>}
         <Pressable accessibilityRole="button" accessibilityLabel="Nuova partita" accessibilityState={{ expanded: opened }} onPress={toggle}
           style={styles.fabHit}>
           <GlassSurface interactive tint={colors.primary} style={styles.fab}>
