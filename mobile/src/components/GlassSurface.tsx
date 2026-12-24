@@ -11,11 +11,11 @@ export function GlassGroup({ spacing, style, children }: PropsWithChildren<{ spa
     : <View pointerEvents="box-none" style={style}>{children}</View>;
 }
 
-export default function GlassSurface({ style, tint, interactive, children }: PropsWithChildren<{
-  style?: StyleProp<ViewStyle>; tint?: string; interactive?: boolean;
+export default function GlassSurface({ style, tint, interactive, solid, children }: PropsWithChildren<{
+  style?: StyleProp<ViewStyle>; tint?: string; interactive?: boolean; solid?: boolean;
 }>) {
-  if (native) return <GlassView glassEffectStyle="regular" tintColor={tint ? `${tint}b8` : undefined} isInteractive={interactive} style={style}>{children}</GlassView>;
-  return <View style={[style, styles.fallback, tint ? { backgroundColor: `${tint}b3` } : null]}>{children}</View>;
+  if (native) return <GlassView glassEffectStyle="regular" tintColor={tint ? solid ? tint : `${tint}b8` : undefined} isInteractive={interactive} style={style}>{children}</GlassView>;
+  return <View style={[style, styles.fallback, tint ? { backgroundColor: solid ? tint : `${tint}b3` } : null]}>{children}</View>;
 }
 const styles = StyleSheet.create({
   fallback: { backgroundColor: '#1d1729e6', borderWidth: 1, borderColor: '#ffffff33' },

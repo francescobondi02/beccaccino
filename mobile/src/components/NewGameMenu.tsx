@@ -23,7 +23,9 @@ function Bubble({ index, open, fade, tint, icon, label, a11y, disabled, onPress,
   onPress: () => void; children?: ReactNode; width?: Animated.Value; labelHidden?: boolean;
 }) {
   const { dx, dy } = arc[index];
-  const stagger = (from: number, to: number) => open.interpolate({ inputRange: [0, 1], outputRange: [from, to], extrapolateLeft: 'clamp' });
+  // Each bubble leaves a beat after the previous one; the spring overshoot makes it stretch past its slot and settle back.
+  const lag = index * 0.14;
+  const stagger = (from: number, to: number) => open.interpolate({ inputRange: [lag, 1], outputRange: [from, to], extrapolateLeft: 'clamp' });
   return (
     <Animated.View pointerEvents="box-none" style={[styles.bubbleSlot, { right: 4 - dx, bottom: 4 - dy, width: width ? CODE_WIDTH : BUBBLE,
       opacity: width ? stagger(0, 1) : Animated.multiply(stagger(0, 1), fade),
@@ -60,7 +62,7 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
 
   useEffect(() => {
     if (reduced) { open.setValue(opened ? 1 : 0); return; }
-    const animation = Animated.spring(open, { toValue: opened ? 1 : 0, damping: 13, stiffness: 170, mass: 0.8, useNativeDriver: true });
+    const animation = Animated.spring(open, { toValue: opened ? 1 : 0, damping: opened ? 8.5 : 15, stiffness: opened ? 120 : 190, mass: 0.9, useNativeDriver: true });
     animation.start(({ finished }) => { if (finished && !opened) setMounted(false); });
     return () => animation.stop();
   }, [open, opened, reduced]);
@@ -93,7 +95,7 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
       <Animated.View pointerEvents={opened ? 'auto' : 'none'} style={[styles.scrim, { opacity: open }]}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
       </Animated.View>
-      <GlassGroup spacing={0} style={[styles.menu, { right: 24, bottom: 14 + keyboard }]}>
+      <GlassGroup spacing={40} style={[styles.menu, { right: 24, bottom: 14 + keyboard }]}>
         {mounted && <View pointerEvents={opened ? 'box-none' : 'none'} accessibilityElementsHidden={!opened}
           importantForAccessibility={opened ? 'auto' : 'no-hide-descendants'} style={StyleSheet.absoluteFill}>
           <Bubble index={0} open={open} fade={fade} tint={colors.primary} icon={<UsersIcon color={colors.ink} />} a11y={create.a11y}
@@ -119,9 +121,9 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
         </View>}
         <Pressable accessibilityRole="button" accessibilityLabel="Nuova partita" accessibilityState={{ expanded: opened }} onPress={toggle}
           style={styles.fabHit}>
-          <View style={styles.fab}>
+          <GlassSurface interactive solid tint={colors.primary} style={styles.fab}>
             <Animated.View style={[styles.center, { transform: [{ rotate: spin }] }]}><PlusIcon size={32} color={colors.ink} /></Animated.View>
-          </View>
+          </GlassSurface>
         </Pressable>
       </GlassGroup>
     </>
@@ -133,7 +135,7 @@ const styles = StyleSheet.create({
   // Big enough to hold the whole arc and the open code field: iOS only delivers touches inside a parent's bounds.
   menu: { position: 'absolute', width: CODE_WIDTH + RADIUS + FAB, height: RADIUS + FAB + 40, zIndex: 30 },
   fabHit: { position: 'absolute', right: 0, bottom: 0, width: FAB, height: FAB, zIndex: 2 },
-  fab: { width: FAB, height: FAB, borderRadius: FAB / 2, backgroundColor: colors.primary },
+  fab: { width: FAB, height: FAB, borderRadius: FAB / 2, overflow: 'hidden' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bubbleSlot: { position: 'absolute', width: BUBBLE, height: BUBBLE, zIndex: 1 },
   bubble: { flex: 1, borderRadius: BUBBLE / 2, overflow: 'hidden' },
