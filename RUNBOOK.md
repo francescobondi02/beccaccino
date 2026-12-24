@@ -62,63 +62,14 @@ Vercel: no variables are needed.
 Nothing reads `FRONTEND_URL`, `ANNOTATION_ACCESS_CODE`, `VITE_API_URL`,
 `VITE_SOCKET_URL` or any `SENTRY_*` variable. Delete them if they still exist.
 
-## Migrations
+## Migrations, backups and releases
 
-Migrations live in `backend/prisma/migrations/` and apply on every backend
-start. Create them locally with `prisma migrate dev` (see
-[backend/README.md](./backend/README.md#database)). CI applies them to an empty
-database and fails if they do not match `schema.prisma`.
+- Schema changes, rules, backups and restores: [docs/DATABASE.md](./docs/DATABASE.md).
+- Releasing `develop` to `main` and rolling back: [docs/RELEASE.md](./docs/RELEASE.md).
 
-Run SQL by hand only with `DIRECT_URL`, never the pooled URL.
-
-## Backup and restore
-
-Back up before every schema change. Use `pg_dump` of the same major version as
-Neon or newer:
-
-```sh
-pg_dump "$DIRECT_URL" --format=custom --file=becca-YYYY-MM-DD.dump
-```
-
-The dump contains password hashes. Keep it private and outside the repository.
-
-Incident only: a restore discards everything written after the dump. To
-restore over a schema that has changed since the dump, empty the schema
-first:
-
-```sh
-psql "$DIRECT_URL" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
-pg_restore --no-owner --dbname "$DIRECT_URL" becca-YYYY-MM-DD.dump
-```
-
-Then deploy the commit that matches the dump. Neon can also restore a branch to
-a point in time, within the plan's history window.
-
-## Release: develop to main
-
-Never wipe or reset the production database once the site is public. Accounts,
-passwords and game history must survive every release. The only exception is
-the one-time wipe of test data at public launch, together with a new
-`JWT_SECRET`.
-
-Migration rules:
-
-- Add columns with a default or as optional, and backfill existing rows in the
-  same migration.
-- Never drop or rename a column or table that the running code still reads.
-  Release a compatible change first, then remove the old column in a later
-  release.
-- Test every migration against a copy of production data before it ships.
-
-Release at night, when nobody plays. Steps:
-
-1. CI is green on the `develop` pull request.
-2. If the release has a migration, take a backup first (see above).
-3. Merge the pull request from `develop` to `main`.
-4. Wait for Render and Vercel to finish deploying.
-5. Run the checks in "Deploy" above, then play a practice game.
-6. If it fails, redeploy the previous commit. Restore the backup only if data
-   is damaged: a restore discards everything written after the backup.
+Migrations apply on every backend start, and CI fails if they do not match
+`schema.prisma`. Run SQL by hand only with `DIRECT_URL`, never the pooled URL.
+The production database is never reset after public launch.
 
 ## One-time service settings
 

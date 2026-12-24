@@ -87,5 +87,7 @@ environment variables, migrations, backups and incidents.
 ## More
 
 - [CLAUDE.md](./CLAUDE.md): glossary, rules, architecture and conventions.
+- [docs/RELEASE.md](./docs/RELEASE.md): release checklist and rollback.
+- [docs/DATABASE.md](./docs/DATABASE.md): schema changes, backups and restores.
 - [RUNBOOK.md](./RUNBOOK.md): production operations.
 - [docs/decisions.md](./docs/decisions.md): design decisions and rejected alternatives.
