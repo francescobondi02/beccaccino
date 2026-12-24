@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SignalBubble } from '@/components/SignalPicker';
 import { colors, hard } from '@/constants/theme';
 import { cardImage } from '@/lib/cardImages';
 import type { Announcement } from '@/hooks/useGameAnnouncements';
-import type { Suit } from '@contract/cards';
+import type { Signal, Suit } from '@contract/cards';
 import type { GamePlayer, LastTrick } from '@contract/game';
-import { cardKey, cardLabel, nameOf, relativeSeat, signalIcons } from '@/lib/game';
+import { cardKey, cardLabel, nameOf, relativeSeat } from '@/lib/game';
 import { touchFeedback } from '@/lib/haptics';
 import { playSound } from '@/lib/sound';
 
@@ -71,7 +72,7 @@ export function PlayerBadge({ name, partner, active, highlighted, signal, bot, r
       <View style={[styles.plate, active && { backgroundColor: ring }]}>
         <Text numberOfLines={1} style={[styles.plateText, active && styles.plateTextActive]}>{name}</Text>
       </View>
-      {signal && <View style={styles.bubble}><Text style={styles.bubbleText}>{signal.toUpperCase()}!</Text></View>}
+      {signal && <View style={styles.bubble}><SignalBubble signal={signal as Signal} label={signal.toUpperCase()} width={74} height={26} fontSize={11} tilt={5} /></View>}
     </View>
   );
 }
@@ -153,7 +154,7 @@ export function TrickReview({ trick, players, userId }: { trick: LastTrick; play
             </View>
             {winner && <View style={styles.crown}><Text style={styles.crownText}>PRESA!</Text></View>}
             <View style={styles.reviewPlate}><Text numberOfLines={1} style={styles.plateText}>
-              {card.userId === userId ? 'TU' : name}{card.signal ? ` ${signalIcons[card.signal]}` : ''}</Text></View>
+              {card.userId === userId ? 'TU' : name}{card.signal ? ` · ${card.signal.toUpperCase()}` : ''}</Text></View>
           </View>
         );
       })}
@@ -191,9 +192,7 @@ const styles = StyleSheet.create({
     borderColor: colors.ink, backgroundColor: colors.surface },
   plateText: { color: colors.text, fontSize: 11, fontWeight: '800' },
   plateTextActive: { color: colors.ink, fontWeight: '900' },
-  bubble: { position: 'absolute', top: -10, left: 34, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8,
-    borderWidth: 2, borderColor: colors.ink, backgroundColor: '#fff', transform: [{ rotate: '6deg' }] },
-  bubbleText: { color: colors.ink, fontSize: 9, fontWeight: '900' },
+  bubble: { position: 'absolute', top: -14, left: 30 },
   timer: { width: 44, height: 44, borderRadius: 22, borderWidth: 3, borderColor: colors.primary, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center' },
   timerUrgent: { borderColor: teamColors.them, backgroundColor: '#4a1838' },

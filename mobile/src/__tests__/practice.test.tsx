@@ -106,17 +106,16 @@ afterEach(() => {
   else process.env.EXPO_PUBLIC_BACKEND_URL = originalBackend;
 });
 
-it('joins with the stored token and sends only a selected legal card, with a leader signal', async () => {
+it('joins with the stored token and sends only a selected legal card, with a signal picked after it', async () => {
   await renderGame();
   await waitFor(() => expect(screen.getByRole('button', { name: 're di coppe' })).toBeEnabled());
   expect(io).toHaveBeenCalledWith('https://becca.example', expect.objectContaining({ auth: { token: 'native-token' } }));
   expect(screen.getByText('TOCCA A TE!')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'cavallo di bastoni' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Gioca' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'busso' }));
-  expect(screen.getByRole('button', { name: 'busso' })).toBeSelected();
+  expect(screen.queryByRole('button', { name: 'busso' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 're di coppe' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Gioca' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'busso' }));
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/games/ABC123/cards', expect.objectContaining({
     method: 'POST', credentials: 'omit', body: JSON.stringify({ ...card, signal: 'busso' }),
   }));

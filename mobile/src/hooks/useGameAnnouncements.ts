@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { GameState, LastTrick } from '@contract/game';
-import { nameOf, signalIcons } from '@/lib/game';
+import { nameOf } from '@/lib/game';
 
 export type Tone = 'hot' | 'info' | 'signal';
 export type Announcement = { id: number; text: string; tone: Tone };
@@ -20,7 +20,7 @@ function events(game: GameState, completedTrick: LastTrick | null, userId: numbe
   }
   if (leader?.signal) {
     list.push([`signal:${round.number}:${trick?.number}`,
-      `${signalIcons[leader.signal]} ${leader.userId === userId ? 'TU' : nameOf(players, leader.userId).toUpperCase()}: ${leader.signal.toUpperCase()}!`, 'signal']);
+      `${leader.userId === userId ? 'TU' : nameOf(players, leader.userId).toUpperCase()}: ${leader.signal.toUpperCase()}!`, 'signal']);
   }
   if (mine && !completedTrick && game.status === 'choosing_briscola' && round.callerUserId === userId) {
     list.push([`choose:${round.number}`, 'SCEGLI LA BRISCOLA', 'hot']);

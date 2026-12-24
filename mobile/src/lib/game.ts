@@ -3,7 +3,6 @@ import type { GamePlayer } from '@contract/game';
 
 export const suits = ['denara', 'coppe', 'spade', 'bastoni'] as const satisfies readonly Suit[];
 export const signals = ['striscio', 'busso', 'volo'] as const;
-export const signalIcons = { striscio: '⚡', busso: '✊', volo: '🕊️' } as const;
 
 // Bot accounts carry a " (bot)" suffix; the app shows a BOT tag instead.
 export const displayName = (username: string) => username.replace(/\s*\(bot\)$/i, '');

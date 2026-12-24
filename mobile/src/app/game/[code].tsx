@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { FlagIcon, LogOutIcon, PlayIcon, VolumeIcon } from '@/components/LobbyIcons';
 import MenuTile from '@/components/MenuTile';
 import RoundProgress from '@/components/RoundProgress';
+import SignalPicker from '@/components/SignalPicker';
 import { CenterToast, ScoreBoard, TimerBadge, TrickReview } from '@/components/Hud';
 import useGameAnnouncements from '@/hooks/useGameAnnouncements';
 import useReducedMotion from '@/hooks/useReducedMotion';
@@ -16,7 +17,7 @@ import { useSession } from '@/context/SessionContext';
 import useLiveGame from '@/hooks/useLiveGame';
 import { cardImage } from '@/lib/cardImages';
 import type { Card, Signal } from '@contract/cards';
-import { cardKey, cardLabel, ourSide, signalIcons, signals, suits, teamOf } from '@/lib/game';
+import { cardKey, cardLabel, ourSide, suits, teamOf } from '@/lib/game';
 import { touchFeedback } from '@/lib/haptics';
 import { playSound, setSoundEnabled, useSoundEnabled } from '@/lib/sound';
 import type { SessionUser } from '@/lib/session';
@@ -26,7 +27,6 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
   const { retry: retrySession } = useSession();
   const { snapshot, connection, error, needsLogin, busy, syncing, completedTrick, finishCollection, mutate, refresh } = useLiveGame(code);
   const [selection, setSelection] = useState<{ key: string; card: Card } | null>(null);
-  const [signalChoice, setSignalChoice] = useState<{ key: string; signal: Signal } | null>(null);
   const [dialog, setDialog] = useState<'menu' | 'trump' | 'history' | 'abandon' | null>(null);
   const [now, setNow] = useState(Date.now);
   const soundOn = useSoundEnabled();
@@ -90,20 +90,15 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
     if (await mutate(`/api/rooms/${code}/leave`, {})) goHome();
   };
   const errorAlert = error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>;
-  const signal = signalChoice?.key === turnKey ? signalChoice.signal : null;
-  const signalPicker = canPlay && leading && <View style={styles.signalChoices}>
-    <Text style={styles.signalTitle}>SEGNO?</Text>
-    {signals.map((option) => <ActionButton key={option} compact secondary={signal !== option} selected={signal === option}
-      label={option} glyph={`${signalIcons[option]} ${option.toUpperCase()}`}
-      onPress={() => setSignalChoice(signal === option ? null : { key: turnKey, signal: option })} />)}
-  </View>;
   // Tap-tap, the Gioca button and drag-to-table all end here; only cards the server marked legal are sent.
-  const play = async (card = selected?.card) => {
+  const play = async (card = selected?.card, signal: Signal | null = null) => {
     if (!canPlay || !card || !playable.some((legal) => cardKey(legal) === cardKey(card))) return false;
     const ok = await mutate(`/api/games/${code}/cards`, { ...card, signal: leading ? signal : null });
     if (ok) touchFeedback('play');
     return ok;
   };
+  // Like the website: pick the card first; the leader may then declare a signal, which plays the card.
+  const signalPicker = canPlay && leading && selected && <SignalPicker disabled={busy} onSelect={(signal) => void play(selected.card, signal)} />;
   const controls = <>
     {remaining !== null && connection === 'ready' && !paused && <View style={styles.statusRow}><TimerBadge seconds={remaining} /></View>}
     {errorAlert}
@@ -115,7 +110,7 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
   </>;
   return <View style={styles.screen}>
     <LiveTable game={game} userId={user.id} selected={selected?.card ?? null}
-      disabled={!canPlay} onSelect={(card) => setSelection({ key: turnKey, card })} onPlay={play}
+      disabled={!canPlay} onSelect={(card) => setSelection({ key: turnKey, card })} onPlay={(card) => play(card)}
       onMenu={() => void pause()} onHistory={() => setDialog('history')} controls={controls} prompt={signalPicker || null} completedTrick={completedTrick} onCollected={finishCollection} hidden={overlay} />
     <CenterToast message={announcement} onDone={done} reduced={reduced}
       sticky={connection !== 'ready' ? 'RICONNESSIONE…' : null} />
@@ -200,7 +195,5 @@ const styles = StyleSheet.create({
   suitCard: { width: 60, height: 95, borderRadius: 5, resizeMode: 'contain', backgroundColor: '#fffef8' },
   suitLabel: { color: colors.text, fontSize: 12, fontWeight: '900', fontStyle: 'italic' },
   finalBoard: { alignItems: 'center', transform: [{ scale: 1.5 }], marginVertical: 18 },
-  signalChoices: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  signalTitle: { color: colors.text, fontSize: 13, fontWeight: '900', fontStyle: 'italic', textShadowColor: '#0d0816', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
 });
