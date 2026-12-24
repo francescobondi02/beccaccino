@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { CrownIcon } from '@/components/LobbyIcons';
 import { colors } from '@/constants/theme';
 import type { tableLayout } from '@/lib/tableLayout';
 
@@ -52,6 +53,7 @@ export default function TableCard({ image, label, index, layout, origin, destina
     }]}>
       <Image source={image} accessible={false} accessibilityIgnoresInvertColors style={styles.image} />
       {winner && <View pointerEvents="none" style={styles.winner} />}
+      {winner && <View pointerEvents="none" style={styles.crown}><CrownIcon size={Math.max(18, layout.cardWidth * 0.4)} color={colors.primary} /></View>}
     </Animated.View>
   );
 }
@@ -60,4 +62,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   image: { width: '100%', height: '100%', resizeMode: 'contain', borderRadius: 5 },
   winner: { ...StyleSheet.absoluteFill, borderWidth: 3, borderColor: colors.primary, borderRadius: 7 },
+  crown: { position: 'absolute', alignSelf: 'center', top: -16, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 3, shadowOffset: { width: 0, height: 2 } },
 });

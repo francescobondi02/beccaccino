@@ -108,7 +108,7 @@ export default function LiveTable({ game, userId, selected, disabled, onSelect,
 
   const handSpace = size.width - 216;
   const count = game.myHand.length;
-  const step = count > 1 ? Math.min(layout.handWidth * 0.74, (handSpace - layout.handWidth) / (count - 1)) : 0;
+  const step = count > 1 ? Math.min(layout.handWidth * 0.85, (handSpace - layout.handWidth) / (count - 1)) : 0;
   const fanWidth = layout.handWidth + step * Math.max(0, count - 1);
   const board = (
     <View testID="live-table-stage" style={styles.stage}
@@ -171,7 +171,7 @@ export default function LiveTable({ game, userId, selected, disabled, onSelect,
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background }, stage: { flex: 1, margin: 8 },
   topLeft: { position: 'absolute', top: 0, left: 0, zIndex: 4, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  topRight: { position: 'absolute', top: 2, right: 6, zIndex: 4 },
+  topRight: { position: 'absolute', top: 2, right: 14, zIndex: 4 },
   seat: { position: 'absolute', alignItems: 'center', zIndex: 3 },
   promptSlot: { position: 'absolute', alignItems: 'center', zIndex: 5 },
   hand: { position: 'absolute', bottom: 0, zIndex: 6 },

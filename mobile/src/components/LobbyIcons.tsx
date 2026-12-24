@@ -27,3 +27,8 @@ export const ShareIcon = ({ size = 22, color }: IconProps) => (
     <Path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
   </Svg>
 );
+export const CrownIcon = ({ size = 22, color }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" stroke={color} {...stroke} fill={color}>
+    <Path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zM5 20h14" />
+  </Svg>
+);
