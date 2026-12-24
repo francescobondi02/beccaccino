@@ -23,7 +23,7 @@ export default function RootLayout() {
           <Stack.Screen name="account" options={{ title: 'Il tuo account', ...sheet }} />
           <Stack.Screen name="tutorial" options={{ title: 'Prova una presa' }} />
           <Stack.Screen name="play" options={{ title: 'Gioca' }} />
-          <Stack.Screen name="room/[code]" options={{ title: 'Stanza' }} />
+          <Stack.Screen name="room/[code]" options={{ title: 'Stanza', gestureEnabled: false }} />
           <Stack.Screen name="game/[code]" options={{ gestureEnabled: false }} />
         </Stack>
       </ThemeProvider>

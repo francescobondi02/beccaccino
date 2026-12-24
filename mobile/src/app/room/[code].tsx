@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
@@ -12,6 +12,7 @@ import { ShareIcon } from '@/components/LobbyIcons';
 import WaitingTable from '@/components/WaitingTable';
 import { colors, fonts, shared } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
+import useCloseOrHome from '@/hooks/useCloseOrHome';
 import useSocketRefresh from '@/hooks/useSocketRefresh';
 import type { BotTier } from '@contract/cards';
 import type { Room } from '@contract/rooms';
@@ -22,7 +23,8 @@ import { sessionRequest, SessionHttpError, type SessionUser } from '@/lib/sessio
 
 const defaultBotTier: BotTier = 'medio';
 
-function WaitingRoomView({ code, user }: { code: string; user: SessionUser }) {
+// `registerBack` is how the header's back button (and Android's back key) reach this screen's leave confirmation.
+function WaitingRoomView({ code, user, registerBack }: { code: string; user: SessionUser; registerBack: (ask: (() => void) | null) => void }) {
   const router = useRouter();
   const [room, setRoom] = useState<Room | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +88,13 @@ function WaitingRoomView({ code, user }: { code: string; user: SessionUser }) {
     if (result === true) router.replace('/play');
     else if (result instanceof SessionHttpError && result.status === 409) toGame();
   };
+  const waitingInRoom = room !== null;
+  useEffect(() => {
+    if (!waitingInRoom) return;
+    registerBack(() => setConfirmLeave(true));
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { setConfirmLeave(true); return true; });
+    return () => { registerBack(null); subscription.remove(); };
+  }, [registerBack, waitingInRoom]);
   const setBots = (tier: BotTier | null) => { if (room?.botTier !== tier) void act(`/api/rooms/${code}/bots`, { tier }); };
 
   if (!room) return (
@@ -173,12 +182,16 @@ export default function RoomScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { state: session } = useSession();
   const router = useRouter();
+  const close = useCloseOrHome();
+  const askLeave = useRef<(() => void) | null>(null);
+  const registerBack = useCallback((ask: (() => void) | null) => { askLeave.current = ask; }, []);
   const valid = /^[A-Za-z0-9]{6,12}$/.test(code ?? '');
   return (
     <SafeAreaView style={shared.screen}>
-      <ScreenHeader title="Il tavolo è" accent="quasi pronto." accentColor={colors.primary} />
+      <ScreenHeader title="Il tavolo è" accent="quasi pronto." accentColor={colors.primary}
+        onBack={() => (askLeave.current ?? close)()} />
       {valid && session.status === 'signedIn'
-        ? <WaitingRoomView key={`${session.user.id}:${code}`} code={code} user={session.user} />
+        ? <WaitingRoomView key={`${session.user.id}:${code}`} code={code} user={session.user} registerBack={registerBack} />
         : <View style={styles.center}>
           <Text style={styles.text}>{session.status === 'loading' ? 'Verifico la sessione…' : 'Accedi per entrare nella stanza.'}</Text>
           <ActionButton label={valid ? 'Accedi' : 'Torna a Gioca'} onPress={() => router.replace(valid ? '/account' : '/play')} />

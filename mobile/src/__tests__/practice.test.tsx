@@ -373,6 +373,15 @@ it('leaves only a waiting room, and opens the table if the game already started'
   expect(mockReplace).not.toHaveBeenCalledWith('/play');
 });
 
+it('asks for confirmation when the header back button is pressed in a waiting room', async () => {
+  await renderScreen(<RoomScreen />);
+  await screen.findByRole('button', { name: 'Lascia la stanza' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
+  expect(await screen.findByRole('button', { name: 'Esci dalla stanza' })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Resta' }));
+  expect(mockReplace).not.toHaveBeenCalledWith('/play');
+});
+
 it('keeps a failed waiting-room action visible after reloading the room', async () => {
   const implementation = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation((url: string, options: RequestInit) => url.endsWith('/bots')

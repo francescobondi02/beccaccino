@@ -5,12 +5,14 @@ import { colors, fonts } from '@/constants/theme';
 import useCloseOrHome from '@/hooks/useCloseOrHome';
 
 // Shared top bar for secondary screens, in the website's header language.
-export default function ScreenHeader({ title, accent, accentColor = colors.pink }: { title: string; accent?: string; accentColor?: string }) {
+export default function ScreenHeader({ title, accent, accentColor = colors.pink, onBack }: {
+  title: string; accent?: string; accentColor?: string; onBack?: () => void;
+}) {
   const close = useCloseOrHome();
   return (
     <View style={styles.header}>
       <ActionButton compact secondary label="Indietro" glyph="‹"
-        onPress={close} />
+        onPress={onBack ?? close} />
       <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
         {title.toUpperCase()}{accent && <Text style={{ color: accentColor }}> {accent.toUpperCase()}</Text>}
       </Text>
