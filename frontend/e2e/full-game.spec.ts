@@ -1,6 +1,6 @@
 import { test, expect } from "./helpers/fixtures";
 
-// Needs the backend started with GAME_WIN_POINTS=5 so one or two rounds finish the game.
+// CI uses GAME_WIN_POINTS=5; the default target of 41 also fits the timeout.
 test("4 players play a full game to the result page", async ({ createBot }) => {
   test.setTimeout(600_000);
   const suffix = Date.now().toString(36);
@@ -24,12 +24,24 @@ test("4 players play a full game to the result page", async ({ createBot }) => {
 
   const finished = alice.page.getByTestId("game-result-page");
   while (!(await finished.isVisible())) {
-    for (const player of players) {
-      const suit = player.page.locator('[data-testid^="suit-button-"]').first();
-      if (await suit.isVisible()) await suit.click();
-      else if (await player.isMyTurn()) await player.playFirstAvailableCard();
-    }
-    await alice.page.waitForTimeout(200);
+    let activePlayer = -1;
+    await expect.poll(async () => {
+      if (await finished.isVisible()) return true;
+      for (let index = 0; index < players.length; index++) {
+        const player = players[index];
+        if (await player.page.locator('[data-testid^="suit-button-"]').first().isVisible()
+          || await player.isMyTurn()) {
+          activePlayer = index;
+          return true;
+        }
+      }
+      return false;
+    }, { timeout: 20_000, message: "a player can act or the game finishes" }).toBe(true);
+    if (activePlayer === -1) break;
+    const player = players[activePlayer];
+    const suit = player.page.locator('[data-testid^="suit-button-"]').first();
+    if (await suit.isVisible()) await player.chooseTrumpSuit("denara");
+    else await player.playFirstAvailableCard();
   }
   for (const player of players) {
     await expect(player.page.getByTestId("game-result-page")).toBeVisible();

@@ -82,7 +82,7 @@ export default function LiveTable({ game, userId, selected, disabled, onSelect,
   const [motion] = useState(() => ({ collect: new Animated.Value(0), glow: new Animated.Value(0) }));
   const { players, playableCards: playable, score } = game;
   const position = (playerId: number) => relativeSeat(players, playerId, userId);
-  const [us, them] = ourSide<[number, number]>(players, userId, [score.team0.points, score.team0.figures], [score.team1.points, score.team1.figures]);
+  const [us, them] = ourSide<number>(players, userId, score.team0.points, score.team1.points);
   const winner = completedTrick ? players.find((p) => p.userId === completedTrick.winnerUserId) : null;
   const winnerName = winner ? displayName(winner.username) : 'un giocatore';
   const winnerSeat = layout.seats[winner ? position(winner.userId) : 3];

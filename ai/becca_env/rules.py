@@ -74,6 +74,10 @@ def compute_round_scores(
     Returns:
         {"team0": {"raw": N, "points": N, "figures": N},
          "team1": {"raw": N, "points": N, "figures": N}}
+
+        Only ``points`` (raw // 3) count toward the game. ``figures`` (raw % 3, the
+        leftover thirds) are discarded when the round ends and never carry into later
+        rounds; BeccaGame._end_round adds only whole points to the running totals.
     """
     raw_scores = {0: 0, 1: 0}
 

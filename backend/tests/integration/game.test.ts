@@ -5,6 +5,7 @@ import {
   oneRound,
 } from "../helpers/gameDriver";
 import { prisma } from "../../src/db";
+import { ROUND_SUMMARY_MS } from "../../src/gameConfig";
 import { clearDatabase } from "../helpers/database";
 import { apiAs } from "../helpers/serverHarness";
 import * as events from "../../src/runtime/eventPublisher";
@@ -123,7 +124,7 @@ describe("Game flow", () => {
     expect(state.body.lastTrick.cards).toHaveLength(4);
   });
 
-  it("recovers the round summary only during the four-second presentation window", async () => {
+  it("recovers the round summary only during the summary presentation window", async () => {
     jest.spyOn(score, "decideGameWinner").mockReturnValue(null);
     const { roomCode, round, cards } = await setupGame();
     await chooseBriscola(roomCode, round, cards);
@@ -138,7 +139,7 @@ describe("Game flow", () => {
     expect(summary.body.roundSummary).toMatchObject({ roundNumber: 1, winnerTeam: expect.any(Number) });
     const summaryEndsAt = Date.parse(summary.body.roundSummary.visibleUntil);
     expect(summaryEndsAt - Date.parse(summary.body.serverTime)).toBeGreaterThan(0);
-    expect(summaryEndsAt - Date.parse(summary.body.serverTime)).toBeLessThanOrEqual(4000);
+    expect(summaryEndsAt - Date.parse(summary.body.serverTime)).toBeLessThanOrEqual(ROUND_SUMMARY_MS);
     expect(Date.parse(summary.body.round.deal.reviewEndsAt) - summaryEndsAt).toBe(4000);
     expect(summary.body.trick).toBeNull();
     expect(summary.body.lastTrick).toMatchObject({ roundNumber: 1, trickNumber: 10 });
@@ -148,7 +149,7 @@ describe("Game flow", () => {
     });
     await prisma.round.update({
       where: { id: nextRound.id },
-      data: { createdAt: new Date(Date.now() - 4100) },
+      data: { createdAt: new Date(Date.now() - ROUND_SUMMARY_MS - 100) },
     });
     const dealing = await apiAs(player.userId, player.user.username).get(path);
     expect(dealing.body.roundSummary).toBeNull();

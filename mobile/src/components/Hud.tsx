@@ -11,25 +11,24 @@ import { playSound } from '@/lib/sound';
 
 const teamColors = { us: colors.primary, them: colors.pink } as const;
 
-function Shield({ label, points, figures, color, tilt }: {
-  label: string; points: number; figures: number; color: string; tilt: string;
+function Shield({ label, points, color, tilt }: {
+  label: string; points: number; color: string; tilt: string;
 }) {
   return (
     <View style={[styles.shield, { backgroundColor: color, transform: [{ rotate: tilt }] }]}>
       <Text style={styles.shieldLabel}>{label}</Text>
       <Text style={styles.shieldPoints}>{points}</Text>
-      <View style={styles.pips}>{[0, 1].map((i) =>
-        <View key={i} style={[styles.pip, i < figures && styles.pipOn]} />)}</View>
     </View>
   );
 }
 
-export function ScoreBoard({ us, them }: { us: [number, number]; them: [number, number] }) {
+// Whole points only: a round's leftover thirds are discarded by the game rules.
+export function ScoreBoard({ us, them }: { us: number; them: number }) {
   return (
-    <View accessible accessibilityLabel={`Noi ${us[0]} punti e ${us[1]} figure, loro ${them[0]} punti e ${them[1]} figure`} style={styles.board}>
-      <Shield label="NOI" points={us[0]} figures={us[1]} color={teamColors.us} tilt="-4deg" />
+    <View accessible accessibilityLabel={`Noi ${us} punti, loro ${them} punti`} style={styles.board}>
+      <Shield label="NOI" points={us} color={teamColors.us} tilt="-4deg" />
       <Text style={styles.versus}>VS</Text>
-      <Shield label="LORO" points={them[0]} figures={them[1]} color={teamColors.them} tilt="4deg" />
+      <Shield label="LORO" points={them} color={teamColors.them} tilt="4deg" />
     </View>
   );
 }
@@ -169,9 +168,6 @@ const styles = StyleSheet.create({
     ...hard(colors.ink) },
   shieldLabel: { color: colors.ink, fontSize: 9, fontWeight: '900', letterSpacing: 1 },
   shieldPoints: { color: colors.ink, fontSize: 22, lineHeight: 24, fontWeight: '900', fontStyle: 'italic' },
-  pips: { flexDirection: 'row', gap: 3 },
-  pip: { width: 6, height: 6, borderRadius: 3, borderWidth: 1.5, borderColor: colors.ink },
-  pipOn: { backgroundColor: colors.ink },
   versus: { color: colors.text, fontSize: 11, fontWeight: '900', fontStyle: 'italic' },
   trump: { alignItems: 'center' },
   trumpCard: { width: 34, height: 54, borderRadius: 5, borderWidth: 2, borderColor: colors.primary, backgroundColor: '#fffef8',

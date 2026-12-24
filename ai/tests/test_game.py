@@ -196,13 +196,40 @@ class TestCricca:
             for _ in range(10):
                 _play_one_trick(game)
 
-            # After round ends, check that total_scores includes the +9 raw bonus
-            # The total raw for both teams should be 35 (normal) + 9 (cricca) = 44
+            # After the round ends, total_scores holds whole points only (x3 raw):
+            # 35 raw = 11 points + 2 discarded thirds, plus the +3 point Cricca bonus.
             total_raw = game.total_scores[0] + game.total_scores[1]
-            assert total_raw == 44, f"Expected 44 total raw, got {total_raw}"
+            assert total_raw == 14 * 3, f"Expected 14 whole points, got {total_raw} raw"
             return
 
         pytest.fail("Could not find seed with cricca")
+
+
+class TestWholePointScoring:
+    def test_leftover_thirds_are_discarded_every_round(self):
+        """Only whole points count: a round's leftover thirds never reach later rounds."""
+        rounds_checked = 0
+        for seed in range(12):
+            game = BeccaGame(seed=seed, win_points=41)
+            expected = {0: 0, 1: 0}
+            rounds_in_game = 0
+            while game.phase != GamePhase.GAME_OVER and rounds_in_game < 3:
+                if game.phase == GamePhase.CHOOSE_BRISCOLA:
+                    info = game.step(Suit.DENARA)
+                else:
+                    info = game.step(game.legal_actions()[0])
+                if "round_scores" not in info:
+                    continue
+                rounds_in_game += 1
+                rounds_checked += 1
+                scores = info["round_scores"]
+                for team in (0, 1):
+                    expected[team] += scores[f"team{team}"]["points"] * 3
+                assert game.total_scores == expected
+                assert all(raw % 3 == 0 for raw in game.total_scores.values())
+                round_points = scores["team0"]["points"] + scores["team1"]["points"]
+                assert round_points == (14 if info.get("cricca") else 11)
+        assert rounds_checked > 0
 
 
 class TestFullGame:

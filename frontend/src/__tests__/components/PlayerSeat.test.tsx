@@ -23,7 +23,7 @@ describe("PlayerSeat", () => {
     render(<PlayerSeat player={player} isTurn testId="player-seat-top" />);
 
     const seat = screen.getByTestId("player-seat-top");
-    expect(seat.className).toContain("ring-2");
+    expect(seat).toHaveAttribute("data-turn", "true");
     expect(seat).toHaveAttribute("data-is-turn", "true");
   });
 
@@ -38,9 +38,19 @@ describe("PlayerSeat", () => {
     expect(screen.queryByText("25s")).not.toBeInTheDocument();
   });
 
-  it("shows the declared signal", () => {
+  it("shows the declared signal next to the player and announces who declared it", () => {
     render(<PlayerSeat player={player} isTurn={false} signal="busso" />);
-    expect(screen.getByText(/busso/i)).toBeInTheDocument();
+    expect(screen.getByTestId("signal-badge")).toHaveTextContent("anna dichiara busso");
+  });
+
+  it("shows the first letter as an avatar and tells self, partner and opponents apart", () => {
+    const { container, rerender } = render(<PlayerSeat player={player} isTurn={false} isSelf />);
+    expect(container.querySelector(".game-seat-avatar")).toHaveTextContent("a");
+    expect(container.firstElementChild).toHaveAttribute("data-relation", "self");
+    rerender(<PlayerSeat player={player} isTurn={false} />);
+    expect(container.firstElementChild).toHaveAttribute("data-relation", "partner");
+    rerender(<PlayerSeat player={{ ...player, isTeammate: false }} isTurn={false} />);
+    expect(container.firstElementChild).toHaveAttribute("data-relation", "opponent");
   });
 
   it("exposes Playwright attributes only when given a testId", () => {

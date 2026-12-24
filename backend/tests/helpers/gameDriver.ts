@@ -232,7 +232,7 @@ export async function expectStoredResult(roomCode: string) {
   let team0 = 0;
   let team1 = 0;
   for (const round of room.rounds) {
-    expect(Math.max(team0, team1)).toBeLessThan(GAME_WIN_POINTS * 3);
+    expect(Math.max(team0, team1)).toBeLessThan(GAME_WIN_POINTS);
     const settled = settleRound(
       computeRoundScore(
         round.tricks.map((trick) => ({ winnerId: trick.winnerId!, cards: trick.cards })),
@@ -242,12 +242,13 @@ export async function expectStoredResult(roomCode: string) {
     );
     expect(settled.team0Raw + settled.team1Raw).toBe(round.cricca ? 44 : 35);
     expect(round).toMatchObject(settled);
-    team0 += round.team0Raw;
-    team1 += round.team1Raw;
+    // Only whole points count: each round's leftover thirds are dropped.
+    team0 += Math.floor(round.team0Raw / 3);
+    team1 += Math.floor(round.team1Raw / 3);
   }
 
-  const points0 = Math.floor(team0 / 3);
-  const points1 = Math.floor(team1 / 3);
+  const points0 = team0;
+  const points1 = team1;
   expect(room.finished).toBe(true);
   expect(Math.max(points0, points1)).toBeGreaterThanOrEqual(GAME_WIN_POINTS);
   expect(room.winnerTeam).toBe(

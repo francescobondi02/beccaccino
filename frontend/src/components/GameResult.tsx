@@ -86,13 +86,13 @@ export default function GameResult({
         <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer font-bold">Punteggi delle smazzate</summary>
           <table className="mt-4 w-full text-sm text-left">
-            <caption className="sr-only">Punti e figure per smazzata</caption>
+            <caption className="sr-only">Punti per smazzata</caption>
             <thead><tr><th scope="col">Smazzata</th><th scope="col">Squadra 1</th><th scope="col">Squadra 2</th></tr></thead>
             <tbody>{statistics.rounds.map((round) => (
               <tr key={round.number} className="border-t border-border">
                 <th scope="row" className="py-3">{round.number}</th>
-                <td>{round.score.team0.points} punti · {round.score.team0.figures} figure</td>
-                <td>{round.score.team1.points} punti · {round.score.team1.figures} figure</td>
+                <td>{round.score.team0.points} punti</td>
+                <td>{round.score.team1.points} punti</td>
               </tr>
             ))}</tbody>
           </table>

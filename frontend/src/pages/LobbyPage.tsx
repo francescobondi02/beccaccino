@@ -1,14 +1,12 @@
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Zap } from "lucide-react";
 import { toast } from "sonner";
-import AuthDialog from "@/components/AuthDialog";
 import AuthErrorState from "@/components/AuthErrorState";
 import Header from "@/components/Header";
+import CardLoader from "@/components/CardLoader";
 import LobbyActions from "@/components/lobby/LobbyActions";
-import ArcadeLobby from "@/components/lobby/ArcadeLobby";
 import LobbyRoomLists from "@/components/lobby/LobbyRoomLists";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useConnectionStatus } from "@/hooks/useConnectionStatus";
 import { useLobbyRooms } from "@/hooks/useLobbyRooms";
@@ -17,16 +15,15 @@ import { handleActiveRoomConflict } from "@/lib/roomRedirect";
 
 const LobbyPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const joinCode = searchParams.get("join");
   const {
     user,
     loading: authLoading,
     error: authError,
     retry: retryAuth,
-  } = useAuth();
+  } = useAuth({ redirectOnFail: joinCode ? `/?play=1&join=${encodeURIComponent(joinCode)}` : "/?play=1" });
   const userId = user?.id ?? null;
-  const isAuthenticated = user !== null;
-  const [showAuthDialog, setShowAuthDialog] = useState(false);
-  const [searchParams] = useSearchParams();
   const [roomCode, setRoomCode] = useState(
     () => searchParams.get("join")?.toUpperCase() ?? "",
   );
@@ -41,14 +38,8 @@ const LobbyPage = () => {
     isLoading,
   } = useLobbyRooms(userId);
 
-  const requireAuthentication = () => {
-    if (isAuthenticated) return true;
-    setShowAuthDialog(true);
-    return false;
-  };
-
   const handlePractice = () => {
-    if (requireAuthentication()) navigate("/practice");
+    navigate("/practice");
   };
 
   const handleResumePractice = async (code: string) => {
@@ -71,7 +62,7 @@ const LobbyPage = () => {
     success: string,
     failure: string,
   ) => {
-    if (!requireAuthentication() || roomRequestPending.current) return;
+    if (roomRequestPending.current) return;
     roomRequestPending.current = true;
     setIsEnteringRoom(true);
     try {
@@ -106,8 +97,6 @@ const LobbyPage = () => {
     );
 
   const handleJoinByCode = () => {
-    if (!requireAuthentication()) return;
-
     const code = roomCode.trim();
     if (!code) {
       toast.error("Inserisci un codice stanza");
@@ -120,63 +109,46 @@ const LobbyPage = () => {
     return <AuthErrorState onRetry={retryAuth} />;
   }
 
-  if (authLoading) {
-    return (
-      <div
-        className="min-h-screen bg-background flex items-center justify-center"
-        role="status"
-        aria-label="Verifica sessione"
-      >
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
+  if (authLoading || !user) {
+    return <CardLoader label="Verifica sessione" />;
   }
-
-  const lobbyControls = (
-    <>
-      <LobbyActions
-        roomCode={roomCode}
-        onRoomCodeChange={setRoomCode}
-        onCreateRoom={() => void handleCreateRoom()}
-        onPractice={handlePractice}
-        onJoinByCode={handleJoinByCode}
-        disabled={isEnteringRoom}
-      />
-      {isAuthenticated ? (
-        <LobbyRoomLists
-          availableRooms={availableRooms}
-          ordinaryActiveGames={ordinaryActiveGames}
-          pausedPracticeGames={pausedPracticeGames}
-          isConnected={isConnected}
-          isLoading={isLoading}
-          resumingRoomCode={resumingRoomCode}
-          onJoin={(code) => void joinRoom(code)}
-          onOpenGame={({ code, started }) =>
-            navigate(`/${started === false ? "room" : "game"}/${code}`)
-          }
-          onResumePractice={(code) => void handleResumePractice(code)}
-        />
-      ) : (
-        <div className="arcade-signin">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">Partite in tempo reale</p>
-            <p className="font-display mt-3 text-3xl font-bold leading-tight">Accedi per vedere i tavoli aperti.</p>
-          </div>
-          <Button className="shrink-0" onClick={() => setShowAuthDialog(true)}>
-            Accedi o registrati <ArrowRight className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-    </>
-  );
 
   return (
     <>
-      <Header onAuthenticate={() => setShowAuthDialog(true)} />
-      <AuthDialog open={showAuthDialog} onOpenChange={setShowAuthDialog} />
-      <ArcadeLobby onPlay={() => void handleCreateRoom()}>
-        {lobbyControls}
-      </ArcadeLobby>
+      <Header />
+      <div className="arcade-lobby">
+        <a className="club-skip" href="#main-content">Vai al contenuto</a>
+        <main id="main-content" className="arcade-lounge arcade-hub" tabIndex={-1}>
+          <div className="arcade-hub-head">
+            <span className="club-eyebrow"><Zap size={14} aria-hidden="true" /> PRONTO A GIOCARE?</span>
+            <h1>SCEGLI COME <em>GIOCARE.</em></h1>
+            <p>Crea una stanza, entra con il codice degli amici o allenati contro i bot.</p>
+          </div>
+          <div className="arcade-lobby-grid">
+            <LobbyActions
+              roomCode={roomCode}
+              onRoomCodeChange={setRoomCode}
+              onCreateRoom={() => void handleCreateRoom()}
+              onPractice={handlePractice}
+              onJoinByCode={handleJoinByCode}
+              disabled={isEnteringRoom}
+            />
+            <LobbyRoomLists
+              availableRooms={availableRooms}
+              ordinaryActiveGames={ordinaryActiveGames}
+              pausedPracticeGames={pausedPracticeGames}
+              isConnected={isConnected}
+              isLoading={isLoading}
+              resumingRoomCode={resumingRoomCode}
+              onJoin={(code) => void joinRoom(code)}
+              onOpenGame={({ code, started }) =>
+                navigate(`/${started === false ? "room" : "game"}/${code}`)
+              }
+              onResumePractice={(code) => void handleResumePractice(code)}
+            />
+          </div>
+        </main>
+      </div>
     </>
   );
 };

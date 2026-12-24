@@ -48,7 +48,7 @@ function gameState(overrides: Partial<GameState> = {}): GameState {
     myHand: [{ suit: "denara", value: "asso" }],
     playableCards: [{ suit: "denara", value: "asso" }],
     turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
-    score: { team0: { points: 0, figures: 0 }, team1: { points: 0, figures: 0 } },
+    score: { team0: { points: 0 }, team1: { points: 0 } },
     roundSummary: null,
     result: null,
     lastAction: null,
@@ -76,7 +76,7 @@ function renderTable() {
         <Routes>
           <Route path="/game/:gameRoomCode" element={<GameTable />} />
           <Route path="/room/:roomCode" element={<p>stanza</p>} />
-          <Route path="/" element={<p>lobby</p>} />
+          <Route path="/lobby" element={<p>lobby</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -133,6 +133,20 @@ describe("GameTable page", () => {
 
     expect(await screen.findByText("lobby")).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("returns paused practice to the room hub", async () => {
+    mocks.apiGet.mockResolvedValue(gameState({ isPractice: true }));
+    mocks.apiPost.mockResolvedValue({ success: true, paused: true });
+    renderTable();
+
+    fireEvent.keyDown(await screen.findByTestId("game-menu-button"), { key: "Enter" });
+    fireEvent.click(await screen.findByTestId("pause-practice-button"));
+    expect(mocks.apiPost).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Metti in pausa" }));
+
+    expect(await screen.findByText("lobby")).toBeInTheDocument();
+    expect(mocks.apiPost).toHaveBeenCalledWith("/rooms/ROOM/pause", {});
   });
 
   it("keeps the result when cleanup fails and lets Home retry", async () => {

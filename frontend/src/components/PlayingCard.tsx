@@ -11,6 +11,8 @@ type PlayingCardProps = {
   className?: string;
   "data-testid"?: string;
   "aria-pressed"?: boolean;
+  "data-dim"?: boolean;
+  "data-match"?: boolean;
 };
 
 // Mappa suit DB (denara) -> nome file immagine (denari)
@@ -47,6 +49,8 @@ const PlayingCard = ({
   className,
   "data-testid": dataTestId,
   "aria-pressed": ariaPressed,
+  "data-dim": dataDim,
+  "data-match": dataMatch,
 }: PlayingCardProps) => {
   const [imgError, setImgError] = useState(false);
 
@@ -83,6 +87,8 @@ const PlayingCard = ({
       onClick={clickable && !disabled ? onClick : undefined}
       data-testid={dataTestId ?? `card-${suit}-${value}`}
       data-playable={clickable && !disabled ? "true" : "false"}
+      data-dim={dataDim}
+      data-match={dataMatch}
     >
       {imgError ? (
         // Styled fallback placeholder when image fails to load

@@ -50,7 +50,7 @@ describe("pointsForPlayerTeam", () => {
   ])("maps persisted points for team $team", ({ team, own, opponents }) => {
     expect(
       pointsForPlayerTeam(
-        { team0: { points: 20, figures: 1 }, team1: { points: 10, figures: 2 } },
+        { team0: { points: 20 }, team1: { points: 10 } },
         team,
       ),
     ).toEqual({ own, opponents });

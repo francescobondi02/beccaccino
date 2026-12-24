@@ -9,10 +9,6 @@ on:
       - backend/**
       - .github/workflows/frontend.yml
   pull_request:
-    paths:
-      - frontend/**
-      - backend/src/contract/**
-      - .github/workflows/frontend.yml
 
 permissions:
   contents: read
@@ -44,7 +40,8 @@ jobs:
       - run: npm run build
 
   full-game:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Runs on the pull request that releases to main, before anything deploys.
+    if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     # Playwright 1.60 does not support Chromium on Ubuntu 26.04 (ubuntu-latest).
     runs-on: ubuntu-24.04
     timeout-minutes: 20

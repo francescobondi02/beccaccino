@@ -19,6 +19,10 @@ The layout and the commands are in [README.md](./README.md).
   only the no-signal slot.
 - Dishonest signals remain legal. `becca_env/signals.py` defines the convention
   used by the teacher, shaping, and audits.
+- Only whole points count toward the game. `_end_round` adds `points * 3` to
+  `total_scores` (raw units, always a multiple of 3) and discards the round's
+  leftover thirds. It mirrors `backend/src/domain/game/gameScore.ts`. The round
+  reward in `env.py` still uses the raw margin.
 
 ### Observations
 

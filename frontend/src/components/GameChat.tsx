@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MessageCircle, X, Send } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { getSocket, subscribe } from "@/sockets/socketClient";
 import type { ChatMessagePayload } from "@contract/socket";
 
@@ -70,103 +69,65 @@ const GameChat = ({ roomCode, userId }: GameChatProps) => {
 
   return (
     <>
-      {/* Toggle Button */}
       <Button
         variant="secondary"
-        size="sm"
+        size="icon"
         className="relative"
         aria-label="Chat di gioco"
         aria-expanded={isOpen}
+        data-tooltip="Chat"
         onClick={() => setIsOpen(!isOpen)}
       >
-        <MessageCircle className="h-4 w-4" />
+        <MessageCircle className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
+          <span className="game-chat-badge">{unreadCount > 9 ? "9+" : unreadCount}</span>
         )}
       </Button>
 
-      {/* Chat Panel */}
       {isOpen && (
-        <div className="fixed bottom-16 right-4 z-40 w-80 h-96 bg-card border-2 border-border rounded-lg shadow-2xl flex flex-col overflow-hidden animate-card-from-bottom">
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-secondary/50 border-b border-border">
-            <div className="flex items-center gap-2">
-              <MessageCircle className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold">Chat di gioco</span>
+        <section className="game-chat" aria-label="Chat">
+          <header className="game-chat-header">
+            <span className="game-chat-icon" aria-hidden="true"><MessageCircle className="h-4 w-4" /></span>
+            <div>
+              <h2>Chat di gioco</h2>
+              <p>Parla con il tavolo</p>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 w-6 p-0"
-              onClick={() => setIsOpen(false)}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          </div>
+            <button type="button" className="game-chat-close" aria-label="Chiudi la chat" onClick={() => setIsOpen(false)}>
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </header>
 
-          {/* Messages Area */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <div className="game-chat-messages">
             {messages.length === 0 && (
-              <p className="text-xs text-muted-foreground text-center mt-8">
-                Nessun messaggio. Inizia la conversazione!
-              </p>
+              <p className="game-chat-empty">Nessun messaggio. Inizia la conversazione!</p>
             )}
             {messages.map((msg, idx) => {
               const isMe = msg.userId === userId;
               return (
-                <div
-                  key={idx}
-                  className={cn(
-                    "flex flex-col",
-                    isMe ? "items-end" : "items-start",
-                  )}
-                >
-                  {!isMe && (
-                    <span className="text-[10px] text-muted-foreground mb-0.5 px-1">
-                      {msg.username}
-                    </span>
-                  )}
-                  <div
-                    className={cn(
-                      "max-w-[75%] px-3 py-1.5 rounded-lg text-sm break-words",
-                      isMe
-                        ? "bg-primary text-primary-foreground rounded-br-none"
-                        : "bg-secondary text-foreground rounded-bl-none",
-                    )}
-                  >
-                    {msg.message}
-                  </div>
-                  <span className="text-[9px] text-muted-foreground mt-0.5 px-1">
-                    {formatTime(msg.timestamp)}
-                  </span>
+                <div key={idx} className="game-chat-message" data-own={isMe}>
+                  {!isMe && <span className="game-chat-author">{msg.username}</span>}
+                  <div className="game-chat-bubble">{msg.message}</div>
+                  <span className="game-chat-time">{formatTime(msg.timestamp)}</span>
                 </div>
               );
             })}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Area */}
-          <div className="flex items-center gap-2 px-3 py-2 border-t border-border bg-secondary/30">
+          <div className="game-chat-composer">
             <Input
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Scrivi un messaggio..."
-              className="flex-1 h-8 text-sm bg-card border-border"
+              aria-label="Messaggio"
               maxLength={200}
             />
-            <Button
-              size="sm"
-              className="h-8 w-8 p-0"
-              onClick={handleSend}
-              disabled={!inputValue.trim()}
-            >
-              <Send className="h-3.5 w-3.5" />
-            </Button>
+            <button type="button" className="game-chat-send" aria-label="Invia" onClick={handleSend} disabled={!inputValue.trim()}>
+              <Send className="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-        </div>
+        </section>
       )}
     </>
   );

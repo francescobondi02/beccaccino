@@ -44,12 +44,12 @@ describe("Header", () => {
 
   it("renders the brand title", () => {
     renderHeader();
-    expect(screen.getByRole("button", { name: "Beccaccino, torna alla lobby" })).toHaveTextContent("BECCA");
+    expect(screen.getByRole("button", { name: "Beccaccino, torna alla home" })).toHaveTextContent("BECCA");
   });
 
   it("navigates to home when clicking the brand title", () => {
     renderHeader();
-    fireEvent.click(screen.getByRole("button", { name: "Beccaccino, torna alla lobby" }));
+    fireEvent.click(screen.getByRole("button", { name: "Beccaccino, torna alla home" }));
     expect(mocks.navigate).toHaveBeenCalledWith("/");
   });
 
@@ -57,7 +57,7 @@ describe("Header", () => {
     let finishDeparture!: (left: boolean) => void;
     const departure = new Promise<boolean>((resolve) => { finishDeparture = resolve; });
     renderHeader("Mario", () => departure);
-    fireEvent.click(screen.getByRole("button", { name: "Beccaccino, torna alla lobby" }));
+    fireEvent.click(screen.getByRole("button", { name: "Beccaccino, torna alla home" }));
     expect(mocks.navigate).not.toHaveBeenCalled();
 
     await act(async () => finishDeparture(true));
@@ -67,7 +67,7 @@ describe("Header", () => {
   it("keeps the page when room departure fails", async () => {
     const leave = vi.fn().mockResolvedValue(false);
     renderHeader("Mario", leave);
-    fireEvent.click(screen.getByRole("button", { name: "Beccaccino, torna alla lobby" }));
+    fireEvent.click(screen.getByRole("button", { name: "Beccaccino, torna alla home" }));
 
     await waitFor(() => expect(leave).toHaveBeenCalledOnce());
     expect(mocks.navigate).not.toHaveBeenCalled();
@@ -105,6 +105,11 @@ describe("Header", () => {
     expect(screen.getByRole("button", { name: "Accedi" })).toBeInTheDocument();
   });
 
+  it("has no play shortcut: the lobby is reached from the landing page", () => {
+    renderHeader("Mario");
+    expect(screen.queryByRole("button", { name: "Gioca" })).not.toBeInTheDocument();
+  });
+
   it("shows the shared username", () => {
     renderHeader("TestPlayer");
     expect(screen.getByText("TestPlayer")).toBeInTheDocument();
@@ -113,7 +118,7 @@ describe("Header", () => {
   it("does not expose retired interfaces in the account menu", async () => {
     renderHeader("TestPlayer");
     fireEvent.keyDown(screen.getByRole("button", { name: "Menu account" }), { key: "Enter" });
-    await screen.findByText("Il mio account");
+    await screen.findByRole("menuitem", { name: /Profilo/ });
     expect(screen.queryByText(/interfaccia classica|nuova interfaccia/i)).not.toBeInTheDocument();
   });
 });

@@ -81,7 +81,7 @@ describe("Stored winner statistics", () => {
       { username: "tieD", team: 1, tricksWon: 0, busso: 0, acesCaptured: 0, acesLost: 1 },
     ]);
     expect(first.body.result.statistics.rounds).toEqual([
-      { number: 1, winnerTeam: 0, score: { team0: { points: 5, figures: 0 }, team1: { points: 5, figures: 0 } } },
+      { number: 1, winnerTeam: 0, score: { team0: { points: 5 }, team1: { points: 5 } } },
     ]);
   });
 

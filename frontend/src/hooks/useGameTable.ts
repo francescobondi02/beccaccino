@@ -165,8 +165,10 @@ export function useGameTable(roomCode: string | undefined, userId: number | null
       : null,
     currentTurnUserId: turn?.userId ?? null,
     turnDeadline: turn?.deadline ? localTime(turn.deadline) : null,
+    turnStartedAt: turn ? localTime(turn.startedAt) : null,
     playableCards: completedTrick ? [] : gameState?.playableCards ?? [],
     roundDeal,
+    summaryEndsAt: gameState?.roundSummary ? localTime(gameState.roundSummary.visibleUntil) : null,
     applyGameState,
     refetchGameState,
   };

@@ -27,9 +27,9 @@ from becca_env.rules import determine_trick_winner
 NUM_SEATS = 4
 TRICKS_PER_ROUND = 10
 
-# Cumulative team scores cross the wire as raw points (the unit
-# `encode_observation` normalizes), because the backend stores real points and a
-# figures remainder in separate columns: raw = points * 3 + figures.
+# Cumulative team scores cross the wire in raw units (the unit
+# `encode_observation` normalizes). Only whole points count, so they are always
+# a multiple of 3: raw = points * 3 (a round's leftover thirds are discarded).
 RAW_PER_POINT = 3
 
 

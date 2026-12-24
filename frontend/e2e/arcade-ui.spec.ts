@@ -4,6 +4,91 @@ import { cardsOf, gameState, iso, withCurrentServerTime, score } from "./helpers
 const fullHand = cardsOf("coppe", ["asso", "due", "tre", "quattro", "cinque", "sei", "sette", "fante", "cavallo", "re"]);
 
 test.describe("Arcade interface", () => {
+  for (const { duration, elapsed, reducedMotion } of [
+    { duration: 60_000, elapsed: 0, reducedMotion: "no-preference" },
+    { duration: 90_000, elapsed: 15_000, reducedMotion: "no-preference" },
+    { duration: 60_000, elapsed: 15_000, reducedMotion: "reduce" },
+  ] as const) {
+    test(`keeps the turn clock aligned through a ${duration / 1000}s turn (${reducedMotion})`, async ({ page }) => {
+      await page.clock.install();
+      await page.emulateMedia({ reducedMotion });
+      await page.routeWebSocket(/\/socket\.io\//, () => {});
+      await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+      const now = await page.evaluate(() => Date.now());
+      const state = gameState({
+        turn: { userId: 2, phase: "play_card", startedAt: iso(now - elapsed), deadline: iso(now - elapsed + duration) },
+      });
+      await page.route("**/games/ROOM/state", (route) => route.fulfill({ json: state }));
+      await page.goto("/game/ROOM");
+      const clock = page.getByRole("timer");
+      await expect(clock).toBeVisible();
+      const mountedAt = await page.evaluate(() => Date.now());
+      let advanced = 0;
+      for (const target of [duration / 2, duration - 1000, duration]) {
+        await page.clock.runFor(target - elapsed - advanced);
+        advanced = target - elapsed;
+        const actualElapsed = await page.evaluate(() => Date.now()) - mountedAt + elapsed;
+        await expect(clock).toHaveText(`${Math.max(0, Math.ceil((duration - actualElapsed) / 1000))}s`);
+        const progress = await clock.evaluate((element, time) => {
+          // CSS animations use the document timeline, not Playwright's fake clock.
+          for (const animation of element.getAnimations({ subtree: true })) {
+            if (animation instanceof CSSAnimation && ["turn-clock-drain", "turn-clock-sweep"].includes(animation.animationName)) {
+              animation.pause();
+              animation.currentTime = time;
+            } else if (animation instanceof CSSTransition) {
+              animation.finish();
+            }
+          }
+          const wedge = element.querySelector(".turn-clock-wedge")!;
+          const hand = element.querySelector(".turn-clock-hand")!;
+          return {
+            offset: parseFloat(getComputedStyle(wedge).strokeDashoffset),
+            angle: parseFloat(getComputedStyle(hand).rotate),
+          };
+        }, advanced);
+        const fraction = Math.min(1, actualElapsed / duration);
+        expect(progress.offset).toBeCloseTo(-fraction * 100, 0);
+        expect(progress.angle).toBeCloseTo(fraction * 360, 0);
+      }
+    });
+  }
+
+  test("makes the last trick readable in play order without clipping long names", async ({ page }, testInfo) => {
+    await page.routeWebSocket(/\/socket\.io\//, () => {});
+    await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+    const state = gameState({
+      lastTrick: {
+        roundNumber: 1, trickNumber: 1, winnerUserId: 3, onTableUntil: iso(Date.now() - 10_000),
+        cards: cardsOf("coppe", ["asso", "due", "tre", "quattro"]).map((card, index) => ({
+          ...card, userId: index + 1, signal: null,
+        })),
+      },
+    });
+    state.players[1].username = "UnNomeGiocatoreMoltoLungo";
+    await page.route("**/games/ROOM/state", (route) => route.fulfill({ json: withCurrentServerTime(state) }));
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 600 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/game/ROOM");
+      const trigger = page.getByRole("button", { name: "Ultima presa" });
+      await trigger.click();
+      const dialog = page.getByRole("dialog", { name: "Ultima presa" });
+      await expect(dialog).toBeVisible();
+      await dialog.screenshot({ path: testInfo.outputPath(`last-trick-${viewport.width}.png`) });
+      await expect(dialog.getByText("Tu", { exact: true })).toHaveCSS("font-size", "16px");
+      await expect(dialog.getByText("UnNomeGiocatoreMoltoLungo", { exact: true })).toHaveCSS("font-size", "16px");
+      await expect(dialog.getByRole("listitem")).toHaveText(["Tu", "UnNomeGiocatoreMoltoLungo", "Marta", "Diego"]);
+      expect(await dialog.getByRole("list").getByRole("img").evaluateAll((images) =>
+        images.map((image) => image.getAttribute("alt")),
+      )).toEqual(["asso di coppe", "due di coppe", "tre di coppe", "quattro di coppe"]);
+      expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      const bounds = await dialog.boundingBox();
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  });
+
   test("shows the round recap before dealing without restarting it on reload", async ({ page }) => {
     await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
     let readyAt = 0;
@@ -17,14 +102,14 @@ test.describe("Arcade interface", () => {
         },
         trick: null, myHand: fullHand,
         turn: { userId: 1, phase: "choose_briscola", startedAt: iso(readyAt), deadline: iso(readyAt + 90_000) },
-        score: score(6, 5, 2),
-        roundSummary: { roundNumber: 1, score: score(6, 5, 2), winnerTeam: 0, visibleUntil: iso(readyAt - 4000) },
+        score: score(6, 5),
+        roundSummary: { roundNumber: 1, score: score(6, 5), winnerTeam: 0, visibleUntil: iso(readyAt - 4000) },
       })) });
     });
     await page.goto("/game/ROOM");
     const recap = page.getByRole("dialog", { name: "Smazzata 1 conclusa" });
     await expect(recap).toBeVisible();
-    await expect(recap.getByText("Totale: 6 punti · 2 figure")).toBeVisible();
+    await expect(recap.getByText("Totale: 6 punti")).toBeVisible();
     await expect(recap.getByText("Prossima briscola: Giulia")).toBeVisible();
     await expect(recap.getByRole("button", { name: "Chiudi", exact: true })).toBeHidden();
     await recap.getByTestId("pause-practice-button").click({ trial: true });
@@ -42,7 +127,7 @@ test.describe("Arcade interface", () => {
   test("keeps full-page results after reload with optional tied awards", async ({ page }) => {
     await page.routeWebSocket(/\/socket\.io\//, () => {});
     const state = gameState({
-      status: "finished", trick: null, score: score(7, 4, 1, 1),
+      status: "finished", trick: null, score: score(7, 4),
       result: {
         winnerTeam: 0, totalRounds: 1, finalScores: { team0: 7, team1: 4 }, roundsWon: { team0: 1, team1: 0 },
         statistics: {
@@ -50,7 +135,7 @@ test.describe("Arcade interface", () => {
             username, team: seat % 2 === 0 ? 0 : 1, tricksWon: seat < 2 ? 5 : 0,
             busso: seat < 2 ? 2 : 0, acesCaptured: seat === 2 ? 2 : 0, acesLost: seat === 1 ? 2 : 0,
           })),
-          rounds: [{ number: 1, winnerTeam: 0, score: score(7, 4, 1, 1) }],
+          rounds: [{ number: 1, winnerTeam: 0, score: score(7, 4) }],
         },
       },
     });
@@ -63,7 +148,7 @@ test.describe("Arcade interface", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText("Giulia, Luca", { exact: true })).toBeVisible();
     await page.getByText("Punteggi delle smazzate", { exact: true }).click();
-    await expect(page.getByRole("cell", { name: "7 punti · 1 figure", exact: true })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "7 punti", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Torna alla lobby" }).click({ trial: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.reload();
@@ -111,7 +196,7 @@ test.describe("Arcade interface", () => {
       if (reducedMotion === "reduce") {
         await expect(page.locator(".arcade-dealt-card").first()).toBeHidden();
       }
-      await page.getByTestId("pause-practice-button").click({ trial: true });
+      await page.getByTestId("game-menu-button").click({ trial: true });
       await expect(page.getByText("Guarda le tue carte", { exact: true })).toBeVisible();
       await expect(page.getByTestId("player-hand").getByRole("button")).toHaveCount(10);
       await expect(trump).toBeHidden();
@@ -123,7 +208,7 @@ test.describe("Arcade interface", () => {
     });
   }
 
-  for (const exit of ["Gioca", "brand", "back", "logout"]) {
+  for (const exit of ["brand", "back", "logout"]) {
     test(`leaves a waiting room through ${exit} without leaving on reload`, async ({ page }) => {
       const departures: string[] = [];
       await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
@@ -147,7 +232,7 @@ test.describe("Arcade interface", () => {
         return route.fulfill({ json: { success: true } });
       });
 
-      await page.goto("/");
+      await page.goto("/lobby");
       await page.getByTestId("create-room-button").click();
       await expect(page).toHaveURL(/\/room\/ROOM$/);
       await expect(page.getByTestId("ready-button")).toBeVisible();
@@ -155,17 +240,15 @@ test.describe("Arcade interface", () => {
       await expect(page.getByTestId("ready-button")).toBeVisible();
       expect(departures).toEqual([]);
 
-      if (exit === "Gioca") {
-        await page.getByRole("button", { name: "Gioca", exact: true }).click();
-      } else if (exit === "brand") {
-        await page.getByRole("button", { name: "Beccaccino, torna alla lobby" }).click();
+      if (exit === "brand") {
+        await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
       } else if (exit === "back") {
         await page.goBack();
       } else {
         await page.getByRole("button", { name: "Menu account" }).click();
         await page.getByRole("menuitem", { name: "Esci" }).click();
       }
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(exit === "back" ? /\/lobby$/ : /\/$/);
       await expect(page.locator(".arcade-lobby")).toBeVisible();
       await expect.poll(() => departures).toEqual(exit === "logout" ? ["leave", "logout"] : ["leave"]);
     });
@@ -197,8 +280,7 @@ test.describe("Arcade interface", () => {
         hand: await hand.boundingBox(),
         seat: await page.getByTestId("player-seat-bottom").boundingBox(),
       };
-      await page.getByTestId("pause-practice-button").click({ trial: true });
-      await page.getByTestId("abandon-practice-button").click({ trial: true });
+      await page.getByTestId("game-menu-button").click({ trial: true });
       const tools = await page.locator(".arcade-game-tools").boundingBox();
       const seat = await page.getByTestId("player-seat-bottom").boundingBox();
       if (!seat || !tools) throw new Error("Missing player seat or practice controls");
@@ -256,16 +338,25 @@ test.describe("Arcade interface", () => {
     await expect(trump).toBeHidden();
     await page.reload();
 
-    const signal = page.getByRole("dialog", { name: "Vuoi dichiarare qualcosa?" });
+    // Opening the trick: a card is picked first, then the signal bubbles bud out of the player's pill.
+    const picker = page.getByRole("group", { name: /Vuoi dichiarare un segnale/ });
+    await expect(picker).toBeHidden();
     await page.getByTestId("hand-card-coppe-asso").click();
-    await signal.getByRole("button", { name: "Chiudi" }).click();
-    await expect(signal).toBeHidden();
+    await expect(picker).toBeVisible();
+    expect(plays).toHaveLength(0);
+
+    // Changing your mind: picking the same card again or clicking the pill backs out without playing.
+    await page.getByTestId("hand-card-coppe-asso").click();
+    await expect(picker).toBeHidden();
+    await page.getByTestId("hand-card-coppe-asso").click();
+    await page.getByTestId("player-seat-bottom").click();
+    await expect(picker).toBeHidden();
     expect(plays).toHaveLength(0);
 
     await page.getByTestId("hand-card-coppe-tre").click();
-    await signal.getByRole("button", { name: "Niente", exact: true }).click();
+    await page.getByTestId("signal-option-volo").click();
     await expect.poll(() => plays).toEqual([
-      { suit: "coppe", value: "tre", signal: null },
+      { suit: "coppe", value: "tre", signal: "volo" },
     ]);
   });
 
@@ -276,7 +367,7 @@ test.describe("Arcade interface", () => {
     await page.goto("/");
     for (const width of [1920, 2560, 3440]) {
       await page.setViewportSize({ width, height: 1080 });
-      for (const selector of [".arcade-header-inner", ".arcade-live-hero .club-main", ".arcade-lounge", ".arcade-bottom-note", ".arcade-lobby > .club-footer"]) {
+      for (const selector of [".arcade-header-inner", ".arcade-live-hero .club-main", ".arcade-bottom-note", ".arcade-lobby > .club-footer"]) {
         const bounds = await page.locator(selector).boundingBox();
         if (!bounds) throw new Error(`Missing home section: ${selector}`);
         expect(bounds.width, `${selector} is capped at ${width}px`).toBeGreaterThanOrEqual(width * .9);
@@ -306,11 +397,11 @@ test.describe("Arcade interface", () => {
     await expect(username).toHaveCSS("color", foreground);
     await expect(account).not.toHaveCSS("background-color", background);
     await account.click();
-    await expect(page.getByText("Il mio account", { exact: true })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /Profilo/ })).toBeVisible();
     await expect(username).toHaveCSS("color", foreground);
   });
 
-  test("keeps room borders inside the scroll area while hovering", async ({ page }) => {
+  test("keeps room borders inside the scroll area", async ({ page }) => {
     await page.route("**/users/me", (route) => route.fulfill({
       json: { id: 1, username: "Giulia" },
     }));
@@ -325,12 +416,12 @@ test.describe("Arcade interface", () => {
         ],
       },
     }));
-    await page.goto("/");
+    await page.goto("/lobby");
     const scroll = page.locator(".arcade-live-rooms .overflow-y-auto");
     const width = 1440;
     await page.setViewportSize({ width, height: 900 });
     for (const code of ["PAUSA1", "GIOCO1", "BECCA0"]) {
-      const card = page.locator(".arcade-room-card").filter({ hasText: code });
+      const card = page.locator(".arcade-room-row").filter({ hasText: code });
       await card.hover();
       await card.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
       const area = await scroll.evaluate((element) => {
@@ -344,9 +435,6 @@ test.describe("Arcade interface", () => {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.locator(".arcade-live-rooms").screenshot({ path: test.info().outputPath(`room-hover-${width}.png`) });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.locator(".arcade-room-card").filter({ hasText: "BECCA0" }).hover();
-    await expect(page.locator(".arcade-room-card").filter({ hasText: "BECCA0" })).toHaveCSS("transform", "none");
   });
 
   test("shows responsive personal stats and ordered rankings with long names", async ({ page }) => {
@@ -402,10 +490,10 @@ test.describe("Arcade interface", () => {
     await expect(page.getByTestId("open-auth-button")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("NON È SOLO FORTUNA.");
     await expect(page.getByText(/dati demo|tavoli dimostrativi/i)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "TROVA IL TUO SOCIO.", exact: true })).toBeVisible();
+    await expect(page.getByTestId("create-room-button")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /interfaccia/i })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toHaveCount(0);
-    await expect(page.getByRole("contentinfo").getByRole("link", { name: "Classifica" })).toHaveAttribute("href", "/leaderboard");
+    await expect(page.getByRole("link", { name: "Classifica" })).toHaveCount(0);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-ui", "arcade");
     await page.getByTestId("open-auth-button").click();
@@ -416,10 +504,12 @@ test.describe("Arcade interface", () => {
 
   test("keeps rules accessible and uses system motion preferences without public effects controls", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Come si gioca", exact: true }).click();
-    await expect(page.getByRole("dialog")).toContainText("I segnali sono visibili a tutti");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Come si gioca", exact: true })).toBeFocused();
+    const rules = page.getByRole("link", { name: /Come si gioca/ });
+    await expect(rules).toHaveAttribute("href", "https://it.wikipedia.org/wiki/Marafone#Regole");
+    await expect(rules).toHaveAttribute("target", "_blank");
+    await rules.focus();
+    await expect(rules).toBeFocused();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Pausa effetti", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Attiva effetti", exact: true })).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -434,10 +524,6 @@ test.describe("Arcade interface", () => {
     await expect(page.locator(".club-fan svg[data-landing-card]")).toHaveCount(5);
     await expect(page.locator(".club-fan img, .club-fan image, .club-fan text")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    const codeInput = await page.getByTestId("room-code-input").boundingBox();
-    const codeButton = await page.getByTestId("join-by-code-button").boundingBox();
-    expect(codeInput?.height).toBeGreaterThanOrEqual(44);
-    expect(codeInput?.height).toBe(codeButton?.height);
     await expect(page.locator(".club-fan-card").last()).toHaveCSS("opacity", "1");
     await page.screenshot({ path: test.info().outputPath(`arcade-home-${width}.png`), fullPage: true });
     await page.getByTestId("open-auth-button").click();
@@ -447,11 +533,160 @@ test.describe("Arcade interface", () => {
     expect(bounds?.x).toBeGreaterThanOrEqual(0);
     expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(width);
     await page.getByRole("button", { name: "Chiudi", exact: true }).click();
-    await page.getByTestId("room-code-input").fill("abc123");
+  });
+
+  test("gives both landing play buttons the same hover effect and fades into the lobby", async ({ page }) => {
+    await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+    await page.route("**/rooms/available", (route) => route.fulfill({ json: { availableRooms: [], activeGames: [] } }));
+    await page.routeWebSocket(/\/socket\.io\//, () => {});
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const buttons = page.getByRole("button", { name: "FAMMI GIOCARE", exact: true });
+    const hovered = [];
+    for (const index of [0, 1]) {
+      const button = buttons.nth(index);
+      await button.scrollIntoViewIfNeeded();
+      await button.hover();
+      await expect(button).toHaveCSS("transform", "matrix(1, 0, 0, 1, -2, -2)");
+      hovered.push(await button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { shadow: style.boxShadow, cursor: style.cursor };
+      }));
+    }
+    expect(hovered[0]).toEqual(hovered[1]);
+    const bannerBackground = await page.locator(".arcade-bottom-note").evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(hovered[1].shadow.startsWith(bannerBackground)).toBe(false);
+    await buttons.nth(1).click();
+    // The navbar lives outside the sliding page, so it never moves during the transition.
+    await expect(page.locator("body > header.arcade-header")).toHaveCount(1);
+    const header = page.locator("body > header.arcade-header");
+    await expect(page).toHaveURL("/lobby");
+    expect((await header.boundingBox())!.x).toBe(0);
+    await expect(page.getByRole("heading", { level: 1, name: "SCEGLI COME GIOCARE." })).toBeVisible();
+    await expect(page.locator(".arcade-lobby").first()).toHaveCSS("transform", "none");
+    await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("shows a pointer on every pressable control and not-allowed on disabled ones", async ({ page }) => {
+    await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+    await page.goto("/practice");
+    const cursorOf = (locator: ReturnType<typeof page.locator>) => locator.evaluate((element) => getComputedStyle(element).cursor);
+    expect(await cursorOf(page.getByTestId("start-practice-button"))).toBe("pointer");
+    expect(await cursorOf(page.getByRole("button", { name: "Torna alla lobby" }))).toBe("pointer");
+    expect(await cursorOf(page.getByRole("button", { name: "Menu account" }))).toBe("pointer");
+    expect(await cursorOf(page.locator(".waiting-room-difficulty label").first())).toBe("pointer");
+    await page.getByRole("button", { name: "Menu account" }).click();
+    expect(await cursorOf(page.getByRole("menuitem", { name: "Profilo" }))).toBe("pointer");
+  });
+
+  test("keeps landing text readable and both play buttons consistent", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.locator(".club-hero-copy")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".club-fan-card").last()).toHaveCSS("opacity", "1");
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 600 }]) {
+      await page.setViewportSize(viewport);
+      const buttons = page.getByRole("button", { name: "FAMMI GIOCARE", exact: true });
+      await expect(buttons).toHaveCount(2);
+      const styles = await buttons.evaluateAll((elements) => elements.map((element) => {
+        const style = getComputedStyle(element);
+        return { font: style.font, color: style.color, background: style.backgroundColor, shadow: style.boxShadow };
+      }));
+      expect(styles[0]).toEqual(styles[1]);
+      expect(parseFloat(await buttons.first().evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
+      expect(parseFloat(await page.locator(".club-hero-copy > p").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(18);
+      expect(parseFloat(await page.locator(".club-hero-note").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const title = await page.locator("#club-title").boundingBox();
+      const artwork = await page.locator(".club-hero-art").boundingBox();
+      expect(title!.x + title!.width).toBeLessThanOrEqual(artwork!.x);
+      await page.screenshot({ path: test.info().outputPath(`landing-readable-${viewport.width}.png`), fullPage: true });
+    }
+  });
+
+  test("separates the landing page from signed-in rooms", async ({ page }) => {
+    await page.routeWebSocket(/\/socket\.io\//, () => {});
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+    let roomRequests = 0;
+    await page.route("**/rooms/available", (route) => {
+      roomRequests++;
+      return route.fulfill({ json: {
+      availableRooms: [
+        { id: 10, code: "OPEN01", players: [{ id: 1, user: { username: "Giulia" } }] },
+        { id: 11, code: "FULL01", players: ["Giulia", "Luca", "Marta", "Diego"].map((username, id) => ({ id, user: { username } })) },
+      ],
+      activeGames: [],
+      } });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("hero-primary-action")).toBeVisible();
+    await expect(page.getByTestId("create-room-button")).toHaveCount(0);
+    expect(roomRequests).toBe(0);
+    await page.getByTestId("hero-primary-action").click();
+    await expect(page).toHaveURL("/lobby");
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 600 }]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const heading = page.getByRole("heading", { level: 1, name: "SCEGLI COME GIOCARE." });
+      await expect(heading).toBeInViewport();
+      await expect(page.getByTestId("hero-primary-action")).toHaveCount(0);
+      await expect(page.getByTestId("create-room-button")).toBeInViewport();
+      const join = page.getByRole("button", { name: "Entra", exact: true });
+      await join.scrollIntoViewIfNeeded();
+      expect((await join.boundingBox())!.width).toBeGreaterThanOrEqual(180);
+      await expect(page.getByRole("button", { name: "Piena", exact: true })).toBeDisabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.locator(".arcade-live-rooms").screenshot({ path: test.info().outputPath(`lobby-rooms-${viewport.width}.png`) });
+    }
+    await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("NON È SOLO FORTUNA.");
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("create-room-button")).toHaveCount(0);
+    await page.locator(".arcade-bottom-note").getByRole("button", { name: "FAMMI GIOCARE" }).click();
+    await expect(page).toHaveURL("/lobby");
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: test.info().outputPath("rooms-page-1024.png"), fullPage: true });
+    const codeInput = await page.getByTestId("room-code-input").boundingBox();
+    const codeButton = await page.getByTestId("join-by-code-button").boundingBox();
+    expect(codeInput?.height).toBeGreaterThanOrEqual(44);
+    expect(codeInput?.height).toBe(codeButton?.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "Menu account" }).click();
+    await expect(page.getByRole("menuitem", { name: "Classifica" })).toBeVisible();
+  });
+
+  test("protects rooms and preserves invitations through sign-in", async ({ page }) => {
+    await page.routeWebSocket(/\/socket\.io\//, () => {});
+    await page.route("**/users/me", (route) => route.fulfill({
+      status: 401, json: { error: "Not authenticated" },
+    }));
+    await page.route("**/users/login", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+    let roomRequests = 0;
+    await page.route("**/rooms/available", (route) => {
+      roomRequests++;
+      return route.fulfill({ json: { availableRooms: [], activeGames: [] } });
+    });
+
+    await page.goto("/lobby?join=ABC123");
+    await expect(page.getByTestId("auth-dialog")).toBeVisible();
+    await expect(page.getByTestId("create-room-button")).toHaveCount(0);
+    expect(roomRequests).toBe(0);
+    await page.getByTestId("username-input").fill("Giulia");
+    await page.getByTestId("password-input").fill("password");
+    await page.getByTestId("auth-submit-button").click();
+    await expect(page).toHaveURL("/lobby?join=ABC123");
     await expect(page.getByTestId("room-code-input")).toHaveValue("ABC123");
-    await page.getByTestId("room-code-input").press("Enter");
-    await expect(dialog).toBeVisible();
-    await page.getByRole("button", { name: "Chiudi", exact: true }).click();
+    await expect(page.getByText("Nessuna stanza disponibile al momento")).toBeVisible();
+    expect(roomRequests).toBeGreaterThan(0);
+    const signedInRequests = roomRequests;
+    await page.reload();
+    await expect(page.getByTestId("auth-dialog")).toBeVisible();
+    await expect(page.getByTestId("create-room-button")).toHaveCount(0);
+    expect(roomRequests).toBe(signedInRequests);
   });
 
   test("keeps profile, rankings, and practice in the new layout", async ({ createBot }) => {

@@ -2161,7 +2161,7 @@
     },
     {
       "name": "cumulative_raw_scores",
-      "description": "Scores carry a figures remainder (raw 37 = 12 points + 1 figure). Catches summing team0Points without team0Figures.",
+      "description": "Cumulative scores in raw units (raw 36 = 12 points; leftover thirds are discarded each round). Catches a serializer sending points instead of raw.",
       "seat": 0,
       "state": {
         "phase": "play_card",
@@ -2356,8 +2356,8 @@
         "current_trick": [],
         "current_signal": null,
         "total_scores": {
-          "0": 37,
-          "1": 14
+          "0": 36,
+          "1": 12
         },
         "win_points": 41
       },
@@ -2794,8 +2794,8 @@
         0.0,
         0.0,
         0.0,
-        0.3008130192756653,
-        0.11382114142179489,
+        0.2926829159259796,
+        0.09756097197532654,
         0.0,
         0.0,
         0.0,

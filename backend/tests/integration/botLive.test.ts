@@ -123,6 +123,15 @@ describeLive("Live bot service (real model)", () => {
 
     // And it scored: 35 raw points per round (32 card points + 3 last-trick).
     expect(round!.team0Raw + round!.team1Raw).toBe(round!.cricca ? 44 : 35);
+
+    // The test target is 5: a completed round must also settle the match.
+    const finished = await apiAs(userId, "human").get(`/api/games/${roomCode}/state`);
+    expect(finished.statusCode).toBe(200);
+    expect(finished.body.status).toBe("finished");
+    expect(finished.body.turn).toBeNull();
+    expect([0, 1]).toContain(finished.body.result.winnerTeam);
+    const stats = await apiAs(userId, "human").get("/api/users/me/stats");
+    expect(stats.body.totalGames).toBe(0);
   });
 
   it("declares signals as the trick leader", async () => {

@@ -34,6 +34,7 @@ rejected. The code is the reference; this file says why it looks the way it does
 | D25 | The 4-player Playwright game runs in CI on `main` only. |
 | D26 | Custom domain later. Review the cookie policy then. |
 | D27 | Feature PRs target `develop`. A PR from `develop` to `main` releases to production. CI runs on both. |
+| D28 | Only whole points count. A round's leftover thirds (`raw % 3`) are discarded at the round's end and never carried to later rounds. The backend and `ai/becca_env` both apply it. |
 
 ## Changes after the Phase 3b review
 
@@ -61,7 +62,8 @@ rejected. The code is the reference; this file says why it looks the way it does
 | Write path | one `runGameAction` | code per action | Every change bumps the version, re-arms the timer and pushes in one place. |
 | Self-repair | keep the reconciler | retry at startup only | It is small and also heals a game that loses its timer while running. |
 | Data access | Prisma in use cases plus `loadLiveGame` | a repository layer | One read shape for games is enough at this size. |
-| Score storage | raw per team | points plus figures | One number, no split arithmetic. The contract still shows points and figures. |
+| Score storage | raw per team | points plus figures | One number, no split arithmetic. The contract shows whole points only. |
+| Leftover thirds | discard each round (D28) | carry them across rounds | It is the game's rule: a round hands out 11 points and 2 thirds, so the 2 thirds are always lost. Carrying them made totals drift above the points on screen. |
 | Practice storage | same tables | an archive table | One data set for stats and training. |
 | Schema change | wipe and new baseline | data migration with backfill | No users, so no backfill scripts or maintenance window. |
 | Table names | real rename | Prisma `@@map` | Code and SQL use the same words. Free after the wipe. |

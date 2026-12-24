@@ -25,9 +25,9 @@ from serving.state_adapter import game_to_state_dict
 
 FIXTURE_PATH = Path(__file__).resolve().parent.parent / "serving" / "fixtures" / "bot_states.json"
 SEED = 7
-# Raw points chosen so points//3 has a non-zero remainder: a serializer that
-# sends real points and drops the figures column produces a different vector.
-RAW_SCORES_WITH_REMAINDER = {0: 37, 1: 14}
+# Cumulative scores in raw units (whole points x 3): a serializer that sends real
+# points instead of raw units produces a different vector.
+RAW_SCORES = {0: 36, 1: 12}
 
 
 def _lead_with_signal(game: BeccaGame, signal: Signal) -> None:
@@ -91,12 +91,12 @@ def build_cases() -> list[dict]:
     game = BeccaGame(seed=SEED)
     game.step(Suit.DENARA)
     _lead_with_signal(game, Signal.STRISCIO)
-    game.total_scores = dict(RAW_SCORES_WITH_REMAINDER)
+    game.total_scores = dict(RAW_SCORES)
     cases.append(
         _case(
             "cumulative_raw_scores",
-            "Scores carry a figures remainder (raw 37 = 12 points + 1 figure). "
-            "Catches summing team0Points without team0Figures.",
+            "Cumulative scores in raw units (raw 36 = 12 points; leftover thirds are "
+            "discarded each round). Catches a serializer sending points instead of raw.",
             game,
             game.current_seat,
         )

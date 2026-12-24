@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 interface AuthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onAuthenticated?: () => void;
 }
 
 interface AuthResponse {
@@ -24,7 +25,7 @@ interface AuthResponse {
   username: string;
 }
 
-const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
+const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) => {
   const { setUser } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [username, setUsername] = useState("");
@@ -64,6 +65,7 @@ const AuthDialog = ({ open, onOpenChange }: AuthDialogProps) => {
       // Reset form
       setUsername("");
       setPassword("");
+      onAuthenticated?.();
     } catch (error) {
       console.error("Auth error:", error);
       toast.error(
