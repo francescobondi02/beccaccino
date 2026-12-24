@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { toast } from "sonner";
 import AuthErrorState from "@/components/AuthErrorState";
 import Header from "@/components/Header";
+import CardLoader from "@/components/CardLoader";
 import LobbyActions from "@/components/lobby/LobbyActions";
 import LobbyRoomLists from "@/components/lobby/LobbyRoomLists";
 import { useAuth } from "@/hooks/useAuth";
@@ -109,15 +110,7 @@ const LobbyPage = () => {
   }
 
   if (authLoading || !user) {
-    return (
-      <div
-        className="min-h-screen bg-background flex items-center justify-center"
-        role="status"
-        aria-label="Verifica sessione"
-      >
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
+    return <CardLoader label="Verifica sessione" />;
   }
 
   return (

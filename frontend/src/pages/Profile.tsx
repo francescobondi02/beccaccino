@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Header from "@/components/Header";
+import CardLoader from "@/components/CardLoader";
+import Skeleton from "@/components/Skeleton";
 import AuthErrorState from "@/components/AuthErrorState";
 import {
   Trophy,
@@ -20,6 +22,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGet, apiPatch, apiDelete } from "@/lib/api";
+
+// Mirrors backend/src/utils/validateUsername.ts.
+const USERNAME_MAX_LENGTH = 20;
 import { useAuth, type AuthUser } from "@/hooks/useAuth";
 import {
   AlertDialog,
@@ -94,6 +99,11 @@ const Profile = () => {
     void fetchStats();
   }, [fetchStats, user?.id]);
 
+  const cancelEditing = () => {
+    setIsEditing(false);
+    setNewUsername(username);
+  };
+
   const handleSaveUsername = async () => {
     if (!newUsername.trim()) {
       toast.error("Il nome non può essere vuoto");
@@ -102,6 +112,11 @@ const Profile = () => {
 
     if (newUsername.trim().length < 3) {
       toast.error("Il nome deve avere almeno 3 caratteri");
+      return;
+    }
+
+    if (newUsername.trim() === username) {
+      setIsEditing(false);
       return;
     }
 
@@ -141,15 +156,7 @@ const Profile = () => {
   }
 
   if (!user || authLoading) {
-    return (
-      <div
-        className="min-h-screen bg-background flex items-center justify-center"
-        role="status"
-        aria-label="Caricamento profilo"
-      >
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
+    return <CardLoader label="Carico il profilo" />;
   }
 
   return (
@@ -166,27 +173,33 @@ const Profile = () => {
           <Card className="arcade-player-card">
             <CardHeader className="arcade-player-heading flex-row space-y-0">
               <span className="arcade-player-avatar" aria-hidden="true">{username.slice(0, 2).toUpperCase()}</span>
-              <h2>La tua identità</h2>
-              <Zap size={28} aria-hidden="true" />
+              <h2>Nome utente</h2>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent>
               {isEditing ? (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Nome utente</Label>
-                    <Input
-                      id="username"
-                      value={newUsername}
-                      onChange={(e) => setNewUsername(e.target.value)}
-                      className="bg-secondary border-border"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={handleSaveUsername}
-                      variant="gradient"
-                      disabled={isSaving}
-                    >
+                <form
+                  className="arcade-name-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void handleSaveUsername();
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && !isSaving) cancelEditing();
+                  }}
+                >
+                  <Label htmlFor="username" className="sr-only">Nome utente</Label>
+                  <Input
+                    id="username"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                    maxLength={USERNAME_MAX_LENGTH}
+                    autoComplete="username"
+                    autoFocus
+                    aria-describedby="username-hint"
+                  />
+                  <p id="username-hint">Da 3 a 20 caratteri</p>
+                  <div className="arcade-name-actions">
+                    <Button type="submit" variant="gradient" disabled={isSaving}>
                       {isSaving ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -196,31 +209,17 @@ const Profile = () => {
                         "Salva"
                       )}
                     </Button>
-                    <Button
-                      onClick={() => {
-                        setIsEditing(false);
-                        setNewUsername(username);
-                      }}
-                      variant="outline"
-                      disabled={isSaving}
-                    >
+                    <Button type="button" variant="outline" onClick={cancelEditing} disabled={isSaving}>
                       Annulla
                     </Button>
                   </div>
-                </div>
+                </form>
               ) : (
-                <div className="arcade-player-name">
-                  <div className="min-w-0">
-                    <p className="text-sm text-muted-foreground">Nome utente</p>
-                    <p className="arcade-username">{username}</p>
-                  </div>
-                  <Button
-                    onClick={() => setIsEditing(true)}
-                    variant="secondary"
-                    size="sm"
-                  >
+                <div className="arcade-name-view">
+                  <p className="arcade-username">{username}</p>
+                  <Button onClick={() => setIsEditing(true)} variant="gradient" size="sm">
                     <Edit2 className="h-4 w-4 mr-2" />
-                    Modifica
+                    Cambia
                   </Button>
                 </div>
               )}
@@ -230,17 +229,12 @@ const Profile = () => {
 
         <div className="space-y-6">
           {statsStatus === "loading" && (
-            <Card
-              className="bg-gradient-card border-border/50"
-              role="status"
-            >
-              <CardContent className="p-8 text-center">
-                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3 text-primary" />
-                <p className="text-muted-foreground">
-                  Caricamento statistiche...
-                </p>
-              </CardContent>
-            </Card>
+            <div role="status" aria-label="Caricamento statistiche" className="space-y-4">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-24" />)}
+              </div>
+              {[0, 1, 2].map((item) => <Skeleton key={item} className="h-16" />)}
+            </div>
           )}
 
           {statsStatus === "error" && (

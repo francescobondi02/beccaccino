@@ -19,7 +19,9 @@
 .club-status-dot { display: inline-block; flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--club-acid); box-shadow: 0 0 10px #d9ff4350; }
 .club-header { max-width: 1600px; min-height: 101px; margin: auto; padding: 22px 4%; display: flex; align-items: center; justify-content: space-between; gap: 22px; border-bottom: 1px solid var(--club-line); }
 .club-brand { display: flex; align-items: center; gap: 13px; padding: 0; border: 0; color: var(--club-ink); background: transparent; text-align: left; }
-.club-brand-symbol { display: grid; flex-shrink: 0; width: 51px; height: 51px; place-items: center; border: 2px solid #141416; border-radius: 13px; background: var(--club-acid); color: #141416; transform: rotate(-10deg); box-shadow: 3px 3px 0 #d9ff4340; }
+.club-brand-symbol { display: grid; flex-shrink: 0; width: 51px; height: 51px; place-items: center; color: hsl(260 60% 32%); transform: rotate(-8deg); }
+.arcade-bottom-note .club-brand-symbol { color: #17121f; }
+.becca-mark { display: block; overflow: visible; }
 .club-brand > span:last-child { font-size: 35px; font-style: italic; font-weight: 950; letter-spacing: -.09em; line-height: .9; }
 .club-brand-caption { display: block; margin-top: 9px; color: var(--club-muted); font-size: 6px; font-style: normal; font-weight: 600; letter-spacing: .12em; }
 .club-header nav { display: flex; align-items: center; gap: 30px; }
@@ -34,7 +36,10 @@
 .club-hero { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4%; padding-block: 50px 58px; perspective: 1100px; }
 .club-hero-copy { z-index: 2; min-width: 0; }
 .club-hero-copy > .club-eyebrow { color: var(--club-pink); }
-.club-hero h1 { margin-top: 23px; font-family: "Arial Black", "Avenir Next", "Segoe UI", sans-serif; font-size: clamp(68px, 7.6vw, 118px); font-weight: 950; font-style: italic; letter-spacing: -.055em; line-height: 1; }
+.club-wordmark { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; font-family: "Arial Black", "Avenir Next", "Segoe UI", sans-serif; font-style: italic; font-weight: 950; letter-spacing: -.04em; line-height: 1; }
+.club-wordmark span { color: var(--club-pink); font-size: clamp(30px, 3.4vw, 52px); }
+.club-wordmark b { padding: 6px 16px 8px; border: 2px solid #17171b; border-radius: 10px; background: var(--club-acid); box-shadow: 4px 4px 0 var(--club-purple); color: #141416; font-size: clamp(24px, 2.6vw, 40px); font-weight: 950; }
+.club-hero h1 { margin-top: 18px; font-family: "Arial Black", "Avenir Next", "Segoe UI", sans-serif; font-size: clamp(68px, 7.6vw, 118px); font-weight: 950; font-style: italic; letter-spacing: -.055em; line-height: 1; }
 .club-hero h1 > span, .club-hero h1 > em { display: block; }
 .club-title-outline { color: transparent; -webkit-text-stroke: 1.5px var(--club-ink); }
 .club-hero h1 em { position: relative; z-index: 1; color: var(--club-acid); font-style: italic; text-shadow: 6px 6px 0 #9560ff45; }
@@ -57,9 +62,9 @@
 .club-fan-card { position: absolute; width: 126px; left: -63px; top: 0; transform-origin: center 225px; }
 .club-card-float { border-radius: 8px; }
 .club-card { display: block; width: 100%; height: auto; aspect-ratio: 63 / 100; border: 2px solid #fff; border-radius: 8px; object-fit: cover; background: #f8f5ff; box-shadow: 0 5px 0 #1d123a70, 0 16px 30px -10px #1d123a99; }
-.club-roundel { position: absolute; right: -17px; top: 21%; z-index: 4; display: flex; width: 110px; height: 110px; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: var(--club-acid); color: #15151b; clip-path: polygon(50% 0%,60% 12%,75% 4%,78% 21%,96% 25%,89% 41%,100% 50%,88% 61%,96% 76%,78% 79%,75% 96%,59% 88%,50% 100%,40% 88%,24% 96%,21% 79%,4% 75%,12% 60%,0% 50%,12% 40%,4% 25%,21% 21%,25% 4%,40% 12%); transform: rotate(12deg); }
-.club-roundel span { font-size: 8px; font-weight: 950; letter-spacing: -.02em; }
-.club-roundel span:first-child { font-size: 17px; font-style: italic; }
+.club-roundel { position: absolute; right: -17px; top: 21%; z-index: 4; display: flex; width: 140px; height: 140px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--club-acid); color: #15151b; text-align: center; color: #15151b; clip-path: polygon(50% 0%,60% 12%,75% 4%,78% 21%,96% 25%,89% 41%,100% 50%,88% 61%,96% 76%,78% 79%,75% 96%,59% 88%,50% 100%,40% 88%,24% 96%,21% 79%,4% 75%,12% 60%,0% 50%,12% 40%,4% 25%,21% 21%,25% 4%,40% 12%); transform: rotate(12deg); }
+.club-roundel span { font-size: 14px; font-style: italic; font-weight: 950; letter-spacing: -.02em; line-height: 1.05; }
+.club-roundel .becca-mark { margin-bottom: 2px; }
 .club-art-caption { position: absolute; inset: auto 20px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: white; font-size: 8px; font-weight: 750; letter-spacing: .04em; }
 .club-art-caption > span { display: inline-flex; align-items: center; gap: 7px; }
 .club-handwritten { position: absolute; bottom: 50px; left: -25px; z-index: 4; padding: 14px 20px; border: 3px solid #15151b; border-radius: 6px; background: var(--club-pink); color: #15151b; box-shadow: 4px 4px 0 #15151b; font-size: 23px; font-weight: 950; font-style: italic; line-height: .95; letter-spacing: -.06em; transform: rotate(-12deg); }
@@ -118,8 +123,8 @@
   .club-brand-caption { font-size: 5px; }
   .club-hero-art { min-height: 480px; }
   .club-fan-card { width: 108px; left: -54px; transform-origin: center 220px; }
-  .club-roundel { width: 90px; height: 90px; right: -12px; }
-  .club-roundel span { font-size: 6px; }
+  .club-roundel { width: 120px; height: 120px; right: -12px; }
+  .club-roundel span { font-size: 12px; }
   .club-handwritten { font-size: 20px; bottom: 60px; left: -15px; }
   .club-art-label { font-size: 6px; }
   .club-art-caption { font-size: 6px; }
@@ -176,7 +181,7 @@ html[data-ui="arcade"] [role="dialog"] { max-height: calc(100dvh - 32px); overfl
 .arcade-header { position: fixed; z-index: 50; inset: 0 0 auto; max-width: none; min-height: 80px; padding: 14px 4%; background: hsl(240 11% 7% / .96); backdrop-filter: blur(12px); }
 .arcade-header-inner { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 20px; margin: auto; }
 .arcade-header .club-brand > span:last-child { font-size: 31px; }
-.arcade-header .club-brand-symbol { width: 43px; height: 43px; }
+.arcade-header .club-brand-symbol { width: 50px; height: 50px; }
 .arcade-header .club-brand-caption { max-width: 240px; font-size: 10px; letter-spacing: .06em; line-height: 1.4; }
 .arcade-header button { min-height: 44px; }
 .arcade-header nav { gap: 25px; }
@@ -262,10 +267,15 @@ html[data-ui="arcade"] .arcade-live-rooms button { min-height: 44px; }
 .arcade-dashboard-copy > a { color: hsl(var(--accent)); }
 .arcade-dashboard .arcade-player-card { min-width: 0; border: 1px solid hsl(260 100% 75% / .7); background: radial-gradient(ellipse at top right, hsl(260 100% 69% / .35), transparent 80%), hsl(var(--card)); box-shadow: 7px 7px 0 hsl(260 60% 32%); }
 .arcade-player-heading { align-items: center; gap: 14px; }
-.arcade-player-heading h2 { font-size: 13px; letter-spacing: .02em; text-transform: uppercase; }
+.arcade-player-heading h2 { font-size: 18px; letter-spacing: .02em; text-transform: uppercase; }
 .arcade-player-heading > svg { flex-shrink: 0; margin-left: auto; color: hsl(var(--primary)); }
 .arcade-player-avatar { display: grid; width: 60px; height: 60px; flex-shrink: 0; place-items: center; border: 2px solid hsl(240 15% 8%); border-radius: 16px; background: hsl(var(--accent)); color: hsl(240 15% 8%); font-size: 23px; font-weight: 950; box-shadow: 3px 3px 0 hsl(260 100% 75%); rotate: -7deg; }
-.arcade-player-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.arcade-name-view { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.arcade-name-view .arcade-username { margin-top: 0; min-width: 0; }
+.arcade-name-form { display: grid; gap: 8px; }
+.arcade-name-form p { color: hsl(var(--muted-foreground)); font-size: 14px; }
+.arcade-name-form input { min-height: 48px; font-size: 18px; font-weight: 700; }
+.arcade-name-actions { display: flex; gap: 10px; margin-top: 4px; }
 .arcade-username { margin-top: 5px; font-size: clamp(28px, 3vw, 40px); font-weight: 900; line-height: 1.15; letter-spacing: -.05em; overflow-wrap: anywhere; }
 .arcade-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 20px; }
 .arcade-section-heading :is(h2, h3) { font-size: 24px; font-weight: 900; }
@@ -647,8 +657,8 @@ html[data-ui="arcade"] .arcade-menu-separator { height: 1px; margin: 6px 4px; ba
 .turn-clock-hand line { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .turn-clock-pin { fill: currentColor; }
 @media (max-height: 700px) { .turn-clock svg { width: 34px; height: 34px; } .turn-clock b { font-size: 17px; } .arcade-table-status p:first-child { font-size: 1rem; } }
-@keyframes turn-clock-drain { to { stroke-dashoffset: -100; } }
-@keyframes turn-clock-sweep { from { rotate: var(--hand-start); } to { rotate: 360deg; } }
+@keyframes turn-clock-drain { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes turn-clock-sweep { from { rotate: 0deg; } to { rotate: 360deg; } }
 .turn-clock[data-urgent="true"] { border-color: hsl(var(--destructive) / .7); color: hsl(var(--destructive)); }
 @media (prefers-reduced-motion: no-preference) {
   .turn-clock[data-urgent="true"] { animation: turn-clock-alarm 1s ease-in-out infinite; }
@@ -683,3 +693,28 @@ html[data-ui="arcade"] .trump-hand .trump-card[data-dim="true"] { opacity: .35; 
 
 /* The card chosen to open the trick, while its signal is being picked */
 html[data-ui="arcade"] [data-testid="player-hand"] .hand-card-selected { transform: translateY(-14px) scale(1.06); border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary)), 0 16px 24px -8px hsl(260 45% 5% / .7); z-index: 2; }
+
+/* Loading: cards dealt from a deck, then played to the middle. Static fan when motion is reduced. */
+.card-loader { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: radial-gradient(ellipse at center, hsl(260 50% 34% / .35), transparent 65%), hsl(var(--background)); color: hsl(var(--foreground)); text-align: center; }
+.card-loader-table { position: relative; width: min(460px, 90vw); height: 190px; }
+.card-loader-deck, .card-loader-card { position: absolute; top: 28px; width: 84px; }
+.card-loader-deck { left: 6px; z-index: 3; aspect-ratio: 63 / 100; border: 2px solid #fff; border-radius: 8px; background: repeating-linear-gradient(45deg, hsl(260 58% 47%) 0 6px, hsl(260 58% 38%) 6px 12px); box-shadow: 3px 3px 0 #1d123a70, 6px 6px 0 #1d123a50, 0 16px 30px -10px #1d123a99; }
+.card-loader-card { --fan: calc(var(--i) - 2); left: calc(50% - 42px + 40px); transform: translate(calc(var(--fan) * 50px), calc(var(--fan) * var(--fan) * 4px)) rotate(calc(var(--fan) * 12deg)); }
+.card-loader-label { font-family: "Arial Black", "Avenir Next", "Segoe UI", sans-serif; font-size: 20px; font-style: italic; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
+.card-loader-slow { min-height: 24px; max-width: 360px; color: hsl(var(--muted-foreground)); font-size: 14px; opacity: 0; transition: opacity .4s; }
+.card-loader-slow[data-visible="true"] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .card-loader-card { opacity: 0; animation: card-loader-deal 3.4s cubic-bezier(.22, 1, .36, 1) infinite both; animation-delay: calc(var(--i) * .22s); }
+}
+@keyframes card-loader-deal {
+  0% { opacity: 1; transform: translate(-130px, 0) rotate(0) scale(.92); }
+  22%, 66% { opacity: 1; transform: translate(calc(var(--fan) * 50px), calc(var(--fan) * var(--fan) * 4px)) rotate(calc(var(--fan) * 12deg)) scale(1); }
+  82% { opacity: 1; transform: translate(40px, -34px) rotate(calc(var(--fan) * 3deg)) scale(1.06); }
+  100% { opacity: 0; transform: translate(40px, -34px) rotate(calc(var(--fan) * 3deg)) scale(1.06); }
+}
+
+.arcade-skeleton { border-radius: 12px; background: hsl(var(--muted) / .6); }
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-skeleton { background: linear-gradient(100deg, hsl(var(--muted) / .5) 30%, hsl(var(--muted) / .9) 50%, hsl(var(--muted) / .5) 70%) 0 0 / 220% 100%; animation: arcade-skeleton-shimmer 1.4s linear infinite; }
+}
+@keyframes arcade-skeleton-shimmer { to { background-position: -220% 0; } }

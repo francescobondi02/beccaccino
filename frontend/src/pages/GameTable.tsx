@@ -9,11 +9,12 @@ import GameResult from "@/components/GameResult";
 import GameChat from "@/components/GameChat";
 import ConnectionBanner from "@/components/ConnectionBanner";
 import AuthErrorState from "@/components/AuthErrorState";
+import CardLoader from "@/components/CardLoader";
 import GameBoard from "@/components/game/GameBoard";
 import GameScoreHeader from "@/components/game/GameScoreHeader";
 import PausedPracticeDialog from "@/components/game/PausedPracticeDialog";
 import GameActions from "@/components/game/GameActions";
-import { AlertCircle, Crown, History, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Crown, History, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import type { Card as PlayingCard, Signal } from "@contract/cards";
 import type { GameState } from "@contract/game";
@@ -260,16 +261,7 @@ const GameTable = () => {
   }
 
   if (authLoading || (!gameState && !loadError)) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-accent/20 flex items-center justify-center">
-        <Card className="bg-card/80 backdrop-blur-sm p-8">
-          <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-          <p className="text-muted-foreground text-lg">
-            Caricamento partita...
-          </p>
-        </Card>
-      </div>
-    );
+    return <CardLoader label="Carico la partita" />;
   }
 
   if (!gameState) {

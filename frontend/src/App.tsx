@@ -4,6 +4,8 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useAppUpdate } from "./hooks/useAppUpdate";
+import CardLoader from "./components/CardLoader";
+import { ApiError } from "./lib/api";
 import LandingPage from "./pages/LandingPage";
 import NotFound from "./pages/NotFound";
 import "./styles/arcade.css";
@@ -15,7 +17,17 @@ const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Practice = lazy(() => import("./pages/Practice"));
 const LobbyPage = lazy(() => import("./pages/LobbyPage"));
 
-const queryClient = new QueryClient();
+// The free-tier backend can need about a minute to wake: retry server and network
+// failures patiently, but never a 4xx answer.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) =>
+        failureCount < 6 && !(error instanceof ApiError && error.status < 500),
+      retryDelay: (attempt) => Math.min(2000 * (attempt + 1), 10_000),
+    },
+  },
+});
 
 // Landing, lobby, then everything deeper: moving deeper slides left, going back slides right.
 const pageDepth = (pathname: string) => (pathname === "/" ? 0 : pathname === "/lobby" ? 1 : 2);
@@ -53,7 +65,7 @@ function AnimatedRoutes() {
           animate="animate"
           exit="exit"
         >
-          <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" /></div>}>
+          <Suspense fallback={<CardLoader />}>
             <Routes location={location}>
               <Route path="/" element={<LandingPage />} />
               <Route path="/lobby" element={<LobbyPage />} />

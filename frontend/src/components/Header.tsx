@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
-import { ChevronDown, User, LogOut, Trophy, Zap } from "lucide-react";
+import { ChevronDown, User, LogOut, Trophy } from "lucide-react";
+import BeccaMark from "@/components/BeccaMark";
 import { useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
@@ -8,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ArcadeMenuContent, ArcadeMenuItem } from "@/components/ArcadeMenu";
 import { Button } from "@/components/ui/button";
+import Skeleton from "@/components/Skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -19,7 +21,7 @@ interface HeaderProps {
 
 const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const username = user?.username;
 
   const handleNavigate = async (path: string) => {
@@ -61,7 +63,7 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
           className="club-brand"
           onClick={() => void handleNavigate("/")}
         >
-          <span className="club-brand-symbol" aria-hidden="true"><Zap size={31} fill="currentColor" /></span>
+          <span className="club-brand-symbol" aria-hidden="true"><BeccaMark size={50} /></span>
           <span>BECCA<span className="club-brand-caption">VECCHIA SCUOLA. NUOVA ENERGIA.</span></span>
         </button>
 
@@ -85,6 +87,8 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
               </ArcadeMenuContent>
             </DropdownMenu>
           </div>
+        ) : loading ? (
+          <Skeleton className="h-11 w-32 rounded-full" />
         ) : (
           <Button onClick={() => onAuthenticate ? onAuthenticate() : void handleNavigate("/")} data-testid="open-auth-button">Accedi</Button>
         )}

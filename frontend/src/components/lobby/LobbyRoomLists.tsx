@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Bot, Hash, Loader2, Pause, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Skeleton from "@/components/Skeleton";
 import type { Room } from "@contract/rooms";
 
 interface LobbyRoomListsProps {
@@ -96,9 +97,8 @@ export default function LobbyRoomLists({
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-2 text-primary" />
-          <p className="text-muted-foreground">Caricamento stanze...</p>
+        <div className="space-y-3 p-4" role="status" aria-label="Caricamento stanze">
+          {[0, 1, 2].map((item) => <Skeleton key={item} className="h-16" />)}
         </div>
       ) : !hasRooms ? (
         <div className="p-8 text-center">

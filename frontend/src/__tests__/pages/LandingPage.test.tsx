@@ -46,6 +46,11 @@ describe("LandingPage", () => {
     expect(screen.getByText("Lobby")).toBeInTheDocument();
   });
 
+  it("names the product Beccaccino Online above the headline", () => {
+    renderLanding();
+    expect(screen.getByText("BECCACCINO").parentElement).toHaveTextContent("BECCACCINOONLINE");
+  });
+
   it("continues to rooms after signing in from the play button", () => {
     renderLanding();
     fireEvent.click(screen.getByTestId("hero-primary-action"));

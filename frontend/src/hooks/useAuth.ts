@@ -41,7 +41,6 @@ export function useAuth({ redirectOnFail = false }: UseAuthOptions = {}) {
   const query = useQuery({
     queryKey: AUTH_QUERY_KEY,
     queryFn: fetchCurrentUser,
-    retry: false,
     staleTime: AUTH_STALE_TIME_MS,
   });
 

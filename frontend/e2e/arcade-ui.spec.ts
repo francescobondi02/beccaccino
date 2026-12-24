@@ -4,6 +4,91 @@ import { cardsOf, gameState, iso, withCurrentServerTime, score } from "./helpers
 const fullHand = cardsOf("coppe", ["asso", "due", "tre", "quattro", "cinque", "sei", "sette", "fante", "cavallo", "re"]);
 
 test.describe("Arcade interface", () => {
+  for (const { duration, elapsed, reducedMotion } of [
+    { duration: 60_000, elapsed: 0, reducedMotion: "no-preference" },
+    { duration: 90_000, elapsed: 15_000, reducedMotion: "no-preference" },
+    { duration: 60_000, elapsed: 15_000, reducedMotion: "reduce" },
+  ] as const) {
+    test(`keeps the turn clock aligned through a ${duration / 1000}s turn (${reducedMotion})`, async ({ page }) => {
+      await page.clock.install();
+      await page.emulateMedia({ reducedMotion });
+      await page.routeWebSocket(/\/socket\.io\//, () => {});
+      await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+      const now = await page.evaluate(() => Date.now());
+      const state = gameState({
+        turn: { userId: 2, phase: "play_card", startedAt: iso(now - elapsed), deadline: iso(now - elapsed + duration) },
+      });
+      await page.route("**/games/ROOM/state", (route) => route.fulfill({ json: state }));
+      await page.goto("/game/ROOM");
+      const clock = page.getByRole("timer");
+      await expect(clock).toBeVisible();
+      const mountedAt = await page.evaluate(() => Date.now());
+      let advanced = 0;
+      for (const target of [duration / 2, duration - 1000, duration]) {
+        await page.clock.runFor(target - elapsed - advanced);
+        advanced = target - elapsed;
+        const actualElapsed = await page.evaluate(() => Date.now()) - mountedAt + elapsed;
+        await expect(clock).toHaveText(`${Math.max(0, Math.ceil((duration - actualElapsed) / 1000))}s`);
+        const progress = await clock.evaluate((element, time) => {
+          // CSS animations use the document timeline, not Playwright's fake clock.
+          for (const animation of element.getAnimations({ subtree: true })) {
+            if (animation instanceof CSSAnimation && ["turn-clock-drain", "turn-clock-sweep"].includes(animation.animationName)) {
+              animation.pause();
+              animation.currentTime = time;
+            } else if (animation instanceof CSSTransition) {
+              animation.finish();
+            }
+          }
+          const wedge = element.querySelector(".turn-clock-wedge")!;
+          const hand = element.querySelector(".turn-clock-hand")!;
+          return {
+            offset: parseFloat(getComputedStyle(wedge).strokeDashoffset),
+            angle: parseFloat(getComputedStyle(hand).rotate),
+          };
+        }, advanced);
+        const fraction = Math.min(1, actualElapsed / duration);
+        expect(progress.offset).toBeCloseTo(-fraction * 100, 0);
+        expect(progress.angle).toBeCloseTo(fraction * 360, 0);
+      }
+    });
+  }
+
+  test("makes the last trick readable in play order without clipping long names", async ({ page }, testInfo) => {
+    await page.routeWebSocket(/\/socket\.io\//, () => {});
+    await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
+    const state = gameState({
+      lastTrick: {
+        roundNumber: 1, trickNumber: 1, winnerUserId: 3, onTableUntil: iso(Date.now() - 10_000),
+        cards: cardsOf("coppe", ["asso", "due", "tre", "quattro"]).map((card, index) => ({
+          ...card, userId: index + 1, signal: null,
+        })),
+      },
+    });
+    state.players[1].username = "UnNomeGiocatoreMoltoLungo";
+    await page.route("**/games/ROOM/state", (route) => route.fulfill({ json: withCurrentServerTime(state) }));
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 600 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/game/ROOM");
+      const trigger = page.getByRole("button", { name: "Ultima presa" });
+      await trigger.click();
+      const dialog = page.getByRole("dialog", { name: "Ultima presa" });
+      await expect(dialog).toBeVisible();
+      await dialog.screenshot({ path: testInfo.outputPath(`last-trick-${viewport.width}.png`) });
+      await expect(dialog.getByText("Tu", { exact: true })).toHaveCSS("font-size", "16px");
+      await expect(dialog.getByText("UnNomeGiocatoreMoltoLungo", { exact: true })).toHaveCSS("font-size", "16px");
+      await expect(dialog.getByRole("listitem")).toHaveText(["Tu", "UnNomeGiocatoreMoltoLungo", "Marta", "Diego"]);
+      expect(await dialog.getByRole("list").getByRole("img").evaluateAll((images) =>
+        images.map((image) => image.getAttribute("alt")),
+      )).toEqual(["asso di coppe", "due di coppe", "tre di coppe", "quattro di coppe"]);
+      expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      const bounds = await dialog.boundingBox();
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  });
+
   test("shows the round recap before dealing without restarting it on reload", async ({ page }) => {
     await page.route("**/users/me", (route) => route.fulfill({ json: { id: 1, username: "Giulia" } }));
     let readyAt = 0;

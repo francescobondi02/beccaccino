@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import AuthErrorState from "@/components/AuthErrorState";
 import ConnectionBanner from "@/components/ConnectionBanner";
 import Header from "@/components/Header";
+import CardLoader from "@/components/CardLoader";
 import WaitingRoomPlayers from "@/components/rooms/WaitingRoomPlayers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -176,18 +177,7 @@ const GameRoom = () => {
   }
 
   if (authLoading || isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="bg-gradient-card border-border/50">
-          <CardContent className="p-8 text-center">
-            <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-            <p className="text-muted-foreground text-lg">
-              Caricamento stanza...
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <CardLoader label="Carico la stanza" />;
   }
 
   if (!room) {

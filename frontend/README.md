@@ -51,6 +51,12 @@ pushes to `main`, with `GAME_WIN_POINTS=5`.
 - `public/images/cards/`: card images named `<value>_<suit>.png`, with the
   suit spelled `denari` (the database uses `denara`). `PlayingCard` maps it.
 
+The landing page at `/` shows at once, even while the backend wakes; the header
+shows a skeleton until the session check answers. Protected pages wait behind
+`CardLoader` (cards dealt from a deck, static when motion is reduced) and show
+`Skeleton` rows for lists. After 6 s the loader says the server is waking. Server
+and network errors are retried for about 40 s; 4xx answers are not.
+
 The landing page at `/` stays accessible after sign-in and never loads room
 data. "Fammi giocare" opens the protected lobby at `/lobby`, asking visitors
 to sign in first. Invitation codes survive sign-in. The BECCA logo opens the landing page; the
@@ -65,6 +71,9 @@ The waiting room keeps the purple/lime arcade identity. Invites, players and
 bot settings have separate sections. Enabling bots selects Medio; the visible
 difficulty choices allow Medio, Forte or Esperto. Changing bot settings resets
 everyone's ready state; friends can still take empty seats before the game starts.
+
+The table clock follows the server's full turn duration, including after reload.
+"Ultima presa" shows larger cards and player names in play order, left to right.
 
 ## Deploy
 

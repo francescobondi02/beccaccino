@@ -1,5 +1,5 @@
 import { MotionConfig } from "framer-motion";
-import { Zap } from "lucide-react";
+import BeccaMark from "@/components/BeccaMark";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import CardsIcon from "@/components/CardsIcon";
 import ArcadeHero from "./ArcadeHero";
@@ -17,7 +17,7 @@ export default function ArcadeLobby({ onPlay }: { onPlay: () => void }) {
               <ArcadeHero onPlay={onPlay} motionStopped={motionStopped} />
             </div>
             <section className="club-bottom-note arcade-bottom-note">
-              <span className="club-brand-symbol" aria-hidden="true"><Zap size={38} fill="currentColor" /></span>
+              <span className="club-brand-symbol" aria-hidden="true"><BeccaMark size={64} /></span>
               <p>ESCI DALLA CHAT.<br /><em>ENTRA IN PARTITA.</em></p>
               <button className="club-button" onClick={onPlay}>FAMMI GIOCARE <CardsIcon size={22} /></button>
             </section>

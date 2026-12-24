@@ -131,7 +131,7 @@ describe("Profile request states", () => {
 
     renderProfile();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Modifica" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cambia" }));
     fireEvent.change(screen.getByLabelText("Nome utente"), {
       target: { value: "alice-renamed" },
     });

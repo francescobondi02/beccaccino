@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Bot, Loader2, Users } from "lucide-react";
 import Header from "@/components/Header";
+import CardLoader from "@/components/CardLoader";
 import AuthErrorState from "@/components/AuthErrorState";
 import { toast } from "sonner";
 import { apiPost } from "@/lib/api";
@@ -46,15 +47,7 @@ const Practice = () => {
   }
 
   if (authLoading || !user) {
-    return (
-      <div
-        className="min-h-screen bg-background flex items-center justify-center"
-        role="status"
-        aria-label="Verifica sessione"
-      >
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
+    return <CardLoader label="Verifica sessione" />;
   }
 
   const seats = [

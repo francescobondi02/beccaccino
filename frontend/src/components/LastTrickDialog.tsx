@@ -27,16 +27,16 @@ const LastTrickDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl font-bold text-center">
+          <DialogTitle className="text-3xl font-bold text-center">
             Ultima presa
           </DialogTitle>
-          <DialogDescription className="text-center">
-            Le carte giocate nella presa precedente.
+          <DialogDescription className="text-base text-center">
+            Carte in ordine di gioco, da sinistra a destra.
           </DialogDescription>
         </DialogHeader>
 
         {cards.length > 0 ? (
-          <div className="grid grid-cols-4 gap-4 mt-4 justify-items-center">
+          <ol className="grid grid-cols-4 gap-6 mt-4 list-none">
             {cards.map((card, idx) => {
               const player = players.find((p) => p.userId === card.userId);
               const playerName =
@@ -45,15 +45,15 @@ const LastTrickDialog = ({
                   : player?.username || "Sconosciuto";
 
               return (
-                <div key={idx} className="flex flex-col items-center gap-2">
-                  <PlayingCard suit={card.suit} value={card.value} size="md" />
-                  <span className="max-w-full break-all text-xs text-muted-foreground font-medium">
+                <li key={idx} className="flex min-w-0 flex-col items-center gap-3">
+                  <PlayingCard suit={card.suit} value={card.value} size="lg" className="h-auto w-24 aspect-[63/100]" />
+                  <span className="w-full break-words text-center text-base font-semibold leading-snug">
                     {playerName}
                   </span>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
         ) : (
           <div className="text-center py-8 text-muted-foreground">
             Nessuna presa ancora completata.

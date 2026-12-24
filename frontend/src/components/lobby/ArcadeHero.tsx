@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useSpring } from "framer-motion";
-import { ArrowDown, ArrowUpRight, Layers3, Zap } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Layers3 } from "lucide-react";
+import BeccaMark from "@/components/BeccaMark";
 import CardsIcon from "@/components/CardsIcon";
 import LandingCardArtwork from "@/components/lobby/LandingCardArtwork";
 
@@ -23,7 +24,7 @@ export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
     <>
       <section className="club-hero" aria-labelledby="club-title">
         <motion.div className="club-hero-copy" initial={{ opacity: 0, y: motionStopped ? 0 : 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
-          <span className="club-eyebrow"><span className="club-tiny-star" aria-hidden="true">{STAR}</span> FINALMENTE ANCHE ONLINE</span>
+          <p className="club-wordmark"><span>BECCACCINO</span><b>ONLINE</b></p>
           <h1 id="club-title" tabIndex={-1}><span>NON È </span><span className="club-title-outline">SOLO </span><em>FORTUNA.</em></h1>
           <p>Sfida la chat di gruppo. Trova il tuo socio.<br />Fai quella presa che non si dimentica</p>
           <div className="club-hero-actions">
@@ -61,7 +62,7 @@ export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
               </motion.div>
             ))}
           </div>
-          <div className="club-roundel"><span>TUTTA</span><Zap size={27} fill="currentColor" /><span>L'ENERGIA DI BECCA</span></div>
+          <div className="club-roundel"><BeccaMark size={34} /><span>L'ENERGIA</span><span>DI BECCA</span></div>
           <span className="club-art-caption"><span><Layers3 size={15} /> 40 CARTE. DUE SQUADRE.</span><span>2 VS 2 <ArrowUpRight size={15} /></span></span>
           <span className="club-handwritten">LA PRESA<br />È TUA. <ArrowDown size={25} /></span>
           <span className="club-art-spark club-art-spark-one">{STAR}</span>

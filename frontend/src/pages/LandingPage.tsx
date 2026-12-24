@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
 import AuthDialog from "@/components/AuthDialog";
 import AuthErrorState from "@/components/AuthErrorState";
 import Header from "@/components/Header";
@@ -17,24 +16,18 @@ export default function LandingPage() {
   const lobbyPath = joinCode ? `/lobby?join=${encodeURIComponent(joinCode)}` : "/lobby";
 
   if (error) return <AuthErrorState onRetry={retry} />;
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center" role="status" aria-label="Verifica sessione">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
-  }
   if (user && hasPlayIntent) return <Navigate to={lobbyPath} replace />;
 
+  // The page shows at once; a sleeping backend only delays the sign-in state.
   return (
     <>
       <Header onAuthenticate={() => setShowAuthDialog(true)} />
       <AuthDialog
-        open={showAuthDialog}
+        open={showAuthDialog && !loading}
         onOpenChange={setShowAuthDialog}
         onAuthenticated={() => navigate(lobbyPath, { replace: hasPlayIntent })}
       />
-      <ArcadeLobby onPlay={() => user ? navigate(lobbyPath) : setShowAuthDialog(true)} />
+      <ArcadeLobby onPlay={() => user || loading ? navigate(lobbyPath) : setShowAuthDialog(true)} />
     </>
   );
 }
