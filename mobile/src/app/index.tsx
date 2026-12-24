@@ -66,23 +66,12 @@ export default function HomeScreen() {
                 </View>
                 <Text importantForAccessibility="no-hide-descendants" style={[headline, styles.accent]}>FORTUNA.</Text>
               </View>
-              <Text style={shared.body}>Sfida la chat di gruppo. Trova il tuo socio.{'\n'}Fai quella presa che non si dimentica</Text>
               <View style={styles.actions}>
                 <ActionButton bolt label="Fammi giocare" onPress={() => router.navigate('/play')} />
                 <View style={styles.links}>
                   <TextLink label="Come si gioca" hint="Squadre, briscola e segni in cinque schede" onPress={() => router.navigate('/rules')} />
                   <TextLink label="Prova una presa" hint="Una presa guidata per imparare i comandi" onPress={() => router.navigate('/tutorial')} />
                 </View>
-              </View>
-              <View style={styles.note}>
-                <View style={styles.people} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  {[['G', colors.purple], ['L', colors.pink], ['M', colors.primary], ['Tu', '#282631']].map(([name, color]) => (
-                    <View key={name} style={[styles.person, { backgroundColor: color }]}>
-                      <Text style={[styles.personText, name === 'Tu' && { color: colors.text }]}>{name}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Text style={shared.note}>4 giocatori. 2 squadre.{'\n'}<Text style={styles.noteStrong}>{'Un sacco di "ma le hai contate?"'}</Text></Text>
               </View>
             </View>
             <HomeHeroArt stageHeight={stageHeight} />
@@ -121,10 +110,5 @@ const styles = StyleSheet.create({
   link: { minHeight: 24, justifyContent: 'center' },
   linkPressed: { opacity: 0.6 },
   linkText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  people: { flexDirection: 'row', paddingLeft: 6 },
-  person: { width: 26, height: 26, marginLeft: -6, borderRadius: 8, borderWidth: 2, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-  personText: { color: '#15151b', fontSize: 11, fontWeight: '900' },
-  noteStrong: { color: colors.text, fontWeight: '600' },
   tickerRoom: { height: 30 },
 });
