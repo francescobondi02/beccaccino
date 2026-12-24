@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   lobby: { gap: 12, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 120, maxWidth: 960, width: '100%', alignSelf: 'center' },
   rooms: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  roomSlot: { width: '48.6%' },
+  roomSlot: { flexGrow: 1, flexBasis: 320 },
   signedOut: { maxWidth: 520, alignSelf: 'center', margin: 20 },
   title: { ...fonts.display, color: colors.text, fontSize: 28 },
   listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

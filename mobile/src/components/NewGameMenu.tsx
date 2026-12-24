@@ -23,11 +23,11 @@ function Bubble({ index, open, fade, tint, icon, label, a11y, disabled, onPress,
   onPress: () => void; children?: ReactNode; width?: Animated.Value; labelHidden?: boolean;
 }) {
   const { dx, dy } = arc[index];
-  const stagger = (from: number, to: number) => open.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
+  const stagger = (from: number, to: number) => open.interpolate({ inputRange: [0, 1], outputRange: [from, to], extrapolateLeft: 'clamp' });
   return (
     <Animated.View pointerEvents="box-none" style={[styles.bubbleSlot, { right: 4 - dx, bottom: 4 - dy, width: width ? CODE_WIDTH : BUBBLE,
       opacity: width ? stagger(0, 1) : Animated.multiply(stagger(0, 1), fade),
-      transform: [{ translateX: stagger(-dx, 0) }, { translateY: stagger(-dy, 0) }, { scale: width ? stagger(0.35, 1) : Animated.multiply(stagger(0.35, 1), fade.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] })) }] }]}>
+      transform: [{ translateX: stagger(-dx, 0) }, { translateY: stagger(-dy, 0) }, { scale: width ? stagger(0.001, 1) : Animated.multiply(stagger(0.001, 1), fade.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] })) }] }]}>
       <Animated.View style={{ position: 'absolute', right: 0, width: width ?? BUBBLE, height: BUBBLE }}>
         <Pressable accessibilityRole="button" accessibilityLabel={a11y} disabled={disabled || !!children} onPress={onPress}
           style={StyleSheet.absoluteFill}>
