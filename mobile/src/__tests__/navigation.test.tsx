@@ -1,18 +1,15 @@
 import { act, fireEvent } from '@testing-library/react-native';
-import { router } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { AccessibilityInfo, Animated, AppState, Dimensions, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Dimensions, Linking, StyleSheet } from 'react-native';
 
 import RootLayout from '@/app/_layout';
 import AccountScreen from '@/app/account';
 import HomeScreen from '@/app/index';
-import RulesScreen from '@/app/rules';
-import TutorialScreen from '@/app/tutorial';
 import PlayScreen from '@/app/play';
 import RoomScreen from '@/app/room/[code]';
 import GameScreen from '@/app/game/[code]';
 
-const routes = { _layout: RootLayout, index: HomeScreen, rules: RulesScreen, tutorial: TutorialScreen, account: AccountScreen,
+const routes = { _layout: RootLayout, index: HomeScreen, account: AccountScreen,
   play: PlayScreen, 'room/[code]': RoomScreen, 'game/[code]': GameScreen };
 const originalWindow = Dimensions.get('window');
 const originalScreen = Dimensions.get('screen');
@@ -65,53 +62,15 @@ it.each([
     expect(top + height).toBeLessThanOrEqual(panel.height);
   });
 
-  await act(() => router.navigate('/tutorial'));
-  expect(app.getPathname()).toBe('/tutorial');
-  await fireEvent.press(screen.getByRole('button', { name: 'Re di coppe' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Gioca' }));
-  expect(screen.getByText('Presa tua.')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Esci dalla prova' }));
-  expect(app.getPathname()).toBe('/');
-
-  await fireEvent.press(screen.getByRole('button', { name: 'Come si gioca' }));
-  expect(app.getPathname()).toBe('/rules');
-  expect(screen.getByText('Il socio è di fronte a te.')).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Regola precedente' })).toBeDisabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Regola successiva' }));
-  expect(screen.getByText('Una briscola cambia tutto.')).toBeOnTheScreen();
-  expect(screen.queryByText('Il socio è di fronte a te.')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
-  expect(app.getPathname()).toBe('/');
-
-  await fireEvent.press(screen.getByRole('button', { name: 'Come si gioca' }));
-  for (let page = 1; page < 5; page++) await fireEvent.press(screen.getByRole('button', { name: 'Regola successiva' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Prova una presa' }));
-  expect(app.getPathname()).toBe('/tutorial');
-  await fireEvent.press(screen.getByRole('button', { name: 'Esci' }));
+  jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  await fireEvent.press(screen.getByRole('link', { name: 'Come si gioca' }));
+  expect(Linking.openURL).toHaveBeenCalledWith('https://it.wikipedia.org/wiki/Marafone#Regole');
   expect(app.getPathname()).toBe('/');
 
   await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
   expect(app.getPathname()).toBe('/account');
   await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
   expect(app.getPathname()).toBe('/');
-});
-
-it('returns home when the rules were opened directly without navigation history', async () => {
-  const app = await renderRouter(routes, { initialUrl: '/rules' });
-
-  await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
-
-  expect(app.getPathname()).toBe('/');
-  expect(screen.getByRole('button', { name: 'Come si gioca' })).toBeOnTheScreen();
-});
-
-it('returns home when the tutorial was opened directly without navigation history', async () => {
-  const app = await renderRouter(routes, { initialUrl: '/tutorial' });
-
-  await fireEvent.press(screen.getByRole('button', { name: 'Esci' }));
-
-  expect(app.getPathname()).toBe('/');
-  expect(screen.getByRole('button', { name: 'Fammi giocare' })).toBeOnTheScreen();
 });
 
 it('pauses home motion in the background and on navigation, and restores it on return', async () => {
@@ -145,7 +104,7 @@ it('pauses home motion in the background and on navigation, and restores it on r
   expect(loop.stop).toHaveBeenCalledTimes(HOME_LOOPS);
   await act(() => changeState('active'));
   expect(loop.start).toHaveBeenCalledTimes(HOME_LOOPS * 2);
-  await fireEvent.press(screen.getByRole('button', { name: 'Come si gioca' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
   expect(loop.stop).toHaveBeenCalledTimes(HOME_LOOPS * 2);
   await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
   expect(loop.start).toHaveBeenCalledTimes(HOME_LOOPS * 3);

@@ -24,7 +24,7 @@ never put secrets in them.
 
 ## What the app does
 
-- Home with **Gioca**, the rules and an offline exercise, "Prova una presa".
+- Home with **Fammi giocare** and **Come si gioca**, which opens the rules on Wikipedia.
 - Login and registration through `POST /api/users/native/login` and
   `/native/register`. The token is stored in `expo-secure-store`, tied to its
   backend origin, and sent as `Authorization: Bearer` and Socket.IO

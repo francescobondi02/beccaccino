@@ -8,11 +8,9 @@ export function tableLayout(width: number, height: number, largeText = false) {
   // Played cards start just under the partner's badge; the bottom card tucks 20% under the top one.
   const topY = Math.max(62, Math.min(80, height * 0.22));
   const seatWidth = largeText ? 140 : 92;
-  const handY = height - handHeight - 18;
 
   return {
-    cardWidth, cardHeight, handWidth, handHeight, handY, seatWidth,
-    handX: [centerX - handWidth * 1.18, centerX + handWidth * 0.18],
+    cardWidth, cardHeight, handWidth, handHeight, seatWidth,
     seats: [
       { x: 8, y: centerY - 30 },
       // Large-text badges are too tall to fit above the partner's card: sit beside it instead.

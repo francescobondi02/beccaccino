@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
@@ -16,9 +16,12 @@ import { playSound } from '@/lib/sound';
 
 const headline = { ...fonts.display, color: colors.text, fontSize: 38, lineHeight: 40, letterSpacing: -2 } as const;
 
+// Same page as the website's "Come si gioca".
+const rulesUrl = 'https://it.wikipedia.org/wiki/Marafone#Regole';
+
 function TextLink({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} hitSlop={8}
+    <Pressable accessibilityRole="link" accessibilityLabel={label} accessibilityHint={hint} hitSlop={8}
       onPress={() => { touchFeedback(); playSound('tap'); onPress(); }}
       style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}>
       <Text style={styles.linkText}>{label} ↗︎</Text>
@@ -68,7 +71,7 @@ export default function HomeScreen() {
               </View>
               <View style={styles.actions}>
                 <ActionButton bolt label="Fammi giocare" onPress={() => router.navigate('/play')} />
-                <TextLink label="Come si gioca" hint="Squadre, briscola e segni in cinque schede" onPress={() => router.navigate('/rules')} />
+                <TextLink label="Come si gioca" hint="Apre le regole su Wikipedia" onPress={() => { void Linking.openURL(rulesUrl); }} />
               </View>
             </View>
             <HomeHeroArt stageHeight={stageHeight} />
