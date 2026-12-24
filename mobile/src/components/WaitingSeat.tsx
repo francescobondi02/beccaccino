@@ -38,8 +38,11 @@ export default function WaitingSeat({ player, me, team, bot, onSit }: {
   const name = displayName(player.user.username);
   return (
     <View accessible accessibilityLabel={`${name}${me ? ' (tu)' : ''}, ${player.isReady ? 'pronto' : 'non ancora pronto'}`}
-      style={[styles.seat, { borderColor: player.isReady ? colors.primary : color, backgroundColor: colors.surface }]}>
-      <View style={[styles.avatar, { backgroundColor: color }]}><Text style={styles.avatarText}>{initials(name)}</Text></View>
+      style={[styles.seat, { borderColor: color, backgroundColor: colors.surface }]}>
+      <View style={[styles.avatar, { backgroundColor: color }]}>
+        <Text style={styles.avatarText}>{initials(name)}</Text>
+        {player.isReady && <View style={styles.check}><Text style={styles.checkText}>✓</Text></View>}
+      </View>
       <View style={styles.text}>
         <View style={styles.nameRow}>
           <Text numberOfLines={1} style={styles.name}>{name}</Text>
@@ -63,6 +66,9 @@ const styles = StyleSheet.create({
   empty: { borderStyle: 'dashed', borderColor: colors.line, backgroundColor: '#101014e6' },
   avatar: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.ink, fontSize: 15, fontWeight: '900' },
+  check: { position: 'absolute', right: -6, bottom: -6, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.surface,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  checkText: { color: colors.ink, fontSize: 10, fontWeight: '900' },
   avatarEmpty: { backgroundColor: '#2a2536' },
   avatarEmptyText: { color: colors.muted, fontSize: 14, fontWeight: '800' },
   text: { flex: 1, gap: 3 },

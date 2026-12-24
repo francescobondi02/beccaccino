@@ -1,4 +1,4 @@
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 type IconProps = { size?: number; color: string };
 const stroke = { fill: 'none', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -20,4 +20,10 @@ export const ArrowUpRightIcon = ({ size = 20, color }: IconProps) => (
 );
 export const ArrowRightIcon = ({ size = 20, color }: IconProps) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" stroke={color} {...stroke}><Path d="M5 12h14m-7-7 7 7-7 7" /></Svg>
+);
+export const ShareIcon = ({ size = 22, color }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" stroke={color} {...stroke}>
+    <Circle cx="18" cy="5" r="3" /><Circle cx="6" cy="12" r="3" /><Circle cx="18" cy="19" r="3" />
+    <Path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
+  </Svg>
 );

@@ -8,6 +8,7 @@ import FitScreen from '@/components/FitScreen';
 import GameDialog from '@/components/GameDialog';
 import Offset from '@/components/Offset';
 import ScreenHeader from '@/components/ScreenHeader';
+import { ShareIcon } from '@/components/LobbyIcons';
 import WaitingTable from '@/components/WaitingTable';
 import { colors, fonts, shared } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
@@ -114,7 +115,7 @@ function WaitingRoomView({ code, user }: { code: string; user: SessionUser }) {
                     <Text style={styles.ticketCode}>{code}</Text>
                   </View>
                 </Offset>
-                <ActionButton compact secondary glyph="↗︎" label="Invita amici"
+                <ActionButton compact secondary icon={(color) => <ShareIcon color={color} />} label="Invita amici"
                   onPress={() => void Share.share({ message: `Giochiamo a Beccaccino su BECCA! Codice stanza: ${code}` })} />
               </View>
               <View style={styles.bots}>

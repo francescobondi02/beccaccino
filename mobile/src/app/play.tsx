@@ -173,11 +173,14 @@ function LobbyView({ user }: { user: SessionUser }) {
         <View style={styles.rooms}>
           {lobby?.games.slice(0, 2).map((room, index) => <RoomCard key={room.code} room={room} index={index} label="Rientra"
             me={user.id} disabled={pending !== null} onPress={() => router.push(`/${room.started ? 'game' : 'room'}/${room.code}`)} />)}
+        </View>
+        {!!lobby?.games.length && lobby.open.length > 0 && <Text accessibilityRole="header" style={styles.listTitle}>STANZE APERTE</Text>}
+        <View style={styles.rooms}>
           {lobby?.open.slice(0, visibleRooms - Math.min(2, lobby.games.length)).map((room, index) =>
             <RoomCard key={room.code} room={room} index={index + 1} label="Entra" me={user.id}
               disabled={pending !== null} onPress={() => void join(room.code)} />)}
         </View>
-        {lobby && lobby.open.length === 0 && (
+        {lobby && lobby.open.length === 0 && lobby.games.length === 0 && (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Nessuna stanza aperta.</Text>
             <Text style={shared.body}>Creane una e condividi il codice: i posti vuoti li possono coprire i bot.</Text>

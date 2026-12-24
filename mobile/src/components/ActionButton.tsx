@@ -14,6 +14,7 @@ type Props = {
   disabled?: boolean;
   compact?: boolean;
   glyph?: string;
+  icon?: (color: string) => React.ReactNode;
   bolt?: boolean;
   selected?: boolean;
   hero?: string;
@@ -29,9 +30,9 @@ const tones = {
 
 // Same language as the website's `.club-button`: flat face, dark edge, solid offset shadow it sinks into.
 export default function ActionButton({
-  label, onPress, secondary = false, disabled = false, compact = false, glyph, bolt = false, selected, hero, accessibilityHint,
+  label, onPress, secondary = false, disabled = false, compact = false, glyph, icon, bolt = false, selected, hero, accessibilityHint,
 }: Props) {
-  const square = glyph !== undefined && glyph.length <= 2;
+  const square = icon !== undefined || (glyph !== undefined && glyph.length <= 2);
   const tone = tones[disabled ? 'disabled' : selected ? 'selected' : secondary ? 'secondary' : 'primary'];
   const [press] = useState(() => new Animated.Value(0));
   const spring = (toValue: number) => Animated.spring(press, {
@@ -52,8 +53,8 @@ export default function ActionButton({
         <Animated.View style={[styles.face, compact && styles.compact, hero !== undefined && styles.hero, square && styles.square,
           { backgroundColor: tone.face, borderColor: tone.edge }]}>
           <View style={styles.copy}>
-            <Text style={[styles.label, compact && styles.compactLabel, square && styles.glyph,
-              hero !== undefined && styles.heroLabel, { color: tone.text }]}>{glyph ?? label.toUpperCase()}</Text>
+            {icon ? icon(tone.text) : <Text style={[styles.label, compact && styles.compactLabel, square && styles.glyph,
+              hero !== undefined && styles.heroLabel, { color: tone.text }]}>{glyph ?? label.toUpperCase()}</Text>}
             {hero && <Text style={[styles.heroSub, { color: tone.text }]}>{hero}</Text>}
           </View>
           {bolt && !disabled && <CardsIcon size={22} color={tone.text} />}
