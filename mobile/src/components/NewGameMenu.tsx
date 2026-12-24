@@ -93,7 +93,7 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
       <Animated.View pointerEvents={opened ? 'auto' : 'none'} style={[styles.scrim, { opacity: open }]}>
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
       </Animated.View>
-      <GlassGroup spacing={44} style={[styles.menu, { right: 24, bottom: 14 + keyboard }]}>
+      <GlassGroup spacing={0} style={[styles.menu, { right: 24, bottom: 14 + keyboard }]}>
         {mounted && <View pointerEvents={opened ? 'box-none' : 'none'} accessibilityElementsHidden={!opened}
           importantForAccessibility={opened ? 'auto' : 'no-hide-descendants'} style={StyleSheet.absoluteFill}>
           <Bubble index={0} open={open} fade={fade} tint={colors.primary} icon={<UsersIcon color={colors.ink} />} a11y={create.a11y}
@@ -119,9 +119,9 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
         </View>}
         <Pressable accessibilityRole="button" accessibilityLabel="Nuova partita" accessibilityState={{ expanded: opened }} onPress={toggle}
           style={styles.fabHit}>
-          <GlassSurface interactive tint={colors.primary} style={styles.fab}>
+          <View style={styles.fab}>
             <Animated.View style={[styles.center, { transform: [{ rotate: spin }] }]}><PlusIcon size={32} color={colors.ink} /></Animated.View>
-          </GlassSurface>
+          </View>
         </Pressable>
       </GlassGroup>
     </>
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   // Big enough to hold the whole arc and the open code field: iOS only delivers touches inside a parent's bounds.
   menu: { position: 'absolute', width: CODE_WIDTH + RADIUS + FAB, height: RADIUS + FAB + 40, zIndex: 30 },
   fabHit: { position: 'absolute', right: 0, bottom: 0, width: FAB, height: FAB, zIndex: 2 },
-  fab: { width: FAB, height: FAB, borderRadius: FAB / 2, overflow: 'hidden' },
+  fab: { width: FAB, height: FAB, borderRadius: FAB / 2, backgroundColor: colors.primary },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bubbleSlot: { position: 'absolute', width: BUBBLE, height: BUBBLE, zIndex: 1 },
   bubble: { flex: 1, borderRadius: BUBBLE / 2, overflow: 'hidden' },

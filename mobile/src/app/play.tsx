@@ -141,8 +141,8 @@ function LobbyView({ user }: { user: SessionUser }) {
         create={{ label: 'Crea stanza', a11y: 'Crea una stanza', busyLabel: pending === 'create' ? 'Creo…' : undefined,
           disabled: !lobby || pending !== null, onPress: () => void create() }}
         practice={lobby?.practice
-          ? { label: 'Riprendi', a11y: 'Riprendi allenamento', disabled: pending !== null, onPress: () => router.push(`/game/${lobby.practice!.code}`) }
-          : { label: 'Allenati', a11y: 'Allenati con i bot', busyLabel: pending === 'practice' ? 'Preparo…' : undefined,
+          ? { label: 'Pratica', a11y: 'Riprendi allenamento', disabled: pending !== null, onPress: () => router.push(`/game/${lobby.practice!.code}`) }
+          : { label: 'Pratica', a11y: 'Allenati con i bot', busyLabel: pending === 'practice' ? 'Preparo…' : undefined,
             disabled: !lobby || pending !== null, onPress: () => void startPractice() }}
         onJoin={(roomCode) => void join(roomCode)} />
     </View>
