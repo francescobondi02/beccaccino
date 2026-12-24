@@ -271,6 +271,7 @@ it('creates a real practice game once even if the start button is tapped twice',
     ? new Promise((resolve) => { finish = () => resolve(response({ code: 'ABC123' })); })
     : implementation(url, options));
   await renderScreen(<PlayScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Nuova partita' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Allenati con i bot' })).toBeEnabled());
   const button = screen.getByRole('button', { name: 'Allenati con i bot' });
   await fireEvent.press(button);
@@ -287,6 +288,8 @@ it('lists open rooms live and joins one, by tap or by code', async () => {
   await fireEvent.press(openCard);
   await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/room/XYZ789'));
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/XYZ789/join', expect.objectContaining({ method: 'POST' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Nuova partita' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Entra con un codice' }));
   await fireEvent.changeText(screen.getByLabelText('Codice stanza'), 'xyz-789');
   expect(screen.getByLabelText('Codice stanza')).toHaveDisplayValue('XYZ789');
   await fireEvent.press(screen.getByRole('button', { name: 'Entra' }));

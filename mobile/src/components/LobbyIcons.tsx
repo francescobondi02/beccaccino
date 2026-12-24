@@ -51,3 +51,9 @@ export const VolumeIcon = ({ size = 26, color, muted = false }: IconProps & { mu
     <Path d={muted ? 'm22 9-6 6m0-6 6 6' : 'M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14'} />
   </Svg>
 );
+export const UsersIcon = ({ size = 24, color }: IconProps) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" stroke={color} {...stroke}>
+    <Path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    <Circle cx="9" cy="7" r="4" />
+  </Svg>
+);
