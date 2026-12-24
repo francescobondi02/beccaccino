@@ -28,3 +28,5 @@ export const botStartTimeoutMs = 90_000;
 // Only tiers whose policies ship in the bot service image. The historical
 // facile checkpoint is not distributed; selecting it prevents game startup.
 export const botTiers = ['medio', 'forte', 'esperto'] as const;
+// What players see for each tier, same names as the website.
+export const botTierLabels = { medio: 'Neonato', forte: 'Studente', esperto: 'Anziano al bar' } as const;

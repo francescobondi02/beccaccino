@@ -339,20 +339,20 @@ it('ignores an older lobby response that arrives after a newer one', async () =>
 it('ignores an older waiting-room response that arrives after a newer one', async () => {
   const finishStale = answerFirstRequestLast('/api/rooms/ABC123', { ...waiting, botTier: 'facile' });
   await renderScreen(<RoomScreen />);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Nessuno' })).toBeSelected());
+  await waitFor(() => expect(screen.getByRole('switch', { name: 'Completa i posti liberi con bot' })).not.toBeChecked());
   await act(() => finishStale());
-  expect(screen.getByRole('button', { name: 'Nessuno' })).toBeSelected();
+  expect(screen.getByRole('switch', { name: 'Completa i posti liberi con bot' })).not.toBeChecked();
 });
 
 it('seats the player, marks ready and opens the table when the game starts', async () => {
   await renderScreen(<RoomScreen />);
-  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Siediti nella squadra B' })).toHaveLength(2));
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Siediti nella squadra B' })[0]);
+  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Siediti nella squadra 2' })).toHaveLength(2));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Siediti nella squadra 2' })[0]);
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/choose-team',
     expect.objectContaining({ body: JSON.stringify({ team: 1 }) })));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Sono pronto' })).toBeEnabled());
-  await fireEvent.press(screen.getByRole('button', { name: 'Sono pronto' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Non sono pronto' })).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sono pronto!' })).toBeEnabled());
+  await fireEvent.press(screen.getByRole('button', { name: 'Sono pronto!' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Non pronto' })).toBeOnTheScreen());
   expect(socket.emit).toHaveBeenCalledWith('join_room', { roomCode: 'ABC123' });
   waiting.started = true;
   await act(() => handlers.room_changed());
@@ -365,7 +365,7 @@ it('leaves only a waiting room, and opens the table if the game already started'
   fetchMock.mockImplementation((url: string, options: RequestInit) => url.endsWith('/leave')
     ? Promise.resolve({ ok: false, status: 409 }) : implementation(url, options));
   await renderScreen(<RoomScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'Esci' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Lascia la stanza' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Esci dalla stanza' }));
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/leave', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ onlyIfWaiting: true }) }));
@@ -378,13 +378,13 @@ it('keeps a failed waiting-room action visible after reloading the room', async 
   fetchMock.mockImplementation((url: string, options: RequestInit) => url.endsWith('/bots')
     ? Promise.resolve({ ok: false, status: 403 }) : implementation(url, options));
   await renderScreen(<RoomScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'medio' }));
+  await fireEvent(await screen.findByRole('switch', { name: 'Completa i posti liberi con bot' }), 'valueChange', true);
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Non hai accesso a questa operazione.'));
 });
 
 it('sets the bot tier for empty seats', async () => {
   await renderScreen(<RoomScreen />);
-  await fireEvent.press(await screen.findByRole('button', { name: 'medio' }));
+  await fireEvent(await screen.findByRole('switch', { name: 'Completa i posti liberi con bot' }), 'valueChange', true);
   expect(screen.queryByRole('button', { name: 'facile' })).toBeNull();
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/bots', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ tier: 'medio' }) }));
@@ -421,14 +421,14 @@ it('waits for bots to fill the table instead of timing out the ready request', a
     ? new Promise((_, reject) => options.signal?.addEventListener('abort', () => reject(new Error('aborted'))))
     : implementation(url, options));
   await renderScreen(<RoomScreen />);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Sono pronto' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Sono pronto!' })).toBeEnabled());
   jest.useFakeTimers();
   try {
-    await fireEvent.press(screen.getByRole('button', { name: 'Sono pronto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sono pronto!' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/ready', expect.anything()));
     await act(async () => { jest.advanceTimersByTime(60_000); });
     // Still waiting on the server: the button must not re-enable and invite a second, toggling tap.
-    expect(screen.getByRole('button', { name: 'Sono pronto' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Preparo il tavolo…' })).toBeDisabled();
   } finally { jest.useRealTimers(); }
 });
 
