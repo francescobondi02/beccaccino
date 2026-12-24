@@ -1,13 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
 import FitScreen from '@/components/FitScreen';
-import HomeCardFan from '@/components/HomeCardFan';
+import HomeHeroArt from '@/components/HomeHeroArt';
 import Logo from '@/components/Logo';
-import Offset from '@/components/Offset';
-import OffsetPressable from '@/components/OffsetPressable';
+import OutlineText from '@/components/OutlineText';
 import SoundToggle from '@/components/SoundToggle';
 import Ticker from '@/components/Ticker';
 import { colors, fonts, hard, shared } from '@/constants/theme';
@@ -15,23 +14,27 @@ import { useSession } from '@/context/SessionContext';
 import { touchFeedback } from '@/lib/haptics';
 import { playSound } from '@/lib/sound';
 
-function Tile({ label, hint, icon, onPress }: { label: string; hint: string; icon: React.ReactNode; onPress: () => void }) {
+const headline = { ...fonts.display, color: colors.text, fontSize: 38, lineHeight: 40, letterSpacing: -2 } as const;
+
+function TextLink({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
   return (
-    <OffsetPressable radius={12} accessibilityLabel={label} accessibilityHint={hint} style={styles.tileSlot} onPress={onPress}>
-      <View style={styles.tile}>
-        <View style={styles.tileIcon}>{icon}</View>
-        <Text style={styles.tileLabel}>{label.toUpperCase()}</Text>
-      </View>
-    </OffsetPressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} hitSlop={8}
+      onPress={() => { touchFeedback(); playSound('tap'); onPress(); }}
+      style={({ pressed }) => [styles.link, pressed && styles.linkPressed]}>
+      <Text style={styles.linkText}>{label} ↗︎</Text>
+    </Pressable>
   );
 }
 
-// Game-style home: brand and profile on top, artwork on the left, one big thumb-reachable GIOCA bottom right.
+// Same hero as the website landing page: wordmark, headline, call to action on the left, violet stage on the right.
 export default function HomeScreen() {
   const router = useRouter();
   const { state: session } = useSession();
-  const { height } = useWindowDimensions();
   const signedIn = session.status === 'signedIn';
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Screen minus header, ticker strip and paddings: the stage fills the rest.
+  const stageHeight = Math.max(200, height - insets.top - insets.bottom - 44 - 24 - 34 - 12);
 
   return (
     <SafeAreaView style={shared.screen}>
@@ -39,37 +42,50 @@ export default function HomeScreen() {
         <View style={styles.content}>
           <View style={styles.header}>
             <Logo />
-            <View style={styles.badgeSlot}><View style={styles.badge}><Text style={styles.badgeText}>ONLINE</Text></View></View>
             <View style={styles.headerActions}>
               <SoundToggle />
               <Pressable accessibilityRole="button" disabled={session.status === 'loading'}
                 accessibilityLabel={signedIn ? `Account di ${session.user.username}` : 'Accedi'}
                 onPress={() => { touchFeedback(); playSound('tap'); router.navigate('/account'); }}
-                style={({ pressed }) => [styles.profile, pressed && styles.tilePressed]}>
-                <View style={[styles.avatar, !signedIn && styles.avatarGuest]}>
-                  <Text style={styles.avatarText}>{signedIn ? session.user.username.slice(0, 1).toUpperCase() : '?'}</Text>
-                </View>
-                <Text numberOfLines={1} style={styles.profileName}>{signedIn ? session.user.username : 'Accedi'}</Text>
+                style={({ pressed }) => [styles.profile, !signedIn && styles.profileGuest, pressed && styles.pressed]}>
+                {signedIn && <View style={styles.avatar}><Text style={styles.avatarText}>{session.user.username.slice(0, 1).toUpperCase()}</Text></View>}
+                <Text numberOfLines={1} style={[styles.profileName, !signedIn && styles.profileNameGuest]}>{signedIn ? session.user.username : 'Accedi'}</Text>
               </Pressable>
             </View>
           </View>
           <View style={styles.body}>
-            <Offset color="#272032" depth={8} radius={18} style={styles.artWrap}>
-              <View style={styles.art}>
-                <HomeCardFan height={Math.min(220, height * 0.52)} />
-                <View style={styles.sticker}><Text style={styles.stickerText}>LA PRESA{'\n'}È TUA.</Text></View>
+            <View style={styles.copy}>
+              <View style={styles.wordmark}>
+                <Text style={styles.wordmarkText}>BECCACCINO</Text>
+                <View style={styles.badge}><Text style={styles.badgeText}>ONLINE</Text></View>
               </View>
-            </Offset>
-            <View style={styles.side}>
-              <Text accessibilityRole="header" style={styles.title}>NON È SOLO{'\n'}<Text style={styles.accent}>FORTUNA.</Text></Text>
-              <ActionButton bolt label="Gioca" hero="BOT O AMICI" onPress={() => router.navigate('/play')} />
-              <View style={styles.tiles}>
-                <Tile label="Regole" hint="Squadre, briscola e segni in cinque schede" onPress={() => router.navigate('/rules')}
-                  icon={<Text style={styles.tileGlyph}>?</Text>} />
-                <Tile label="Prova" hint="Una presa guidata per imparare i comandi" onPress={() => router.navigate('/tutorial')}
-                  icon={<Image source={require('../../assets/cards/asso_coppe.png')} style={styles.tileCard} />} />
+              <View accessible accessibilityRole="header" accessibilityLabel="Non è solo fortuna.">
+                <View style={styles.row} importantForAccessibility="no-hide-descendants">
+                  <Text style={headline}>NON È </Text>
+                  <OutlineText style={headline} color={colors.text}>SOLO</OutlineText>
+                </View>
+                <Text importantForAccessibility="no-hide-descendants" style={[headline, styles.accent]}>FORTUNA.</Text>
+              </View>
+              <Text style={shared.body}>Sfida la chat di gruppo. Trova il tuo socio.{'\n'}Fai quella presa che non si dimentica</Text>
+              <View style={styles.actions}>
+                <ActionButton bolt label="Fammi giocare" onPress={() => router.navigate('/play')} />
+                <View style={styles.links}>
+                  <TextLink label="Come si gioca" hint="Squadre, briscola e segni in cinque schede" onPress={() => router.navigate('/rules')} />
+                  <TextLink label="Prova una presa" hint="Una presa guidata per imparare i comandi" onPress={() => router.navigate('/tutorial')} />
+                </View>
+              </View>
+              <View style={styles.note}>
+                <View style={styles.people} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  {[['G', colors.purple], ['L', colors.pink], ['M', colors.primary], ['Tu', '#282631']].map(([name, color]) => (
+                    <View key={name} style={[styles.person, { backgroundColor: color }]}>
+                      <Text style={[styles.personText, name === 'Tu' && { color: colors.text }]}>{name}</Text>
+                    </View>
+                  ))}
+                </View>
+                <Text style={shared.note}>4 giocatori. 2 squadre.{'\n'}<Text style={styles.noteStrong}>{'Un sacco di "ma le hai contate?"'}</Text></Text>
               </View>
             </View>
+            <HomeHeroArt stageHeight={stageHeight} />
           </View>
         </View>
       </FitScreen>
@@ -82,35 +98,33 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingVertical: 10, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  tickerRoom: { height: 30 },
-  badgeSlot: { flex: 1 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 7, borderWidth: 2, borderColor: colors.ink,
-    backgroundColor: colors.primary, ...hard(colors.purple, 3) },
-  badgeText: { color: colors.ink, fontSize: 13, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 190, paddingLeft: 4, paddingRight: 14, height: 44,
     borderRadius: 22, borderWidth: 2, borderColor: colors.purple, backgroundColor: colors.surface },
+  profileGuest: { paddingLeft: 18, borderRadius: 8, borderColor: colors.ink, backgroundColor: colors.primary },
+  pressed: { transform: [{ translateX: 2 }, { translateY: 2 }] },
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  avatarGuest: { backgroundColor: colors.pink },
   avatarText: { color: colors.ink, fontSize: 16, fontWeight: '900', fontStyle: 'italic' },
   profileName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
+  profileNameGuest: { color: colors.ink },
   body: { flexDirection: 'row', alignItems: 'stretch', gap: 28 },
-  artWrap: { flex: 1.15 },
-  art: { flex: 1, minHeight: 250, alignItems: 'center', justifyContent: 'center', borderRadius: 18, borderWidth: 1,
-    borderColor: '#9b6bff70', backgroundColor: '#7a3fe3' },
-  sticker: { position: 'absolute', left: -14, bottom: 22, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 6,
-    borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.pink, transform: [{ rotate: '-12deg' }] },
-  stickerText: { color: colors.ink, fontSize: 16, lineHeight: 16, fontWeight: '900', fontStyle: 'italic', letterSpacing: -1 },
-  side: { flex: 1, justifyContent: 'flex-end', gap: 14 },
-  title: { ...fonts.display, color: colors.text, fontSize: 34, lineHeight: 38, letterSpacing: -1.5 },
-  accent: { color: colors.primary },
-  tiles: { flexDirection: 'row', gap: 12 },
-  tileSlot: { flex: 1 },
-  tile: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 56, paddingHorizontal: 12, borderRadius: 12,
-    borderWidth: 2, borderColor: colors.purple, backgroundColor: colors.surface },
-  tilePressed: { transform: [{ translateX: 3 }, { translateY: 3 }] },
-  tileIcon: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
-  tileGlyph: { color: colors.primary, fontSize: 28, fontWeight: '900', fontStyle: 'italic' },
-  tileCard: { width: 26, height: 40, borderRadius: 3, borderWidth: 1.5, borderColor: '#fff', transform: [{ rotate: '-8deg' }] },
-  tileLabel: { color: colors.text, fontSize: 14, fontWeight: '900', fontStyle: 'italic' },
+  copy: { flex: 1, justifyContent: 'center', gap: 10 },
+  wordmark: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wordmarkText: { color: colors.pink, fontSize: 21, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.8 },
+  badge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 7, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.primary,
+    ...hard(colors.purple, 3) },
+  badgeText: { color: colors.ink, fontSize: 15, fontWeight: '900', fontStyle: 'italic', letterSpacing: -0.5 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  accent: { color: colors.primary, textShadowColor: '#9560ff70', textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  links: { gap: 2 },
+  link: { minHeight: 24, justifyContent: 'center' },
+  linkPressed: { opacity: 0.6 },
+  linkText: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  people: { flexDirection: 'row', paddingLeft: 6 },
+  person: { width: 26, height: 26, marginLeft: -6, borderRadius: 8, borderWidth: 2, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  personText: { color: '#15151b', fontSize: 11, fontWeight: '900' },
+  noteStrong: { color: colors.text, fontWeight: '600' },
+  tickerRoom: { height: 30 },
 });

@@ -7,12 +7,13 @@ import useReducedMotion from '@/hooks/useReducedMotion';
 
 const cards: HomeCard[] = ['asso_denari', 'tre_spade', 're_coppe', 'cavallo_bastoni', 'due_denari'];
 
-export default function HomeCardFan({ height }: { height: number }) {
-  const [width, setWidth] = useState(0);
+// The website hero fan: cards pivot from a point below them and later cards sit on top.
+export default function HomeCardFan() {
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [float] = useState(() => new Animated.Value(0));
   const [touch] = useState(() => new Animated.Value(0));
   const reduceMotion = useReducedMotion() !== false;
-  const cardHeight = Math.min(height * 0.72, width * 0.43);
+  const cardHeight = Math.min(height * 0.56, width * 0.36);
   const cardWidth = cardHeight * 0.63;
 
   useFocusEffect(useCallback(() => {
@@ -48,7 +49,7 @@ export default function HomeCardFan({ height }: { height: number }) {
 
   return (
     <View testID="home-card-artwork" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={[styles.scene, { height }]} onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}>
+      style={styles.scene} onLayout={({ nativeEvent: { layout } }) => setSize(layout)}>
       <Pressable testID="home-card-touch" accessible={false} focusable={false}
         onPressIn={() => tilt(1)} onPressOut={() => tilt(0)} style={StyleSheet.absoluteFill}>
         {width > 0 && <>
@@ -62,12 +63,13 @@ export default function HomeCardFan({ height }: { height: number }) {
             {cards.map((card, index) => (
               <Animated.View key={index} testID="home-card" style={[styles.card, {
                 width: cardWidth, height: cardHeight,
-                left: (width - cardWidth) / 2 + (index - 2) * cardWidth * 0.42,
-                top: height * (0.1 + Math.abs(index - 2) * 0.025),
-                zIndex: 5 - Math.abs(index - 2),
+                left: (width - cardWidth) / 2,
+                top: height * 0.32,
+                transformOrigin: '50% 112.5%',
                 transform: [
                   { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, (index % 2 ? 1 : -1) * height * 0.02] }) },
-                  { rotate: `${(index - 2) * 16}deg` },
+                  { translateY: Math.abs(index - 2) * 15 * (cardWidth / 126) },
+                  { rotate: `${(index - 2) * 17}deg` },
                 ],
               }]}>
                 <HomeCardArt card={card} width={cardWidth} height={cardHeight} />
@@ -81,7 +83,7 @@ export default function HomeCardFan({ height }: { height: number }) {
 }
 
 const styles = StyleSheet.create({
-  scene: { width: '100%', maxWidth: 360 },
+  scene: StyleSheet.absoluteFill,
   card: {
     position: 'absolute', borderRadius: 8, backgroundColor: '#fffef8',
     shadowColor: '#1d123a', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.45, shadowRadius: 0,

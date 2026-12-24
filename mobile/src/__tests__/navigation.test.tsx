@@ -33,6 +33,13 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+// The hero stage mounts its card fan only after it has a measured size.
+const layoutStage = () => fireEvent(screen.getByTestId('home-stage', { includeHiddenElements: true }), 'layout', {
+  nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 200 } },
+});
+// Card fan, orbit and sparks each run one loop.
+const HOME_LOOPS = 3;
+
 it.each([
   { width: 568, height: 320, fontScale: 1 },
   { width: 844, height: 390, fontScale: 2 },
@@ -40,28 +47,24 @@ it.each([
 ])('keeps the first-use flow available at $width×$height with font scale $fontScale', async (size) => {
   Dimensions.set({ window: { ...size, scale: 3 }, screen: { ...size, scale: 3 } });
   const app = await renderRouter(routes);
-  expect(screen.getByTestId('home-card-artwork', { includeHiddenElements: true })).toHaveStyle({
-    width: '100%', height: Math.min(220, size.height * 0.52),
+  const panel = { width: 300, height: 200 };
+  await fireEvent(screen.getByTestId('home-stage', { includeHiddenElements: true }), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, ...panel } },
   });
-  const artworkHeight = Math.min(220, size.height * 0.52);
-  const artworkWidth = size.width < size.height || size.fontScale >= 1.4 ? 300 : 180;
   await fireEvent(screen.getByTestId('home-card-artwork', { includeHiddenElements: true }), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: artworkWidth, height: artworkHeight } },
+    nativeEvent: { layout: { x: 0, y: 0, ...panel } },
   });
   const cards = screen.getAllByTestId('home-card', { includeHiddenElements: true });
   expect(cards).toHaveLength(5);
-  for (const card of cards) {
+  cards.forEach((card, index) => {
     const { left, top, width, height, transform } = StyleSheet.flatten(card.props.style);
-    const angle = Number.parseFloat(transform[1].rotate) * Math.PI / 180;
-    const halfWidth = (width * Math.abs(Math.cos(angle)) + height * Math.abs(Math.sin(angle))) / 2;
-    const halfHeight = (height * Math.abs(Math.cos(angle)) + width * Math.abs(Math.sin(angle))) / 2;
-    expect(left + width / 2 - halfWidth).toBeGreaterThanOrEqual(0);
-    expect(left + width / 2 + halfWidth).toBeLessThanOrEqual(artworkWidth);
-    expect(top + height / 2 - halfHeight).toBeGreaterThanOrEqual(0);
-    expect(top + height / 2 + halfHeight).toBeLessThanOrEqual(artworkHeight);
-  }
+    expect(transform.find((step: { rotate?: string }) => step.rotate)?.rotate).toBe(`${(index - 2) * 17}deg`);
+    expect(left + width / 2).toBeCloseTo(panel.width / 2);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(top + height).toBeLessThanOrEqual(panel.height);
+  });
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Prova' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Prova una presa' }));
   expect(app.getPathname()).toBe('/tutorial');
   await fireEvent.press(screen.getByRole('button', { name: 'Re di coppe' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Gioca' }));
@@ -69,7 +72,7 @@ it.each([
   await fireEvent.press(screen.getByRole('button', { name: 'Esci dalla prova' }));
   expect(app.getPathname()).toBe('/');
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Regole' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Come si gioca' }));
   expect(app.getPathname()).toBe('/rules');
   expect(screen.getByText('Il socio è di fronte a te.')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Regola precedente' })).toBeDisabled();
@@ -79,7 +82,7 @@ it.each([
   await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
   expect(app.getPathname()).toBe('/');
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Regole' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Come si gioca' }));
   for (let page = 1; page < 5; page++) await fireEvent.press(screen.getByRole('button', { name: 'Regola successiva' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Prova una presa' }));
   expect(app.getPathname()).toBe('/tutorial');
@@ -98,7 +101,7 @@ it('returns home when the rules were opened directly without navigation history'
   await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
 
   expect(app.getPathname()).toBe('/');
-  expect(screen.getByRole('button', { name: 'Regole' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Come si gioca' })).toBeOnTheScreen();
 });
 
 it('returns home when the tutorial was opened directly without navigation history', async () => {
@@ -107,7 +110,7 @@ it('returns home when the tutorial was opened directly without navigation histor
   await fireEvent.press(screen.getByRole('button', { name: 'Esci' }));
 
   expect(app.getPathname()).toBe('/');
-  expect(screen.getByRole('button', { name: 'Prova' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Prova una presa' })).toBeOnTheScreen();
 });
 
 it('pauses home motion in the background and on navigation, and restores it on return', async () => {
@@ -118,14 +121,16 @@ it('pauses home motion in the background and on navigation, and restores it on r
   jest.spyOn(Animated, 'spring').mockReturnValue(spring);
   const listener = jest.spyOn(AppState, 'addEventListener');
   await renderRouter(routes);
-  const changeState = listener.mock.calls.find(([event]) => event === 'change')?.[1];
-  if (!changeState) throw new Error('App-state listener missing');
+  await layoutStage();
+  const handlers = listener.mock.calls.filter(([event]) => event === 'change').map(([, handler]) => handler as (state: typeof AppState.currentState) => void);
+  if (handlers.length < HOME_LOOPS) throw new Error('App-state listeners missing');
+  const changeState = (state: typeof AppState.currentState) => handlers.forEach((handler) => handler(state));
 
   await act(() => changeState('background'));
   loop.start.mockClear();
   loop.stop.mockClear();
   await act(() => changeState('active'));
-  expect(loop.start).toHaveBeenCalledTimes(1);
+  expect(loop.start).toHaveBeenCalledTimes(HOME_LOOPS);
   await fireEvent(screen.getByTestId('home-card-touch', { includeHiddenElements: true }), 'pressIn');
   expect(Animated.spring).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
     toValue: 1, useNativeDriver: true,
@@ -136,13 +141,13 @@ it('pauses home motion in the background and on navigation, and restores it on r
   }));
 
   await act(() => changeState('inactive'));
-  expect(loop.stop).toHaveBeenCalledTimes(1);
+  expect(loop.stop).toHaveBeenCalledTimes(HOME_LOOPS);
   await act(() => changeState('active'));
-  expect(loop.start).toHaveBeenCalledTimes(2);
-  await fireEvent.press(screen.getByRole('button', { name: 'Regole' }));
-  expect(loop.stop).toHaveBeenCalledTimes(2);
+  expect(loop.start).toHaveBeenCalledTimes(HOME_LOOPS * 2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Come si gioca' }));
+  expect(loop.stop).toHaveBeenCalledTimes(HOME_LOOPS * 2);
   await fireEvent.press(screen.getByRole('button', { name: 'Chiudi' }));
-  expect(loop.start).toHaveBeenCalledTimes(3);
+  expect(loop.start).toHaveBeenCalledTimes(HOME_LOOPS * 3);
 });
 
 it('keeps the home still until the motion preference is known and reacts to preference changes', async () => {
@@ -153,16 +158,17 @@ it('keeps the home still until the motion preference is known and reacts to pref
   const spring = jest.spyOn(Animated, 'spring');
   const listener = jest.spyOn(AccessibilityInfo, 'addEventListener');
   await renderRouter(routes);
+  await layoutStage();
   expect(Animated.loop).not.toHaveBeenCalled();
   await fireEvent(screen.getByTestId('home-card-touch', { includeHiddenElements: true }), 'pressIn');
   expect(spring).not.toHaveBeenCalled();
 
   await act(() => resolvePreference(false));
-  expect(loop.start).toHaveBeenCalledTimes(1);
-  const changePreference = listener.mock.calls.find(([event]) => event === 'reduceMotionChanged')?.[1];
-  if (!changePreference) throw new Error('Reduced-motion listener missing');
-  await act(() => changePreference(true));
-  expect(loop.stop).toHaveBeenCalledTimes(1);
+  expect(loop.start).toHaveBeenCalledTimes(HOME_LOOPS);
+  const preferenceHandlers = listener.mock.calls.filter(([event]) => event === 'reduceMotionChanged').map(([, handler]) => handler);
+  if (!preferenceHandlers.length) throw new Error('Reduced-motion listener missing');
+  await act(() => preferenceHandlers.forEach((handler) => handler(true)));
+  expect(loop.stop).toHaveBeenCalledTimes(HOME_LOOPS);
   await fireEvent(screen.getByTestId('home-card-touch', { includeHiddenElements: true }), 'pressIn');
   expect(spring).not.toHaveBeenCalled();
 });

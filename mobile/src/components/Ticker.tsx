@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import useReducedMotion from '@/hooks/useReducedMotion';
+import useFocusedLoop from '@/hooks/useFocusedLoop';
 import { colors } from '@/constants/theme';
 
 const phrase = 'QUATTRO AMICI ✳︎ DUE SQUADRE ✳︎ QUARANTA CARTE ✳︎ ZERO NOIA ✳︎ ';
@@ -10,17 +10,7 @@ const phrase = 'QUATTRO AMICI ✳︎ DUE SQUADRE ✳︎ QUARANTA CARTE ✳︎ ZE
 export default function Ticker() {
   const [shift] = useState(() => new Animated.Value(0));
   const [loopWidth, setLoopWidth] = useState(0);
-  const reduceMotion = useReducedMotion() !== false;
-
-  useEffect(() => {
-    if (reduceMotion || !loopWidth) return;
-    shift.setValue(0);
-    const loop = Animated.loop(Animated.timing(shift, {
-      toValue: -loopWidth, duration: loopWidth * 28, easing: Easing.linear, useNativeDriver: true, isInteraction: false,
-    }));
-    loop.start();
-    return () => loop.stop();
-  }, [loopWidth, reduceMotion, shift]);
+  useFocusedLoop(shift, -loopWidth, loopWidth * 28, loopWidth > 0);
 
   return (
     <View accessible accessibilityLabel="Quattro amici. Due squadre. Quaranta carte. Zero noia." style={styles.strip}>

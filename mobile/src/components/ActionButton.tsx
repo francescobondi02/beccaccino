@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import CardsIcon from './CardsIcon';
 import Offset from './Offset';
 import { colors, fonts } from '@/constants/theme';
 import { touchFeedback } from '@/lib/haptics';
@@ -55,7 +56,7 @@ export default function ActionButton({
               hero !== undefined && styles.heroLabel, { color: tone.text }]}>{glyph ?? label.toUpperCase()}</Text>
             {hero && <Text style={[styles.heroSub, { color: tone.text }]}>{hero}</Text>}
           </View>
-          {bolt && !disabled && <Image source={require('../../assets/bolt.png')} accessible={false} style={styles.bolt} />}
+          {bolt && !disabled && <CardsIcon size={22} color={tone.text} />}
         </Animated.View>
       </Offset>
     </Pressable>
@@ -72,7 +73,6 @@ const styles = StyleSheet.create({
   label: { ...fonts.label, flexShrink: 1, fontSize: 15, lineHeight: 20, textAlign: 'center', letterSpacing: -0.2 },
   compactLabel: { fontSize: 12, lineHeight: 16 },
   glyph: { fontSize: 24, lineHeight: 28 },
-  bolt: { width: 20, height: 20 },
   copy: { flexShrink: 1, alignItems: 'center' },
   hero: { minHeight: 78, borderRadius: 10, gap: 18 },
   heroLabel: { ...fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -1 },
