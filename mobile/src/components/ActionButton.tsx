@@ -15,8 +15,10 @@ type Props = {
   compact?: boolean;
   glyph?: string;
   icon?: (color: string) => React.ReactNode;
+  iconOnly?: boolean;
   bolt?: boolean;
   selected?: boolean;
+  danger?: boolean;
   hero?: string;
   accessibilityHint?: string;
 };
@@ -25,15 +27,16 @@ const tones = {
   primary: { face: colors.primary, edge: colors.ink, shadow: colors.purple, text: colors.ink },
   secondary: { face: colors.surface, edge: colors.purple, shadow: colors.purpleDeep, text: colors.text },
   selected: { face: colors.pink, edge: colors.ink, shadow: colors.purpleDeep, text: colors.ink },
+  danger: { face: colors.pink, edge: colors.ink, shadow: colors.purpleDeep, text: colors.ink },
   disabled: { face: '#24212b', edge: colors.line, shadow: '#1c1a22', text: '#7d7889' },
 };
 
 // Same language as the website's `.club-button`: flat face, dark edge, solid offset shadow it sinks into.
 export default function ActionButton({
-  label, onPress, secondary = false, disabled = false, compact = false, glyph, icon, bolt = false, selected, hero, accessibilityHint,
+  label, onPress, secondary = false, disabled = false, compact = false, glyph, icon, iconOnly = false, bolt = false, selected, danger = false, hero, accessibilityHint,
 }: Props) {
-  const square = icon !== undefined || (glyph !== undefined && glyph.length <= 2);
-  const tone = tones[disabled ? 'disabled' : selected ? 'selected' : secondary ? 'secondary' : 'primary'];
+  const square = (icon !== undefined && iconOnly) || (glyph !== undefined && glyph.length <= 2);
+  const tone = tones[disabled ? 'disabled' : danger ? 'danger' : selected ? 'selected' : secondary ? 'secondary' : 'primary'];
   const [press] = useState(() => new Animated.Value(0));
   const spring = (toValue: number) => Animated.spring(press, {
     toValue, damping: 18, stiffness: toValue ? 600 : 360, mass: 0.4, useNativeDriver: true,
@@ -53,10 +56,11 @@ export default function ActionButton({
         <Animated.View style={[styles.face, compact && styles.compact, hero !== undefined && styles.hero, square && styles.square,
           { backgroundColor: tone.face, borderColor: tone.edge }]}>
           <View style={styles.copy}>
-            {icon ? icon(tone.text) : <Text style={[styles.label, compact && styles.compactLabel, square && styles.glyph,
+            {icon && iconOnly ? icon(tone.text) : <Text style={[styles.label, compact && styles.compactLabel, square && styles.glyph,
               hero !== undefined && styles.heroLabel, { color: tone.text }]}>{glyph ?? label.toUpperCase()}</Text>}
             {hero && <Text style={[styles.heroSub, { color: tone.text }]}>{hero}</Text>}
           </View>
+          {icon && !iconOnly && icon(tone.text)}
           {bolt && !disabled && <CardsIcon size={22} color={tone.text} />}
         </Animated.View>
       </Offset>

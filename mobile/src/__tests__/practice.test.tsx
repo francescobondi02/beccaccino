@@ -150,7 +150,7 @@ it('runs a multiplayer table without pausing: menu, leave for later, and take ba
   await renderGame();
   await waitFor(() => expect(screen.getByRole('button', { name: 're di coppe' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
-  expect(screen.getByRole('header', { name: 'Il tuo tavolo' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Menu' })).toBeOnTheScreen();
   await act(() => appState('background'));
   expect(fetchMock).not.toHaveBeenCalledWith(expect.stringMatching(/\/pause$/), expect.anything());
   await act(() => appState('active'));
@@ -216,10 +216,10 @@ it('pauses on the server before allowing exit, and resumes the same game', async
   await renderGame();
   await waitFor(() => expect(screen.getByRole('button', { name: 're di coppe' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Pausa / menu' }));
-  await waitFor(() => expect(screen.getByRole('header', { name: 'Allenamento in pausa' })).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByRole('header', { name: 'In pausa' })).toBeOnTheScreen());
   expect(screen.getByRole('button', { name: 'Torna a Gioca' })).toBeEnabled();
-  await fireEvent.press(screen.getByRole('button', { name: 'Riprendi partita' }));
-  await waitFor(() => expect(screen.queryByRole('header', { name: 'Allenamento in pausa' })).toBeNull());
+  await fireEvent.press(screen.getByRole('button', { name: 'Riprendi' }));
+  await waitFor(() => expect(screen.queryByRole('header', { name: 'In pausa' })).toBeNull());
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/resume', expect.objectContaining({ method: 'POST' }));
 });
 
@@ -251,7 +251,7 @@ it('shows scores, round summary and result from the side of a player on team 1',
     round: { number: 2, callerUserId: 7, briscola: null, cricca: false, deal: { animationEndsAt: later(8400), reviewEndsAt: later(10_000) } },
     roundSummary: { roundNumber: 1, score: score(3, 8), winnerTeam: 1, visibleUntil: later(6000) }, score: score(3, 8) };
   await renderGame();
-  await waitFor(() => expect(screen.getByText('Noi 8 · Loro 3')).toBeOnTheScreen());
+  await waitFor(() => expect(screen.getByLabelText('Noi 8 punti, loro 3 punti, si vince a 41')).toBeOnTheScreen());
   // The round summary hides the table from accessibility; the scoreboard is still drawn behind it.
   expect(screen.getByLabelText('Noi 8 punti, loro 3 punti', { includeHiddenElements: true })).toBeOnTheScreen();
   await push({ status: 'finished', turn: null, roundSummary: null, result: result(1, 35, 42) });
@@ -366,7 +366,7 @@ it('leaves only a waiting room, and opens the table if the game already started'
     ? Promise.resolve({ ok: false, status: 409 }) : implementation(url, options));
   await renderScreen(<RoomScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Lascia la stanza' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Esci dalla stanza' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Esci' }));
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/leave', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ onlyIfWaiting: true }) }));
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/game/ABC123'));
@@ -377,7 +377,7 @@ it('asks for confirmation when the header back button is pressed in a waiting ro
   await renderScreen(<RoomScreen />);
   await screen.findByRole('button', { name: 'Lascia la stanza' });
   await fireEvent.press(screen.getByRole('button', { name: 'Indietro' }));
-  expect(await screen.findByRole('button', { name: 'Esci dalla stanza' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Esci' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Resta' }));
   expect(mockReplace).not.toHaveBeenCalledWith('/play');
 });

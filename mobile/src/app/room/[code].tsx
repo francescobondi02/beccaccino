@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
 import FitScreen from '@/components/FitScreen';
-import GameDialog from '@/components/GameDialog';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import Offset from '@/components/Offset';
 import ScreenHeader from '@/components/ScreenHeader';
 import { ShareIcon } from '@/components/LobbyIcons';
@@ -124,7 +124,7 @@ function WaitingRoomView({ code, user, registerBack }: { code: string; user: Ses
                     <Text style={styles.ticketCode}>{code}</Text>
                   </View>
                 </Offset>
-                <ActionButton compact secondary icon={(color) => <ShareIcon color={color} />} label="Invita amici"
+                <ActionButton compact secondary iconOnly icon={(color) => <ShareIcon color={color} />} label="Invita amici"
                   onPress={() => void Share.share({ message: `Giochiamo a Beccaccino su BECCA! Codice stanza: ${code}` })} />
               </View>
               <View style={styles.bots}>
@@ -169,11 +169,9 @@ function WaitingRoomView({ code, user, registerBack }: { code: string; user: Ses
           </View>
         </View>
       </FitScreen>
-      <GameDialog title="Uscire dalla stanza?" visible={confirmLeave} onClose={() => setConfirmLeave(false)}>
-        <Text style={styles.text}>Liberi il tuo posto. Potrai rientrare con il codice finché la partita non inizia.</Text>
-        <ActionButton label="Esci dalla stanza" disabled={busy} onPress={() => void leave()} />
-        <ActionButton secondary label="Resta" onPress={() => setConfirmLeave(false)} />
-      </GameDialog>
+      <ConfirmDialog title="Uscire dalla stanza?" visible={confirmLeave} busy={busy} stay="Resta" confirm="Esci"
+        text="Libererai il tuo posto. Puoi rientrare con il codice finché la partita non inizia."
+        onStay={() => setConfirmLeave(false)} onConfirm={() => void leave()} />
     </>
   );
 }
