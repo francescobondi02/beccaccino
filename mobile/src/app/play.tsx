@@ -16,7 +16,7 @@ import useSocketRefresh from '@/hooks/useSocketRefresh';
 import type { LobbyRooms, Room } from '@contract/rooms';
 import { botStartTimeoutMs, displayName } from '@/lib/game';
 import { latestOnly } from '@/lib/latest';
-import { sessionRequest, type SessionUser } from '@/lib/session';
+import { sessionRequest, SessionHttpError, type SessionUser } from '@/lib/session';
 
 type Lobby = { practice: Room | null; games: Room[]; open: Room[] };
 // My practice table apart from my multiplayer rooms, started or not.
@@ -60,6 +60,7 @@ function LobbyView({ user }: { user: SessionUser }) {
   const [lobby, setLobby] = useState<Lobby | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeRoom, setActiveRoom] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const [begin] = useState(latestOnly);
 
@@ -89,13 +90,17 @@ function LobbyView({ user }: { user: SessionUser }) {
     if (!signal || pending) return;
     setPending(key);
     setError(null);
+    setActiveRoom(null);
     try {
       const path = await action(signal);
       if (!signal.aborted) router.push(path as never);
     } catch (cause) {
       if (signal.aborted) return;
       await load();
-      if (!signal.aborted) setError(cause instanceof Error ? cause.message : 'Operazione non riuscita.');
+      if (!signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'Operazione non riuscita.');
+        setActiveRoom(cause instanceof SessionHttpError ? cause.activeRoomCode ?? null : null);
+      }
     } finally {
       if (!signal.aborted) setPending(null);
     }
@@ -122,6 +127,8 @@ function LobbyView({ user }: { user: SessionUser }) {
         </View>
         {pending === 'practice' && <Text style={shared.note}>Il primo avvio dei bot può richiedere fino a un minuto e mezzo.</Text>}
         {error && <Text accessibilityRole="alert" style={shared.error}>{error}</Text>}
+        {activeRoom && <ActionButton compact label={`Rientra in ${activeRoom}`}
+          onPress={() => router.push(`/${[...(lobby?.games ?? [])].find((room) => room.code === activeRoom)?.started ? 'game' : 'room'}/${activeRoom}` as never)} />}
         {!lobby && !error && <ActivityIndicator accessibilityLabel="Carico le stanze" color={colors.primary} />}
         <View style={styles.rooms}>
           {mine.map((room, index) => <RoomCard key={room.code} room={room} index={index} label={room.isPractice ? 'Riprendi' : 'Rientra'}

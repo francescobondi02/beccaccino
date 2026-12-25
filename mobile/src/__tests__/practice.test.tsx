@@ -429,6 +429,20 @@ it('lists my paused practice game among my tables and reopens it', async () => {
   expect(mockPush).toHaveBeenLastCalledWith('/game/PRAC01');
 });
 
+it('explains that a practice game cannot start while sitting in a room, and offers to go back', async () => {
+  const implementation = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation((url: string, options: RequestInit) => url.endsWith('/api/rooms/practice')
+    ? Promise.resolve({ ok: false, status: 409, json: async () => ({ error: 'Sei già in una partita attiva', activeRoomCode: 'PMD82D' }) })
+    : implementation(url, options));
+  await renderScreen(<PlayScreen />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Nuova partita' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Allenati con i bot' })).toBeEnabled());
+  await fireEvent.press(screen.getByRole('button', { name: 'Allenati con i bot' }));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Sei già in una stanza/));
+  await fireEvent.press(screen.getByRole('button', { name: 'Rientra in PMD82D' }));
+  expect(mockPush).toHaveBeenCalledWith('/room/PMD82D');
+});
+
 it('shows why joining a room failed', async () => {
   const implementation = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation((url: string, options: RequestInit) => url.endsWith('/join')
