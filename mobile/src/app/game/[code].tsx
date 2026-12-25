@@ -98,9 +98,7 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
     return ok;
   };
   // Like the website: pick the card first; the leader may then declare a signal, which plays the card.
-  const signalPicker = canPlay && selected && (leading
-    ? <SignalPicker disabled={busy} onSelect={(signal) => void play(selected.card, signal)} />
-    : <Text style={styles.hint}>TOCCA ANCORA PER GIOCARLA, O TRASCINALA SUL TAVOLO</Text>);
+  const signalPicker = canPlay && leading && selected && <SignalPicker disabled={busy} onSelect={(signal) => void play(selected.card, signal)} />;
   const controls = <>
     {remaining !== null && connection === 'ready' && !paused && <View style={styles.statusRow}><TimerBadge seconds={remaining} /></View>}
     {errorAlert}
@@ -178,7 +176,5 @@ const styles = StyleSheet.create({
   error: { color: '#ffb4b4', fontSize: 14 },
   tiles: { flexDirection: 'row', gap: 10 },
   finalBoard: { alignItems: 'center', transform: [{ scale: 1.5 }], marginVertical: 18 },
-  hint: { color: colors.text, fontSize: 12, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.5, textShadowColor: '#0d0816',
-    textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
 });

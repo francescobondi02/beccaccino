@@ -8,11 +8,13 @@ import Entrance from '@/components/Entrance';
 import FitScreen from '@/components/FitScreen';
 import NewGameMenu from '@/components/NewGameMenu';
 import OffsetPressable from '@/components/OffsetPressable';
+import PracticeSetup from '@/components/PracticeSetup';
 import Panel from '@/components/Panel';
 import ScreenHeader from '@/components/ScreenHeader';
 import { colors, fonts, shared } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
 import useSocketRefresh from '@/hooks/useSocketRefresh';
+import type { BotTier } from '@contract/cards';
 import type { LobbyRooms, Room } from '@contract/rooms';
 import { botStartTimeoutMs, displayName } from '@/lib/game';
 import { latestOnly } from '@/lib/latest';
@@ -61,6 +63,7 @@ function LobbyView({ user }: { user: SessionUser }) {
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeRoom, setActiveRoom] = useState<string | null>(null);
+  const [settingUp, setSettingUp] = useState(false);
   const request = useRef<AbortController | null>(null);
   const [begin] = useState(latestOnly);
 
@@ -105,8 +108,8 @@ function LobbyView({ user }: { user: SessionUser }) {
       if (!signal.aborted) setPending(null);
     }
   };
-  const startPractice = () => act('practice', async (signal) =>
-    `/game/${(await sessionRequest('/api/rooms/practice', signal, { tier: 'forte' }, botStartTimeoutMs) as Room).code}`);
+  const startPractice = (tier: BotTier) => act('practice', async (signal) =>
+    `/game/${(await sessionRequest('/api/rooms/practice', signal, { tier }, botStartTimeoutMs) as Room).code}`);
   const create = () => act('create', async (signal) =>
     `/room/${(await sessionRequest('/api/rooms', signal, {}) as Room).code}`);
   const join = (roomCode: string) => act(`join:${roomCode}`, async (signal) =>
@@ -125,7 +128,6 @@ function LobbyView({ user }: { user: SessionUser }) {
             <Text style={styles.liveText}>{online ? 'Connesso' : 'Offline'}</Text>
           </View>
         </View>
-        {pending === 'practice' && <Text style={shared.note}>Il primo avvio dei bot può richiedere fino a un minuto e mezzo.</Text>}
         {error && <Text accessibilityRole="alert" style={shared.error}>{error}</Text>}
         {activeRoom && <ActionButton compact label={`Rientra in ${activeRoom}`}
           onPress={() => router.push(`/${[...(lobby?.games ?? [])].find((room) => room.code === activeRoom)?.started ? 'game' : 'room'}/${activeRoom}` as never)} />}
@@ -153,8 +155,10 @@ function LobbyView({ user }: { user: SessionUser }) {
         practice={lobby?.practice
           ? { label: 'Pratica', a11y: 'Riprendi allenamento', disabled: pending !== null, onPress: () => router.push(`/game/${lobby.practice!.code}`) }
           : { label: 'Pratica', a11y: 'Allenati con i bot', busyLabel: pending === 'practice' ? 'Preparo…' : undefined,
-            disabled: !lobby || pending !== null, onPress: () => void startPractice() }}
+            disabled: !lobby || pending !== null, onPress: () => setSettingUp(true) }}
         onJoin={(roomCode) => void join(roomCode)} />
+      <PracticeSetup visible={settingUp} starting={pending === 'practice'} onClose={() => setSettingUp(false)}
+        onStart={(tier) => { void startPractice(tier).then(() => setSettingUp(false)); }} />
     </View>
   );
 }

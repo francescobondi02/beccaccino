@@ -273,10 +273,14 @@ it('creates a real practice game once even if the start button is tapped twice',
   await renderScreen(<PlayScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: 'Nuova partita' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Allenati con i bot' })).toBeEnabled());
-  const button = screen.getByRole('button', { name: 'Allenati con i bot' });
-  await fireEvent.press(button);
-  await fireEvent.press(button);
+  await fireEvent.press(screen.getByRole('button', { name: 'Allenati con i bot' }));
+  // The difficulty comes first, like on the website; Studente is preselected.
+  await fireEvent.press(screen.getByRole('radio', { name: 'Anziano al bar' }));
+  const start = screen.getByRole('button', { name: 'Inizia la partita' });
+  await fireEvent.press(start);
+  await fireEvent.press(start);
   expect(fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/rooms/practice'))).toHaveLength(1);
+  expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/practice', expect.objectContaining({ body: JSON.stringify({ tier: 'esperto' }) }));
   await act(() => finish());
   expect(mockPush).toHaveBeenCalledWith('/game/ABC123');
 });
@@ -438,6 +442,7 @@ it('explains that a practice game cannot start while sitting in a room, and offe
   await fireEvent.press(await screen.findByRole('button', { name: 'Nuova partita' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Allenati con i bot' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Allenati con i bot' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Inizia la partita' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Sei già in una stanza/));
   await fireEvent.press(screen.getByRole('button', { name: 'Rientra in PMD82D' }));
   expect(mockPush).toHaveBeenCalledWith('/room/PMD82D');
