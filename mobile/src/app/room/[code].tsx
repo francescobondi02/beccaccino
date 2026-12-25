@@ -154,9 +154,9 @@ function WaitingRoomView({ code, user, registerBack }: { code: string; user: Ses
             </View>
             <View style={styles.main}>
               <WaitingTable players={room.players} userId={user.id} botTier={room.botTier} height={238}
-                canSit={(team) => !!me && me.team !== team && !me.isReady && !busy
-                  && room.players.filter((p) => p.team === team).length < 2}
-                onSit={(team) => void act(`/api/rooms/${code}/choose-team`, { team })} />
+                canSit={(seat) => !!me && !me.isReady && !busy
+                  && (me.team === seat % 2 || room.players.filter((p) => p.team === seat % 2).length < 2)}
+                onSit={(seat) => void act(`/api/rooms/${code}/choose-team`, { team: seat % 2, seat })} />
             </View>
           </View>
           {error && <Text accessibilityRole="alert" style={shared.error}>{error}</Text>}

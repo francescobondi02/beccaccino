@@ -90,7 +90,7 @@ beforeEach(() => {
     if (url.endsWith('/api/rooms/practice')) return response({ code: 'ABC123' });
     if (url.endsWith('/api/rooms/ABC123')) return response(waiting);
     if (url.endsWith('/api/rooms') || url.endsWith('/join')) return response({ ...openRoom, code: 'XYZ789' });
-    if (url.endsWith('/choose-team')) { (waiting.players as { team: number | null }[])[0].team = JSON.parse(String(options.body)).team; return response({}); }
+    if (url.endsWith('/choose-team')) { Object.assign((waiting.players as object[])[0], JSON.parse(String(options.body))); return response({}); }
     if (url.endsWith('/ready')) { (waiting.players as { isReady: boolean }[])[0].isReady = true; return response({}); }
     if (url.endsWith('/state') || url.endsWith('/cards') || url.endsWith('/briscola')) return response(structuredClone(game));
     if (url.endsWith('/pause')) { game = { ...game, status: 'paused', turn: null, version: game.version + 1 }; return response({}); }
@@ -350,10 +350,10 @@ it('ignores an older waiting-room response that arrives after a newer one', asyn
 
 it('seats the player, marks ready and opens the table when the game starts', async () => {
   await renderScreen(<RoomScreen />);
-  await waitFor(() => expect(screen.getAllByRole('button', { name: 'Siediti nella squadra 2' })).toHaveLength(2));
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Siediti nella squadra 2' })[0]);
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /^Siediti nella squadra 2/ })).toHaveLength(2));
+  await fireEvent.press(screen.getAllByRole('button', { name: /^Siediti nella squadra 2/ })[0]);
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/rooms/ABC123/choose-team',
-    expect.objectContaining({ body: JSON.stringify({ team: 1 }) })));
+    expect.objectContaining({ body: JSON.stringify({ team: 1, seat: 1 }) })));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Sono pronto!' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Sono pronto!' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Non pronto' })).toBeOnTheScreen());

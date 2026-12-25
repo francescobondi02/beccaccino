@@ -8,25 +8,36 @@ import type { BotTier } from '@contract/cards';
 import type { RoomPlayer } from '@contract/rooms';
 
 const teamColors = [colors.primary, colors.pink];
-type Spot = 'bottom' | 'top' | 'left' | 'right';
+type Spot = 'bottom' | 'left' | 'top' | 'right';
+// Seats run clockwise from the bottom, like the game: even seats are Squadra 1, odd seats Squadra 2.
+const spotOf: Spot[] = ['bottom', 'left', 'top', 'right'];
+const placeOf = ['in basso', 'a sinistra', 'in alto', 'a destra'];
 
-// The four seats around the felt. Squadra 1 sits top and bottom, Squadra 2 on the sides: seats never move when someone joins.
+// The four seats around the felt, placed by the seat the server stores: everyone in the room sees the same table,
+// and a seat never moves when someone joins.
 export default function WaitingTable({ players, userId, botTier, canSit, onSit, height }: {
-  players: RoomPlayer[]; userId: number; botTier: BotTier | null; canSit: (team: 0 | 1) => boolean;
-  onSit: (team: 0 | 1) => void; height: number;
+  players: RoomPlayer[]; userId: number; botTier: BotTier | null; canSit: (seat: number) => boolean;
+  onSit: (seat: number) => void; height: number;
 }) {
-  const spots: Record<0 | 1, [Spot, Spot]> = { 0: ['bottom', 'top'], 1: ['left', 'right'] };
   const waiting = players.filter((player) => player.team === null);
-  const seats = {} as Record<Spot, React.ReactNode>;
-  for (const team of [0, 1] as const) {
-    const members = players.filter((player) => player.team === team);
-    [0, 1].forEach((index) => {
-      seats[spots[team][index]] = (
-        <WaitingSeat key={`${team}-${index}`} player={members[index]} me={members[index]?.userId === userId} team={team}
-          bot={members[index] ? null : botTier} onSit={canSit(team) ? () => onSit(team) : undefined} />
-      );
-    });
+  // A seat is valid when it matches the team; anyone without a valid one takes the first free seat of their team.
+  const seated: (RoomPlayer | undefined)[] = [undefined, undefined, undefined, undefined];
+  const teamed = players.filter((player): player is RoomPlayer & { team: 0 | 1 } => player.team !== null);
+  for (const player of teamed) {
+    if (player.seat !== null && player.seat % 2 === player.team && !seated[player.seat]) seated[player.seat] = player;
   }
+  for (const player of teamed) {
+    if (seated.includes(player)) continue;
+    const free = [player.team, player.team + 2].find((seat) => !seated[seat]);
+    if (free !== undefined) seated[free] = player;
+  }
+  const seats = {} as Record<Spot, React.ReactNode>;
+  seated.forEach((player, seat) => {
+    seats[spotOf[seat]] = (
+      <WaitingSeat key={seat} player={player} me={player?.userId === userId} team={(seat % 2) as 0 | 1}
+        bot={player ? null : botTier} place={placeOf[seat]} onSit={!player && canSit(seat) ? () => onSit(seat) : undefined} />
+    );
+  });
 
   return (
     <View style={[styles.table, { height }]}>

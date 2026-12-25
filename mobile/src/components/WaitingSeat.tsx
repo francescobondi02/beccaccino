@@ -12,13 +12,13 @@ const teamColors = [colors.primary, colors.pink];
 const initials = (name: string) => name.split(/[\s._-]+/).filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
 // One seat of the waiting table: a taken seat, a seat you can take, or a free seat that a bot will fill.
-export default function WaitingSeat({ player, me, team, bot, onSit }: {
-  player: RoomPlayer | undefined; me: boolean; team: 0 | 1; bot: BotTier | null; onSit?: () => void;
+export default function WaitingSeat({ player, me, team, bot, place, onSit }: {
+  player: RoomPlayer | undefined; me: boolean; team: 0 | 1; bot: BotTier | null; place: string; onSit?: () => void;
 }) {
   const color = teamColors[team];
   const teamNumber = team + 1;
   if (!player && onSit) return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Siediti nella squadra ${teamNumber}`}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Siediti nella squadra ${teamNumber}, ${place}`}
       onPress={() => { touchFeedback(); onSit(); }}
       style={({ pressed }) => [styles.seat, styles.open, { borderColor: color, backgroundColor: `${color}1f` }, pressed && styles.pressed]}>
       <Text style={[styles.openText, { color }]}>＋ SIEDITI QUI</Text>
