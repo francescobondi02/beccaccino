@@ -309,7 +309,7 @@ export default function GameBoard({
         </div>
 
         {bottomPlayer && (
-          <div className="relative z-10" data-player-user-id={bottomPlayer.userId}>
+          <div className="arcade-self-seat relative z-10" data-player-user-id={bottomPlayer.userId}>
             <PlayerSeat
               testId="player-seat-bottom"
               player={bottomPlayer}

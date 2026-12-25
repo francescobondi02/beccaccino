@@ -36,7 +36,7 @@ const LastTrickDialog = ({
         </DialogHeader>
 
         {cards.length > 0 ? (
-          <ol className="grid grid-cols-4 gap-6 mt-4 list-none">
+          <ol className="last-trick-cards grid grid-cols-4 gap-6 mt-4 list-none">
             {cards.map((card, idx) => {
               const player = players.find((p) => p.userId === card.userId);
               const playerName =

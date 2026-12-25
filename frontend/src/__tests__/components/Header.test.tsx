@@ -105,9 +105,18 @@ describe("Header", () => {
     expect(screen.getByRole("button", { name: "Accedi" })).toBeInTheDocument();
   });
 
-  it("has no play shortcut: the lobby is reached from the landing page", () => {
+  it("routes the mobile play shortcut through the departure guard", async () => {
+    const leave = vi.fn().mockResolvedValue(false);
+    renderHeader("Mario", leave);
+    fireEvent.click(screen.getByRole("button", { name: "Gioca" }));
+    await waitFor(() => expect(leave).toHaveBeenCalledOnce());
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens the lobby from the mobile navigation", () => {
     renderHeader("Mario");
-    expect(screen.queryByRole("button", { name: "Gioca" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Gioca" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/lobby");
   });
 
   it("shows the shared username", () => {

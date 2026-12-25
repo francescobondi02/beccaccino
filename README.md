@@ -1,8 +1,8 @@
 # BECCA — Beccaccino Online
 
 A real-time online version of Beccaccino, the Italian card game for 4 players
-in 2 teams. Play in a laptop or desktop browser, or on a phone with the native
-app. Practice games put you against 3 bots.
+in 2 teams. Play in any browser, install the responsive PWA, or use the native
+phone app. Practice games put you against 3 bots.
 
 | Folder | What it is |
 | --- | --- |

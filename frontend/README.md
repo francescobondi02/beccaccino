@@ -1,7 +1,32 @@
 # Frontend
 
-React 18, Vite, TypeScript, Tailwind and shadcn/ui. The website for laptop and
-desktop windows of at least 1024×600 px. Phones and tablets use the native app.
+React 18, Vite, TypeScript, Tailwind and shadcn/ui. Responsive website and
+installable PWA for phones, tablets and desktop. The native app remains independent.
+
+## PWA
+
+Use **Installa** in the header, or Safari's **Condividi > Aggiungi alla schermata
+Home** on iPhone/iPad. Installation requires HTTPS or localhost. Plain HTTP on
+a LAN address supports responsive testing but not service workers.
+
+`make dev` serves responsive layouts with hot reload. To test installation and
+offline behavior, build and preview the production bundle:
+
+```sh
+docker compose exec -T frontend npm run build
+docker compose run --rm --no-deps -p 4173:4173 frontend npm run preview -- --host 0.0.0.0 --port 4173
+```
+
+Open http://localhost:4173. Preview reuses the Vite API/socket proxy; keep the
+backend running with `make dev`. Use a deployed HTTPS build to install on phones.
+
+The service worker caches only build assets and a dedicated offline page.
+It never caches API responses, sockets, credentials or game state. Games still
+require a connection; going offline does not pause or abandon them.
+Updates activate only through **Ricarica**, never automatically during a game.
+Build chunks are precached so other tabs can finish using the previous build
+after an update. Old caches are removed on activation when no tabs remain open.
+Phone layouts start at 320 px; game tables support portrait and landscape.
 
 ## Run
 

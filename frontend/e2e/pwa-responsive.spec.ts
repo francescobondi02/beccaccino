@@ -1,0 +1,116 @@
+import { test, expect } from "@playwright/test";
+import { cardsOf, gameState, tablePlayers, withCurrentServerTime } from "./helpers/gameState";
+
+const hand = cardsOf("coppe", ["asso", "due", "tre", "quattro", "cinque", "sei", "sette", "fante", "cavallo", "re"]);
+const room = {
+  id: 1, code: "ROOM", started: false, finished: false, isPractice: false, botTier: null, pausedAt: null,
+  players: tablePlayers().map((player) => ({
+    id: player.userId, userId: player.userId, seat: player.seat, team: player.team,
+    isReady: false, botModel: null, abandonedAt: null, user: { id: player.userId, username: player.username },
+  })),
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.routeWebSocket(/\/socket\.io\//, (socket) => {
+    socket.send('0{"sid":"pwa-test","upgrades":[],"pingInterval":60000,"pingTimeout":60000}');
+    socket.onMessage((message) => {
+      if (message === "40") socket.send('40{"sid":"pwa-test"}');
+    });
+  });
+  await page.route("**/api/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const responses: Record<string, unknown> = {
+      "/api/users/me": { id: 1, username: "GiuliaConUnNomeMoltoLungo" },
+      "/api/rooms/available": { availableRooms: [room], activeGames: [] },
+      "/api/rooms/ROOM": room,
+      "/api/users/me/stats": { totalGames: 4, wins: 2, winRate: 50, totalPoints: 80, recentGames: [] },
+      "/api/users/leaderboard": { leaderboard: tablePlayers().map((player) => ({ username: player.username, totalGames: 4, wins: 2, winRate: 50, totalPoints: 80 })) },
+      "/api/games/ROOM/state": withCurrentServerTime(gameState({
+        myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        trick: { number: 1, cards: [] },
+      })),
+    };
+    if (!(path in responses)) throw new Error(`Unexpected fixture request: ${path}`);
+    await route.fulfill({ json: responses[path] });
+  });
+});
+
+for (const viewport of [
+  { width: 320, height: 720 }, { width: 390, height: 844 }, { width: 768, height: 1024 },
+  { width: 844, height: 390 }, { width: 1440, height: 900 },
+]) {
+  test(`responsive routes at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    for (const path of ["/", "/lobby", "/practice", "/room/ROOM", "/profile", "/leaderboard", "/game/ROOM"]) {
+      await page.goto(path);
+      if (path === "/game/ROOM") {
+        await expect(page.getByTestId("player-hand").locator("button")).toHaveCount(10);
+        await page.getByTestId("player-hand").locator("button").first().click();
+        await expect(page.getByRole("button", { name: "Niente", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Niente", exact: true })).toHaveCSS("opacity", "1");
+      } else {
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      for (const control of await page.locator("button:visible, input:visible").all()) {
+        const bounds = await control.boundingBox();
+        if (!bounds) continue;
+        expect(bounds.x, `${path}: control left`).toBeGreaterThanOrEqual(-1);
+        expect(bounds.x + bounds.width, `${path}: control right`).toBeLessThanOrEqual(viewport.width + 1);
+      }
+      await page.screenshot({ path: testInfo.outputPath(`${path.replaceAll("/", "-") || "home"}.png`), fullPage: true });
+    }
+    await page.route("**/api/games/ROOM/state", (route) => route.fulfill({ json: withCurrentServerTime(gameState({
+      myHand: hand.slice(1),
+      trick: { number: 1, cards: hand.slice(0, 4).map((card, index) => ({ ...card, userId: index + 1, signal: null })) },
+      lastTrick: {
+        roundNumber: 1, trickNumber: 1, winnerUserId: 3, onTableUntil: new Date(Date.now() - 20_000).toISOString(),
+        cards: hand.slice(0, 4).map((card, index) => ({ ...card, userId: index + 1, signal: null })),
+      },
+    })) }));
+    await page.goto("/game/ROOM");
+    const cards = page.locator('[data-testid^="table-card-position"]');
+    await expect(cards).toHaveCount(4);
+    const bounds = await cards.evaluateAll((elements) => elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, right: rect.right, y: rect.y, bottom: rect.bottom };
+    }));
+    for (const card of bounds) {
+      expect(card.x).toBeGreaterThanOrEqual(0);
+      expect(card.right).toBeLessThanOrEqual(viewport.width);
+    }
+    for (let index = 0; index < bounds.length; index++) {
+      for (const other of bounds.slice(index + 1)) {
+        const card = bounds[index];
+        expect(card.right <= other.x || other.right <= card.x || card.bottom <= other.y || other.bottom <= card.y).toBe(true);
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath("played-cards.png"), fullPage: true });
+    await page.getByRole("button", { name: "Ultima presa", exact: true }).click();
+    const lastTrick = page.getByRole("dialog", { name: "Ultima presa" });
+    await expect(lastTrick).toBeVisible();
+    expect(await lastTrick.getByRole("list").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await lastTrick.screenshot({ path: testInfo.outputPath("last-trick.png") });
+  });
+}
+
+test("production PWA installs its shell without caching private responses", async ({ page, context }) => {
+  test.skip(process.env.E2E_PWA !== "true", "Requires production preview: E2E_PWA=true");
+  await page.goto("/");
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect(manifest.headers()["content-type"]).toContain("manifest");
+  expect(await manifest.json()).toMatchObject({ display: "standalone", scope: "/", start_url: "/" });
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const cached = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    return (await Promise.all(keys.map(async (key) => (await (await caches.open(key)).keys()).map((request) => request.url)))).flat();
+  });
+  expect(cached.some((url) => url.endsWith("/offline.html"))).toBe(true);
+  expect(cached.some((url) => url.includes("/api/") || url.includes("/socket.io"))).toBe(false);
+  await context.setOffline(true);
+  await page.goto("/game/ROOM");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("CONNESSIONE");
+  await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
+});

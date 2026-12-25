@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { ChevronDown, User, LogOut, Trophy } from "lucide-react";
 import BeccaMark from "@/components/BeccaMark";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuSeparator,
@@ -13,6 +13,7 @@ import Skeleton from "@/components/Skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { InstallButton } from "@/components/Pwa";
 
 interface HeaderProps {
   onAuthenticate?: () => void;
@@ -21,6 +22,7 @@ interface HeaderProps {
 
 const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, loading, logout } = useAuth();
   const username = user?.username;
 
@@ -55,6 +57,7 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
 
   // Portaled to <body> so the page transition in App.tsx never moves the navbar.
   return createPortal(
+    <>
     <header className="club-header arcade-header">
       <div className="arcade-header-inner">
         <button
@@ -67,6 +70,8 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
           <span>BECCA<span className="club-brand-caption">VECCHIA SCUOLA. NUOVA ENERGIA.</span></span>
         </button>
 
+        <div className="arcade-header-actions">
+        <InstallButton />
         {username ? (
           <div className="flex items-center gap-4">
             <DropdownMenu>
@@ -92,8 +97,16 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
         ) : (
           <Button onClick={() => onAuthenticate ? onAuthenticate() : void handleNavigate("/")} data-testid="open-auth-button">Accedi</Button>
         )}
+        </div>
       </div>
-    </header>,
+    </header>
+      <nav className="arcade-mobile-nav" aria-label="Navigazione principale">
+        <button type="button" aria-current={pathname === "/" ? "page" : undefined} onClick={() => void handleNavigate("/")}>Home</button>
+        <button type="button" aria-current={pathname === "/lobby" ? "page" : undefined} onClick={() => void handleNavigate("/lobby")}>Gioca</button>
+        {username && <button type="button" aria-current={pathname === "/profile" ? "page" : undefined} onClick={() => void handleNavigate("/profile")}>Profilo</button>}
+        <button type="button" aria-current={pathname === "/leaderboard" ? "page" : undefined} onClick={() => void handleNavigate("/leaderboard")}>Classifica</button>
+      </nav>
+    </>,
     document.body,
   );
 };

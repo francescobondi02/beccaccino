@@ -2,6 +2,7 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const version = randomUUID();
 const backend = process.env.BACKEND_URL ?? "http://localhost:8000";
@@ -22,11 +23,20 @@ export default defineConfig({
     react(),
     {
       name: "app-version",
-      generateBundle() {
+      generateBundle(_options, bundle) {
         this.emitFile({
           type: "asset",
           fileName: "version.json",
           source: JSON.stringify({ version }),
+        });
+        const assets = ["/offline.html", "/icons/pwa-192.png", "/icons/pwa-512.png",
+          ...Object.keys(bundle).filter((file) => /\.(js|css)$/.test(file)).map((file) => `/${file}`)];
+        this.emitFile({
+          type: "asset",
+          fileName: "sw.js",
+          source: readFileSync(path.resolve(__dirname, "pwa/service-worker.js"), "utf8")
+            .replace("__VERSION__", version)
+            .replace('["/offline.html"]; // __PRECACHE__', `${JSON.stringify(assets)};`),
         });
       },
     },

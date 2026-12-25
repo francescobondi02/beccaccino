@@ -7,6 +7,31 @@ export function useAppUpdate() {
 
     let active = true;
     let notified = false;
+    const serviceWorker = "serviceWorker" in navigator
+      ? navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+      : null;
+    void serviceWorker?.catch((error) => {
+      console.warn("Unable to register offline support:", error);
+      if (active) toast.error("Supporto offline non disponibile. Puoi continuare a giocare online.");
+    });
+
+    const reload = async () => {
+      if (!serviceWorker) { window.location.reload(); return; }
+      try {
+        const registration = await serviceWorker;
+        if (registration) {
+          await registration.update();
+          if (registration.waiting) {
+            navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), { once: true });
+            registration.waiting.postMessage("SKIP_WAITING");
+            return;
+          }
+        }
+      } catch (error) {
+        console.warn("Unable to activate app update:", error);
+      }
+      window.location.reload();
+    };
 
     const check = async () => {
       if (document.visibilityState === "hidden" || notified) return;
@@ -30,7 +55,7 @@ export function useAppUpdate() {
           description: "Ricarica la pagina quando vuoi, anche a fine partita.",
           action: {
             label: "Ricarica",
-            onClick: () => window.location.reload(),
+            onClick: () => { void reload(); },
           },
         });
       } catch (error) {
