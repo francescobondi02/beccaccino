@@ -70,7 +70,11 @@ export async function setupRound(
   roundNumber: number,
   tx: Prisma.TransactionClient,
 ): Promise<void> {
+  // Seats picked in the waiting room, kept through the reset below.
+  const chosenSeats = new Map<number, number | null>();
   if (roundNumber === 1) {
+    const waiting = await tx.player.findMany({ where: { gameRoomId }, select: { id: true, seat: true } });
+    waiting.forEach((candidate) => chosenSeats.set(candidate.id, candidate.seat));
     await tx.player.updateMany({
       where: { gameRoomId },
       data: { seat: null },
@@ -94,17 +98,28 @@ export async function setupRound(
       throw new Error("Teams must be complete with 2 players each");
     }
 
-    const seatAssignments = [
-      team0[0], // Seat 0
-      team1[0], // Seat 1
-      team0[1], // Seat 2
-      team1[1], // Seat 3
-    ];
+    // Even seats are team 0, odd seats team 1. Humans keep the seat they picked; bots and anyone without a valid
+    // pick fill the free seats of their team.
+    const seatOf = new Map<number, number>();
+    const taken = new Set<number>();
+    for (const player of players) {
+      const chosen = chosenSeats.get(player.id);
+      if (chosen != null && chosen % 2 === player.team && !taken.has(chosen)) {
+        seatOf.set(player.id, chosen);
+        taken.add(chosen);
+      }
+    }
+    for (const player of players) {
+      if (seatOf.has(player.id)) continue;
+      const free = [player.team!, player.team! + 2].find((seat) => !taken.has(seat))!;
+      seatOf.set(player.id, free);
+      taken.add(free);
+    }
 
-    for (let seat = 0; seat < 4; seat++) {
+    for (const player of players) {
       await tx.player.update({
-        where: { id: seatAssignments[seat].id },
-        data: { seat },
+        where: { id: player.id },
+        data: { seat: seatOf.get(player.id)! },
       });
     }
   }

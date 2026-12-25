@@ -368,6 +368,77 @@ describe("Room API", () => {
       expect(retry.body.player.team).toBe(0);
     });
 
+    it("seats the player where they asked, and refuses a taken or mismatched seat", async () => {
+      const users = await Promise.all(
+        ["seatA", "seatB", "seatC"].map((name) => createUser(name)),
+      );
+      const created = await apiAs(users[0].id, users[0].username)
+        .post("/api/rooms")
+        .send({});
+      const code = created.body.code;
+      for (const user of users.slice(1)) {
+        await apiAs(user.id, user.username).post(`/api/rooms/${code}/join`);
+      }
+      const choose = (user: (typeof users)[number], body: object) =>
+        apiAs(user.id, user.username).post(`/api/rooms/${code}/choose-team`).send(body);
+
+      const top = await choose(users[0], { team: 0, seat: 2 });
+      expect(top.statusCode).toBe(200);
+      expect(top.body.player).toMatchObject({ team: 0, seat: 2 });
+
+      const bottom = await choose(users[1], { team: 0, seat: 0 });
+      expect(bottom.body.player).toMatchObject({ team: 0, seat: 0 });
+
+      expect((await choose(users[2], { team: 0, seat: 2 })).statusCode).toBe(400);
+      expect((await choose(users[2], { team: 1, seat: 2 })).statusCode).toBe(400);
+      const taken = await choose(users[2], { team: 1, seat: 3 });
+      expect(taken.body.player).toMatchObject({ team: 1, seat: 3 });
+      const clash = await choose(users[0], { team: 1, seat: 3 });
+      expect(clash.statusCode).toBe(409);
+    });
+
+    it("starts the game with every human on the seat they picked", async () => {
+      const users = await Promise.all(
+        ["startA", "startB", "startC", "startD"].map((name) => createUser(name)),
+      );
+      const created = await apiAs(users[0].id, users[0].username).post("/api/rooms").send({});
+      const code = created.body.code;
+      for (const user of users.slice(1)) {
+        await apiAs(user.id, user.username).post(`/api/rooms/${code}/join`);
+      }
+      // Partners opposite each other, deliberately not in join order.
+      const picks = [{ team: 0, seat: 2 }, { team: 1, seat: 3 }, { team: 0, seat: 0 }, { team: 1, seat: 1 }];
+      for (const [index, user] of users.entries()) {
+        const res = await apiAs(user.id, user.username).post(`/api/rooms/${code}/choose-team`).send(picks[index]);
+        expect(res.statusCode).toBe(200);
+      }
+      for (const user of users) {
+        await apiAs(user.id, user.username).post(`/api/rooms/${code}/ready`).send({ isReady: true });
+      }
+
+      const players = await prisma.player.findMany({ where: { gameRoom: { code } } });
+      const seatOf = Object.fromEntries(players.map((player) => [player.userId, player.seat]));
+      expect(users.map((user) => seatOf[user.id])).toEqual(picks.map((pick) => pick.seat));
+    });
+
+    it("gives the first free seat of the team when no seat is requested", async () => {
+      const users = await Promise.all(
+        ["autoA", "autoB"].map((name) => createUser(name)),
+      );
+      const created = await apiAs(users[0].id, users[0].username)
+        .post("/api/rooms")
+        .send({});
+      await apiAs(users[1].id, users[1].username).post(`/api/rooms/${created.body.code}/join`);
+      const seats = [];
+      for (const user of users) {
+        const res = await apiAs(user.id, user.username)
+          .post(`/api/rooms/${created.body.code}/choose-team`)
+          .send({ team: 1 });
+        seats.push(res.body.player.seat);
+      }
+      expect(seats).toEqual([1, 3]);
+    });
+
     it("rejects changing team after the game has started", async () => {
       const user = await createUser("startedPlayer");
       const created = await apiAs(user.id, user.username)

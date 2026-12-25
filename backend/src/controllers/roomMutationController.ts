@@ -4,6 +4,7 @@ import {
   parseReady,
   parseRoomCode,
   parseRoomBotTier,
+  parseSeat,
   parseTeam,
 } from "../http/input/rooms";
 import { requireUser } from "../http/request";
@@ -46,8 +47,9 @@ export const chooseTeam = async (req: Request, res: Response) => {
   const { userId } = requireUser(req);
   const roomCode = parseRoomCode(req.params.roomCode);
   const team = parseTeam(req.body);
+  const seat = parseSeat(req.body, team);
   return res.status(200).json(
-    await chooseMultiplayerTeam({ roomCode, userId, team }),
+    await chooseMultiplayerTeam({ roomCode, userId, team, seat }),
   );
 };
 
