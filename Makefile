@@ -51,8 +51,10 @@ ios-release: ## Build the Release app (production backend, no Metro) and open it
 ios-dev: ## Build the Debug dev client and open it; needs make dev (Metro on :8082, local backend)
 	@$(IOS_BOOT)
 	@$(IOS_DEPS)
-	cd mobile && CI=1 npx expo run:ios --configuration Debug --device $(SIM_ID) --port 8082
-	@echo "Dev client installed. If it asks for a server, use http://$(LAN_IP):8082"
+	cd mobile/ios && xcodebuild -workspace BECCADev.xcworkspace -scheme BECCADev -configuration Debug -destination id=$(SIM_ID) -quiet build
+	xcrun simctl install $(SIM_ID) "$$(ls -dt $$HOME/Library/Developer/Xcode/DerivedData/BECCADev-*/Build/Products/Debug-iphonesimulator/BECCADev.app | head -1)"
+	@xcrun simctl openurl $(SIM_ID) "exp+becca-mobile://expo-development-server?url=http%3A%2F%2F$(LAN_IP)%3A8082"
+	@echo "Dev client open on $(SIM), connected to Metro at http://$(LAN_IP):8082"
 
 stop: ## Stop all containers, keep data
 	docker compose down
