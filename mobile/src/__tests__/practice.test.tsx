@@ -113,7 +113,7 @@ it('joins with the stored token and sends only a selected legal card, with a sig
   expect(io).toHaveBeenCalledWith('https://becca.example', expect.objectContaining({ auth: { token: 'native-token' } }));
   expect(screen.getByText('TOCCA A TE!')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'cavallo di bastoni' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Gioca' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Gioca' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'busso' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 're di coppe' }));
   await fireEvent.press(screen.getByRole('button', { name: 'busso' }));
@@ -201,13 +201,13 @@ it('resynchronizes after reconnect and invalidates a selection from the previous
   await waitFor(() => expect(screen.getByRole('button', { name: 're di coppe' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 're di coppe' }));
   await act(() => socket.disconnect());
-  expect(screen.getByRole('button', { name: 'Gioca' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'busso' })).toBeNull();
   expect(screen.getByText('RICONNESSIONE…')).toBeOnTheScreen();
   game = { ...game, version: 2, turn: { ...game.turn!, userId: 8 }, playableCards: [] };
   await act(() => socket.connect());
   await waitFor(() => expect(screen.getByLabelText(/Bot 1, sta giocando/)).toBeOnTheScreen());
   expect(screen.queryByText('RICONNESSIONE…')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Gioca' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'busso' })).toBeNull();
   expect(socket.emit).toHaveBeenCalledTimes(2);
   await view.unmount();
   expect(socket.removeAllListeners).toHaveBeenCalled();
@@ -238,7 +238,7 @@ it('chooses briscola through the existing room API and shows final server scores
   await renderGame();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Scegli briscola' })).toBeEnabled());
   await fireEvent.press(screen.getByRole('button', { name: 'Scegli briscola' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'coppe' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Coppe, / }));
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/games/ABC123/briscola', expect.objectContaining({
     body: JSON.stringify({ suit: 'coppe' }),
   }));

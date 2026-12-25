@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import ActionButton from '@/components/ActionButton';
 import GameDialog from '@/components/GameDialog';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { FlagIcon, LogOutIcon, PlayIcon, VolumeIcon } from '@/components/LobbyIcons';
 import MenuTile from '@/components/MenuTile';
 import RoundProgress from '@/components/RoundProgress';
+import TrumpPicker from '@/components/TrumpPicker';
 import SignalPicker from '@/components/SignalPicker';
 import { CenterToast, ScoreBoard, TimerBadge, TrickReview } from '@/components/Hud';
 import useGameAnnouncements from '@/hooks/useGameAnnouncements';
@@ -15,9 +16,8 @@ import LiveTable from '@/components/LiveTable';
 import { colors } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
 import useLiveGame from '@/hooks/useLiveGame';
-import { cardImage } from '@/lib/cardImages';
 import type { Card, Signal } from '@contract/cards';
-import { cardKey, cardLabel, ourSide, suits, teamOf } from '@/lib/game';
+import { cardKey, ourSide, teamOf } from '@/lib/game';
 import { touchFeedback } from '@/lib/haptics';
 import { playSound, setSoundEnabled, useSoundEnabled } from '@/lib/sound';
 import type { SessionUser } from '@/lib/session';
@@ -90,7 +90,7 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
     if (await mutate(`/api/rooms/${code}/leave`, {})) goHome();
   };
   const errorAlert = error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>;
-  // Tap-tap, the Gioca button and drag-to-table all end here; only cards the server marked legal are sent.
+  // Tap-tap and drag-to-table end here, and so does a signal bubble; only cards the server marked legal are sent.
   const play = async (card = selected?.card, signal: Signal | null = null) => {
     if (!canPlay || !card || !playable.some((legal) => cardKey(legal) === cardKey(card))) return false;
     const ok = await mutate(`/api/games/${code}/cards`, { ...card, signal: leading ? signal : null });
@@ -98,15 +98,16 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
     return ok;
   };
   // Like the website: pick the card first; the leader may then declare a signal, which plays the card.
-  const signalPicker = canPlay && leading && selected && <SignalPicker disabled={busy} onSelect={(signal) => void play(selected.card, signal)} />;
+  const signalPicker = canPlay && selected && (leading
+    ? <SignalPicker disabled={busy} onSelect={(signal) => void play(selected.card, signal)} />
+    : <Text style={styles.hint}>TOCCA ANCORA PER GIOCARLA, O TRASCINALA SUL TAVOLO</Text>);
   const controls = <>
     {remaining !== null && connection === 'ready' && !paused && <View style={styles.statusRow}><TimerBadge seconds={remaining} /></View>}
     {errorAlert}
     {error ? <ActionButton secondary label="Riprova" onPress={() => void refresh()} />
       : controlledByBot ? <ActionButton label="Riprendi controllo" disabled={!enabled}
         onPress={() => void mutate(`/api/rooms/${code}/resume-control`, {})} />
-        : game.status === 'choosing_briscola' ? <ActionButton label="Scegli briscola" disabled={!canChoose} onPress={() => setDialog('trump')} />
-          : <ActionButton label={busy ? 'Invio…' : 'Gioca'} disabled={!canPlay || !selected} onPress={() => void play()} />}
+        : game.status === 'choosing_briscola' ? <ActionButton label="Scegli briscola" disabled={!canChoose} onPress={() => setDialog('trump')} /> : null}
   </>;
   return <View style={styles.screen}>
     <LiveTable game={game} userId={user.id} selected={selected?.card ?? null}
@@ -115,16 +116,8 @@ function GameTable({ code, user }: { code: string; user: SessionUser }) {
     <CenterToast message={announcement} onDone={done} reduced={reduced}
       sticky={connection !== 'ready' ? 'RICONNESSIONE…' : null} />
     <GameDialog title="Scegli la briscola" visible={dialog === 'trump' && !paused && !finished} onClose={closeDialog}>
-      <View style={styles.cardRow}>{game.myHand.map((card, index) =>
-        <Image key={cardKey(card)} source={cardImage(card)} accessible accessibilityLabel={cardLabel(card)}
-          style={[styles.historyCard, index > 0 && styles.overlap]} />)}</View>
-      <View style={styles.suitChoices}>{suits.map((suit) => <Pressable key={suit} accessibilityRole="button" accessibilityLabel={suit}
-        accessibilityState={{ disabled: !canChoose }} disabled={!canChoose}
-        onPress={() => { touchFeedback(); void mutate(`/api/games/${code}/briscola`, { suit }).then((ok) => { if (ok) closeDialog(); }); }}
-        style={({ pressed }) => [styles.suit, pressed && styles.suitPressed, !canChoose && styles.suitDisabled]}>
-        <Image source={cardImage({ suit, value: 'asso' })} accessible={false} style={styles.suitCard} />
-        <Text style={styles.suitLabel}>{suit.toUpperCase()}</Text>
-      </Pressable>)}</View>
+      <TrumpPicker hand={game.myHand} enabled={canChoose}
+        onChoose={(suit) => { void mutate(`/api/games/${code}/briscola`, { suit }).then((ok) => { if (ok) closeDialog(); }); }} />
       {errorAlert}
     </GameDialog>
     <GameDialog title={paused ? 'In pausa' : 'Menu'} visible={!finished && !showSummary && dialog !== 'abandon' && dialog !== 'history' && (dialog === 'menu' || paused)}
@@ -183,17 +176,9 @@ const styles = StyleSheet.create({
   body: { color: colors.text, fontSize: 16, lineHeight: 23 },
   caption: { color: colors.muted, fontSize: 13, textAlign: 'center' },
   error: { color: '#ffb4b4', fontSize: 14 },
-  cardRow: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 4 },
-  historyCard: { width: 58, height: 92, borderRadius: 5, borderWidth: 1.5, borderColor: '#0d0816', backgroundColor: '#fffef8', resizeMode: 'contain' },
-  overlap: { marginLeft: -16 },
   tiles: { flexDirection: 'row', gap: 10 },
-  suitChoices: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  suit: { flex: 1, alignItems: 'center', gap: 6, padding: 8, paddingBottom: 10, borderRadius: 14, borderWidth: 3, borderColor: '#0d0816',
-    borderBottomWidth: 7, backgroundColor: '#7b4ddb' },
-  suitPressed: { transform: [{ translateY: 3 }, { scale: 0.97 }], borderBottomWidth: 4 },
-  suitDisabled: { opacity: 0.5 },
-  suitCard: { width: 60, height: 95, borderRadius: 5, resizeMode: 'contain', backgroundColor: '#fffef8' },
-  suitLabel: { color: colors.text, fontSize: 12, fontWeight: '900', fontStyle: 'italic' },
   finalBoard: { alignItems: 'center', transform: [{ scale: 1.5 }], marginVertical: 18 },
+  hint: { color: colors.text, fontSize: 12, fontWeight: '900', fontStyle: 'italic', letterSpacing: 0.5, textShadowColor: '#0d0816',
+    textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
 });
