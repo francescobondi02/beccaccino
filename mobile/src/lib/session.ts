@@ -23,7 +23,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const validToken = (token: unknown): token is string => typeof token === 'string' && /^\S+$/.test(token);
 
-function readUser(value: unknown): SessionUser {
+export function readUser(value: unknown): SessionUser {
   if (!isRecord(value) || !Number.isInteger(value.id) || typeof value.id !== 'number' || value.id < 1 ||
     typeof value.username !== 'string' || !value.username.trim()) {
     throw new Error('Il server ha restituito un account non valido.');
@@ -131,7 +131,7 @@ export async function readSessionCredentials(backendUrl: string | undefined): Pr
 }
 
 export async function sessionRequest(
-  path: string, signal: AbortSignal, body?: unknown, timeoutMs?: number, method?: 'DELETE',
+  path: string, signal: AbortSignal, body?: unknown, timeoutMs?: number, method?: 'PATCH' | 'DELETE',
 ): Promise<unknown> {
   const credentials = await readSessionCredentials(process.env.EXPO_PUBLIC_BACKEND_URL);
   if (!credentials) throw new SessionHttpError(401);

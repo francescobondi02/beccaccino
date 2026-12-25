@@ -39,8 +39,9 @@ beforeEach(() => {
   jest.spyOn(globalThis, 'fetch').mockImplementation(fetchMock);
   jest.mocked(SecureStore.getItemAsync).mockReset().mockResolvedValue(JSON.stringify({ origin: 'https://becca.example', token: 'test-token' }));
   jest.mocked(SecureStore.deleteItemAsync).mockReset().mockResolvedValue();
-  fetchMock.mockReset().mockImplementation(async (url: string) => ({
-    ok: true, json: async () => (url.endsWith('/stats') ? stats : user),
+  fetchMock.mockReset().mockImplementation(async (url: string, init?: { method?: string; body?: string }) => ({
+    ok: true,
+    json: async () => (url.endsWith('/stats') ? stats : init?.method === 'PATCH' ? { id: 7, username: JSON.parse(init.body ?? '{}').username } : user),
   }));
 });
 
@@ -67,4 +68,17 @@ it('deletes the account only after confirmation, then returns home signed out', 
   expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/users/me', expect.objectContaining({ method: 'DELETE' }));
   expect(mockDismissTo).toHaveBeenCalledWith('/');
   expect(SecureStore.deleteItemAsync).toHaveBeenCalled();
+});
+
+it('renames the player after validating the new name', async () => {
+  await renderProfile();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Cambia nome' }));
+  await fireEvent.changeText(screen.getByLabelText('Nome utente'), 'ab');
+  await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+  expect(screen.getByText('Da 3 a 20 caratteri.')).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText('Nome utente'), 'Nuovo Nome');
+  await fireEvent.press(screen.getByRole('button', { name: 'Salva' }));
+  expect(fetchMock).toHaveBeenCalledWith('https://becca.example/api/users/me',
+    expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ username: 'Nuovo Nome' }) }));
+  expect(await screen.findByRole('header', { name: 'Nuovo Nome' })).toBeOnTheScreen();
 });

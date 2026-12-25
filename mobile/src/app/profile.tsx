@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
@@ -10,7 +10,7 @@ import { CrownIcon, UsersIcon } from '@/components/LobbyIcons';
 import ScreenHeader from '@/components/ScreenHeader';
 import { colors, fonts, hard, shared } from '@/constants/theme';
 import { useSession } from '@/context/SessionContext';
-import { sessionRequest, type SessionUser } from '@/lib/session';
+import { readUser, sessionRequest, SessionHttpError, type SessionUser } from '@/lib/session';
 
 type RecentGame = {
   id: number; code: string; date: string; result: 'Vittoria' | 'Sconfitta';
@@ -20,6 +20,9 @@ type UserStats = { totalGames: number; wins: number; winRate: number; totalPoint
 
 // Render can be asleep on the first request: give it time before calling it a failure.
 const statsTimeoutMs = 35_000;
+// Mirrors backend/src/utils/validateUsername.ts.
+const usernameMin = 3;
+const usernameMax = 20;
 
 function StatTile({ label, value, background, light, index }: { label: string; value: string | number; background: string; light?: boolean; index: number }) {
   const color = light ? colors.text : colors.ink;
@@ -59,7 +62,11 @@ function GameRow({ game, index }: { game: RecentGame; index: number }) {
 
 function Profile({ user }: { user: SessionUser }) {
   const router = useRouter();
-  const { logout } = useSession();
+  const { logout, updateUser } = useSession();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(user.username);
+  const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -76,6 +83,25 @@ function Profile({ user }: { user: SessionUser }) {
     return () => controller.abort();
   }, [attempt]);
   const reload = useCallback(() => { setFailed(false); setStats(null); setAttempt((value) => value + 1); }, []);
+
+  const startEditing = () => { setDraft(user.username); setNameError(null); setEditing(true); };
+  const stopEditing = () => { Keyboard.dismiss(); setEditing(false); };
+  const saveName = async () => {
+    const name = draft.trim();
+    if (name.length < usernameMin || name.length > usernameMax) { setNameError(`Da ${usernameMin} a ${usernameMax} caratteri.`); return; }
+    if (name === user.username) { stopEditing(); return; }
+    setSaving(true);
+    setNameError(null);
+    try {
+      updateUser(readUser(await sessionRequest('/api/users/me', new AbortController().signal, { username: name }, undefined, 'PATCH')));
+      stopEditing();
+    } catch (cause) {
+      setNameError(cause instanceof SessionHttpError && cause.status === 409 ? 'Questo nome utente è già in uso.'
+        : cause instanceof Error ? cause.message : 'Non riesco a cambiare il nome.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const leave = () => { router.dismissTo('/'); void logout(); };
   const deleteAccount = async () => {
@@ -96,15 +122,29 @@ function Profile({ user }: { user: SessionUser }) {
     <SafeAreaView style={shared.screen}>
       <ScreenHeader title="Il mio" accent="profilo" accentColor={colors.primary} onBack={() => router.dismissTo('/')} />
       <View style={styles.layout}>
-        <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <View style={styles.identity}>
             <View style={styles.avatar}><Text style={styles.avatarText}>{user.username.slice(0, 2).toUpperCase()}</Text></View>
             <View style={styles.identityText}>
               <Text style={styles.eyebrow}>NOME UTENTE</Text>
-              <Text numberOfLines={1} accessibilityRole="header" style={styles.username}>{user.username}</Text>
+              {editing
+                ? <TextInput accessibilityLabel="Nome utente" value={draft} onChangeText={setDraft} maxLength={usernameMax} autoFocus
+                  autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="done"
+                  onSubmitEditing={() => void saveName()} selectionColor={colors.primary} style={styles.nameInput} />
+                : <Text numberOfLines={1} accessibilityRole="header" style={styles.username}>{user.username}</Text>}
             </View>
           </View>
+          {editing && <>
+            <Text accessibilityRole={nameError ? 'alert' : undefined} style={nameError ? shared.error : shared.note}>
+              {nameError ?? `Da ${usernameMin} a ${usernameMax} caratteri`}</Text>
+            <View style={styles.editRow}>
+              <View style={styles.editCell}><ActionButton compact label={saving ? 'Salvo…' : 'Salva'} disabled={saving} onPress={() => void saveName()} /></View>
+              <View style={styles.editCell}><ActionButton compact secondary label="Annulla" disabled={saving} onPress={stopEditing} /></View>
+            </View>
+          </>}
           <ActionButton bolt label="Fammi giocare" onPress={() => router.navigate('/play')} />
+          {!editing && <ActionButton secondary label="Cambia nome" onPress={startEditing} />}
           <ActionButton secondary label="Esci dall’account" onPress={leave} />
           <ActionButton secondary compact label="Elimina account" onPress={() => { setError(null); setConfirmDelete(true); }} />
         </ScrollView>
@@ -163,6 +203,10 @@ const styles = StyleSheet.create({
   identityText: { flex: 1 },
   eyebrow: { color: colors.pink, fontSize: 10, fontWeight: '800', letterSpacing: 1.4 },
   username: { ...fonts.display, color: colors.text, fontSize: 26 },
+  nameInput: { minHeight: 44, borderRadius: 7, borderWidth: 2, borderColor: colors.primary, paddingHorizontal: 12, color: colors.text,
+    backgroundColor: colors.background, fontSize: 20, fontWeight: '800' },
+  editRow: { flexDirection: 'row', gap: 10 },
+  editCell: { flex: 1 },
   section: { ...fonts.display, color: colors.primary, fontSize: 18 },
   tiles: { flexDirection: 'row', gap: 10 },
   tileSlot: { flex: 1 },
