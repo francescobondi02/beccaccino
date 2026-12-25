@@ -1,35 +1,26 @@
-import type { Room, RoomPlayer } from "@contract/rooms";
+import type { RoomPlayer } from "@contract/rooms";
 
-export type WaitingRoomSlot =
-  | RoomPlayer
-  | { isBotPlaceholder: true; team: number | null }
-  | null;
+// Seats run clockwise from the bottom, like the game: even seats are Squadra 1, odd seats Squadra 2.
+export const SEAT_PLACES = ["in basso", "a sinistra", "in alto", "a destra"] as const;
 
-export function waitingRoomSlots(
-  room: Room | null,
-  currentUserId: number | null,
-): WaitingRoomSlot[] {
-  const players = [...(room?.players ?? [])].sort((left, right) => {
-    if (left.userId === currentUserId) return -1;
-    if (right.userId === currentUserId) return 1;
-    return left.user.username.localeCompare(right.user.username);
-  });
-
-  const slots: WaitingRoomSlot[] = [...players];
-  const teams = players.every((player) => player.team !== null)
-    ? [0, 1].flatMap((team) =>
-        Array.from(
-          { length: 2 - players.filter((player) => player.team === team).length },
-          () => team,
-        ),
-      )
-    : [];
-  while (slots.length < 4) {
-    slots.push(
-      room?.botTier
-        ? { isBotPlaceholder: true, team: teams.shift() ?? null }
-        : null,
-    );
+// The four waiting-room seats, placed by the seat the server stores so every viewer sees the same table. A player
+// whose stored seat is missing or does not match their team takes the first free seat of that team.
+export function waitingRoomSeats(players: RoomPlayer[]): (RoomPlayer | null)[] {
+  const seats: (RoomPlayer | null)[] = [null, null, null, null];
+  const teamed = players.filter((player): player is RoomPlayer & { team: 0 | 1 } => player.team !== null);
+  for (const player of teamed) {
+    if (player.seat !== null && player.seat % 2 === player.team && !seats[player.seat]) seats[player.seat] = player;
   }
-  return slots;
+  for (const player of teamed) {
+    if (seats.includes(player)) continue;
+    const free = [player.team, player.team + 2].find((seat) => !seats[seat]);
+    if (free !== undefined) seats[free] = player;
+  }
+  return seats;
+}
+
+// A seat can be taken while you are not ready and the team (yours or the seat's) has room.
+export function canTakeSeat(players: RoomPlayer[], me: RoomPlayer | null, seat: number): boolean {
+  if (!me || me.isReady) return false;
+  return me.team === seat % 2 || players.filter((player) => player.team === seat % 2).length < 2;
 }

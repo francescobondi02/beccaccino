@@ -171,22 +171,22 @@ describe("GameRoom state synchronization", () => {
 
     expect(await screen.findByText("carla")).toBeInTheDocument();
     expect(screen.getByText("Giocatori: 3 / 4")).toBeInTheDocument();
-    expect(screen.queryByTestId("team-0-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("seat-0-button")).not.toBeInTheDocument();
     expect(screen.getByTestId("ready-button")).toHaveTextContent("Non pronto");
   });
 
-  it("chooses a team and enables readiness", async () => {
+  it("sits on the tapped seat and enables readiness", async () => {
     mocks.apiGet.mockResolvedValueOnce(room([{ ...alice, team: null }, bob]));
     mocks.apiGet.mockResolvedValue(room([{ ...alice, team: 1 }, bob]));
     renderGameRoom();
 
-    fireEvent.click(await screen.findByTestId("team-1-button"));
+    fireEvent.click(await screen.findByTestId("seat-1-button"));
 
     await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith(
-      "/rooms/ROOM/choose-team", { team: 1 },
+      "/rooms/ROOM/choose-team", { team: 1, seat: 1 },
     ));
     await waitFor(() => expect(screen.getByTestId("ready-button")).toBeEnabled());
-    expect(screen.queryByTestId("team-1-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("seat-1-button")).not.toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith("Sei nella squadra 2!");
   });
 
@@ -223,14 +223,15 @@ describe("GameRoom state synchronization", () => {
     await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith(
       "/rooms/ROOM/bots", { tier: "forte" },
     ));
-    expect(await screen.findAllByText("Bot alla partenza")).toHaveLength(3);
+    expect(await screen.findAllByText(/bot se resta libero/)).toHaveLength(3);
     expect(screen.getByTestId("ready-button")).toHaveTextContent("Sono pronto!");
     expect(screen.getByText("Giocatori: 1 / 4")).toBeInTheDocument();
 
     await changeRoom({ ...room([alice, bob]), botTier: "forte" });
 
     expect(await screen.findByText("bob")).toBeInTheDocument();
-    expect(screen.getAllByText("Bot alla partenza")).toHaveLength(2);
+    // Bob has not chosen a seat yet, so every free seat is still open and he waits beside the table.
+    expect(screen.getAllByText(/bot se resta libero/)).toHaveLength(3);
     expect(screen.getByText("Giocatori: 2 / 4")).toBeInTheDocument();
   });
 
@@ -244,7 +245,7 @@ describe("GameRoom state synchronization", () => {
     await waitFor(() =>
       expect(screen.getByRole("radio", { name: "Neonato" })).toBeChecked());
     expect(screen.getByRole("switch", { name: "Completa i posti liberi con bot" })).toBeChecked();
-    expect(screen.getAllByText("Bot alla partenza")).toHaveLength(3);
+    expect(screen.getAllByText(/bot se resta libero/)).toHaveLength(3);
     expect(screen.getByTestId("ready-button")).toHaveTextContent("Sono pronto!");
   });
 
@@ -258,7 +259,8 @@ describe("GameRoom state synchronization", () => {
     await waitFor(() => expect(mocks.apiPost).toHaveBeenCalledWith(
       "/rooms/ROOM/bots", { tier: null },
     ));
-    expect(await screen.findAllByText("Posto libero")).toHaveLength(3);
+    expect(await screen.findAllByRole("button", { name: /^Siediti nella squadra/ })).toHaveLength(3);
+    expect(screen.queryByText(/bot se resta libero/)).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Anziano al bar" })).toBeDisabled();
     expect(screen.getByText("Ogni modifica ai bot azzera i pronti di tutti.")).toBeVisible();
   });
