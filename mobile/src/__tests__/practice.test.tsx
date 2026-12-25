@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, AppState, PanResponder, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus } from 'react-native';
+import { usePanGesture } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { io } from 'socket.io-client';
@@ -133,14 +134,14 @@ it('plays a selected card when it is tapped again', async () => {
 });
 
 it('plays a legal card dragged onto the table, but not one dropped short of it', async () => {
-  const create = jest.spyOn(PanResponder, 'create');
   await renderGame();
   await waitFor(() => expect(screen.getByRole('button', { name: 're di coppe' })).toBeEnabled());
-  const drag = create.mock.calls[0][0]; // the first hand card, re di coppe
+  type Pan = { onDeactivate: (event: { translationY: number }) => void };
+  const drag = jest.mocked(usePanGesture).mock.calls.find(([config]) => config?.enabled)?.[0] as unknown as Pan; // a playable hand card
   const plays = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/games/ABC123/cards'));
-  await act(() => drag.onPanResponderRelease!({} as never, { dy: -20 } as never));
+  await act(() => drag.onDeactivate({ translationY: -20 }));
   expect(plays()).toHaveLength(0);
-  await act(() => drag.onPanResponderRelease!({} as never, { dy: -100 } as never));
+  await act(() => drag.onDeactivate({ translationY: -100 }));
   await waitFor(() => expect(plays()).toHaveLength(1));
   expect(plays()[0][1]).toEqual(expect.objectContaining({ body: JSON.stringify({ ...card, signal: null }) }));
 });

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View,
   useWindowDimensions } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Reanimated from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActionButton from './ActionButton';
 import { LastTrickButton, PlayerBadge, ScoreBoard, TrumpBadge } from './Hud';
@@ -41,8 +43,8 @@ function HandCard({ card, index, count, width, step, selected, legal, disabled, 
   }, [lift, reduced, selected]);
   const offset = index - (count - 1) / 2;
   return (
-    <Animated.View {...drag.handlers} style={[styles.handSlot, { left: index * step, width, height: width / 0.63,
-      zIndex: selected ? 20 : index, transform: drag.offset.getTranslateTransform() }]}>
+    <GestureDetector gesture={drag.gesture}>
+    <Reanimated.View style={[styles.handSlot, { left: index * step, width, height: width / 0.63, zIndex: selected ? 20 : index }, drag.style]}>
     <Animated.View style={[styles.fill, { transform: [
         { translateY: Animated.add(entry.interpolate({ inputRange: [0, 1], outputRange: [90, offset * offset * 0.9] }),
           lift.interpolate({ inputRange: [0, 1], outputRange: [0, -20] })) },
@@ -59,7 +61,8 @@ function HandCard({ card, index, count, width, step, selected, legal, disabled, 
         {!legal && !disabled && <View pointerEvents="none" style={styles.unplayable} />}
       </Pressable>
     </Animated.View>
-    </Animated.View>
+    </Reanimated.View>
+    </GestureDetector>
   );
 }
 
