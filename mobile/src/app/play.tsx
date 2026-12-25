@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ActionButton from '@/components/ActionButton';
+import Entrance from '@/components/Entrance';
 import FitScreen from '@/components/FitScreen';
 import NewGameMenu from '@/components/NewGameMenu';
 import OffsetPressable from '@/components/OffsetPressable';
@@ -38,7 +39,8 @@ function RoomCard({ room, index, label, me, disabled, onPress }: {
     : room.players.map((p) => p.userId === me ? 'Tu' : displayName(p.user.username))
       .sort((a, b) => Number(b === 'Tu') - Number(a === 'Tu')).join(', ');
   return (
-    <OffsetPressable radius={10} disabled={disabled} onPress={onPress} style={styles.roomSlot}
+    <Entrance index={index} style={styles.roomSlot}>
+    <OffsetPressable radius={10} disabled={disabled} onPress={onPress}
       accessibilityLabel={room.isPractice ? `${label} ${room.code}, ${names}` : `${label} ${room.code}, ${room.players.length} su 4: ${names}`}>
       <View style={[styles.room, { backgroundColor: roomColors[index % roomColors.length] }, disabled && styles.roomDisabled]}>
         <View style={styles.roomText}>
@@ -49,6 +51,7 @@ function RoomCard({ room, index, label, me, disabled, onPress }: {
         <Text style={styles.roomAction}>{label.toUpperCase()} ›</Text>
       </View>
     </OffsetPressable>
+    </Entrance>
   );
 }
 

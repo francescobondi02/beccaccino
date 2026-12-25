@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
@@ -10,7 +10,6 @@ import useCloseOrHome from '@/hooks/useCloseOrHome';
 
 export default function AccountScreen() {
   const { state, login, register, logout, retry } = useSession();
-  const router = useRouter();
   const { width, height, fontScale } = useWindowDimensions();
   const stacked = width < height || width < 560 || fontScale >= 1.4;
   const [registering, setRegistering] = useState(false);
@@ -28,11 +27,13 @@ export default function AccountScreen() {
     void (registering ? register : login)(username, secret);
   };
 
+  // Signed-in users see their profile, not this login sheet.
+  if (state.status === 'signedIn') return <Redirect href="/profile" />;
+
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Sheet onClose={close} width={640} title={state.status === 'loading' ? 'Il tuo account'
-        : state.status === 'signedIn' ? `Sei dentro, ${state.user.username}.`
-          : state.status === 'error' ? 'Ritroviamo il collegamento.' : 'Il tuo socio ti aspetta.'}>
+        : state.status === 'error' ? 'Ritroviamo il collegamento.' : 'Il tuo socio ti aspetta.'}>
             {state.status === 'loading' ? (
               <View accessible accessibilityRole="progressbar" accessibilityLabel="Verifica dell’account in corso" accessibilityState={{ busy: true }} style={styles.loading}>
                 <ActivityIndicator accessible={false} color={colors.primary} />
@@ -74,13 +75,6 @@ export default function AccountScreen() {
                     <Text style={styles.linkText}>{registering ? 'Accedi' : 'Registrati'}</Text></Text>
                 </Pressable>
               </>}
-              {state.status === 'signedIn' && <>
-                <Text style={shared.body}>Tutto pronto. Il tavolo ti aspetta: tre bot allenati e una presa da vincere.</Text>
-                <View style={styles.row}>
-                  <View style={styles.grow}><ActionButton bolt label="Gioca" onPress={() => router.replace('/play')} /></View>
-                  <ActionButton secondary label="Esci dall’account" onPress={() => { void logout(); }} />
-                </View>
-              </>}
               {state.status === 'error' && <>
                 <ActionButton label="Riprova il collegamento" onPress={retry} />
                 <ActionButton secondary label="Rimuovi la sessione salvata" onPress={() => { void logout(); }} />
@@ -110,7 +104,5 @@ const styles = StyleSheet.create({
   visibilityLabel: { color: colors.primary, fontSize: 13, fontWeight: '800' },
   link: { minHeight: 44, justifyContent: 'center' },
   linkText: { color: colors.primary, fontWeight: '800', textDecorationLine: 'underline' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  grow: { flex: 1 },
   loading: { alignItems: 'center', gap: 16, paddingVertical: 24 },
 });

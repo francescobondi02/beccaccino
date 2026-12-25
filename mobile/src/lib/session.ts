@@ -131,13 +131,13 @@ export async function readSessionCredentials(backendUrl: string | undefined): Pr
 }
 
 export async function sessionRequest(
-  path: string, signal: AbortSignal, body?: unknown, timeoutMs?: number,
+  path: string, signal: AbortSignal, body?: unknown, timeoutMs?: number, method?: 'DELETE',
 ): Promise<unknown> {
   const credentials = await readSessionCredentials(process.env.EXPO_PUBLIC_BACKEND_URL);
   if (!credentials) throw new SessionHttpError(401);
   if (signal.aborted) throw new Error('Richiesta interrotta.');
   return request(credentials.origin, path, signal, {
-    method: body === undefined ? 'GET' : 'POST',
+    method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers: { Authorization: `Bearer ${credentials.token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }, timeoutMs);

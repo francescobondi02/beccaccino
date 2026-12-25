@@ -29,7 +29,7 @@ function Bubble({ index, open, fade, tint, icon, label, a11y, disabled, onPress,
   return (
     <Animated.View pointerEvents="box-none" style={[styles.bubbleSlot, { right: 4 - dx, bottom: 4 - dy, width: width ? CODE_WIDTH : BUBBLE,
       opacity: width ? stagger(0, 1) : Animated.multiply(stagger(0, 1), fade),
-      transform: [{ translateX: stagger(-dx, 0) }, { translateY: stagger(-dy, 0) }, { scale: width ? stagger(0.001, 1) : Animated.multiply(stagger(0.001, 1), fade.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] })) }] }]}>
+      transform: [{ translateX: stagger(-dx, 0) }, { translateY: stagger(-dy, 0) }, { rotate: open.interpolate({ inputRange: [lag, 1], outputRange: ['-75deg', '0deg'], extrapolateLeft: 'clamp' }) }, { scale: width ? stagger(0.001, 1) : Animated.multiply(stagger(0.001, 1), fade.interpolate({ inputRange: [0, 1], outputRange: [0.001, 1] })) }] }]}>
       <Animated.View style={{ position: 'absolute', right: 0, width: width ?? BUBBLE, height: BUBBLE }}>
         <Pressable accessibilityRole="button" accessibilityLabel={a11y} disabled={disabled || !!children} onPress={onPress}
           style={StyleSheet.absoluteFill}>
@@ -56,13 +56,14 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
   const [code, setCode] = useState('');
   const [keyboard, setKeyboard] = useState(0);
   const [open] = useState(() => new Animated.Value(0));
+  const [squish] = useState(() => new Animated.Value(1));
   const [codeWidth] = useState(() => new Animated.Value(BUBBLE));
   const [fade] = useState(() => new Animated.Value(1));
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (reduced) { open.setValue(opened ? 1 : 0); return; }
-    const animation = Animated.spring(open, { toValue: opened ? 1 : 0, damping: opened ? 8.5 : 15, stiffness: opened ? 120 : 190, mass: 0.9, useNativeDriver: true });
+    const animation = Animated.spring(open, { toValue: opened ? 1 : 0, damping: opened ? 6.5 : 15, stiffness: opened ? 140 : 190, mass: 0.9, useNativeDriver: true });
     animation.start(({ finished }) => { if (finished && !opened) setMounted(false); });
     return () => animation.stop();
   }, [open, opened, reduced]);
@@ -120,10 +121,14 @@ export default function NewGameMenu({ create, practice, onJoin, busy }: {
           </Bubble>
         </View>}
         <Pressable accessibilityRole="button" accessibilityLabel="Nuova partita" accessibilityState={{ expanded: opened }} onPress={toggle}
+          onPressIn={() => Animated.spring(squish, { toValue: 0.82, damping: 12, stiffness: 400, useNativeDriver: true }).start()}
+          onPressOut={() => Animated.spring(squish, { toValue: 1, damping: 5, stiffness: 260, useNativeDriver: true }).start()}
           style={styles.fabHit}>
-          <GlassSurface interactive solid tint={colors.primary} style={styles.fab}>
-            <Animated.View style={[styles.center, { transform: [{ rotate: spin }] }]}><PlusIcon size={32} color={colors.ink} /></Animated.View>
-          </GlassSurface>
+          <Animated.View style={{ transform: [{ scale: squish }] }}>
+            <GlassSurface interactive solid tint={colors.primary} style={styles.fab}>
+              <Animated.View style={[styles.center, { transform: [{ rotate: spin }] }]}><PlusIcon size={32} color={colors.ink} /></Animated.View>
+            </GlassSurface>
+          </Animated.View>
         </Pressable>
       </GlassGroup>
     </>

@@ -20,6 +20,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="index" options={{ title: 'BECCA' }} />
           <Stack.Screen name="account" options={{ title: 'Il tuo account', ...sheet }} />
+          <Stack.Screen name="profile" options={{ title: 'Il mio profilo' }} />
           <Stack.Screen name="play" options={{ title: 'Gioca' }} />
           <Stack.Screen name="room/[code]" options={{ title: 'Stanza', gestureEnabled: false }} />
           <Stack.Screen name="game/[code]" options={{ gestureEnabled: false }} />

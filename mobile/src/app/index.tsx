@@ -49,7 +49,7 @@ export default function HomeScreen() {
               <SoundToggle />
               <Pressable accessibilityRole="button" disabled={session.status === 'loading'}
                 accessibilityLabel={signedIn ? `Account di ${session.user.username}` : 'Accedi'}
-                onPress={() => { touchFeedback(); playSound('tap'); router.navigate('/account'); }}
+                onPress={() => { touchFeedback(); playSound('tap'); router.navigate(signedIn ? '/profile' : '/account'); }}
                 style={({ pressed }) => [styles.profile, !signedIn && styles.profileGuest, pressed && styles.pressed]}>
                 {signedIn && <View style={styles.avatar}><Text style={styles.avatarText}>{session.user.username.slice(0, 1).toUpperCase()}</Text></View>}
                 <Text numberOfLines={1} style={[styles.profileName, !signedIn && styles.profileNameGuest]}>{signedIn ? session.user.username : 'Accedi'}</Text>

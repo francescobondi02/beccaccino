@@ -1,13 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState, Pressable, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AccountScreen from '@/app/account';
 import { SessionProvider, useSession } from '@/context/SessionContext';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => false, replace: jest.fn() }) }));
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  return { useRouter: () => ({ canGoBack: () => false, replace: jest.fn() }), Redirect: ({ href }: { href: string }) => <Text>{`Redirect ${href}`}</Text> };
+});
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn(),
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only',
@@ -52,9 +55,9 @@ it('requires credentials, conceals the password, and waits for secure storage be
   await fireEvent.changeText(screen.getByLabelText('Password'), 'password');
   await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
   expect(screen.getByRole('progressbar')).toBeBusy();
-  expect(screen.queryByText('Sei dentro, Socio.')).toBeNull();
+  expect(screen.queryByText('Redirect /profile')).toBeNull();
   await act(() => finishSave());
-  expect(screen.getByText('Sei dentro, Socio.')).toBeOnTheScreen();
+  expect(screen.getByText('Redirect /profile')).toBeOnTheScreen();
 });
 
 it('switches to registration, creates the account, and switches back to login', async () => {
@@ -74,7 +77,7 @@ it('switches to registration, creates the account, and switches back to login', 
   await fireEvent.changeText(screen.getByLabelText('Password'), 'password');
   await fireEvent.press(screen.getByRole('button', { name: 'Registrati' }));
   expect(fetchMock).toHaveBeenLastCalledWith('https://becca.example/api/users/native/register', expect.anything());
-  expect(screen.getByText('Sei dentro, Socio.')).toBeOnTheScreen();
+  expect(screen.getByText('Redirect /profile')).toBeOnTheScreen();
 });
 
 it('shows incorrect credentials without pretending the session is authenticated', async () => {
@@ -85,19 +88,23 @@ it('shows incorrect credentials without pretending the session is authenticated'
   await fireEvent.press(screen.getByRole('button', { name: 'Accedi' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Nome utente o password non corretti.');
   expect(screen.getByLabelText('Password')).toHaveProp('value', '');
-  expect(screen.queryByRole('button', { name: 'Esci dall’account' })).toBeNull();
+  expect(screen.queryByText('Redirect /profile')).toBeNull();
 });
 
 it('restores a verified account, preserves it on logout failure, and allows retrying logout', async () => {
   jest.mocked(SecureStore.getItemAsync).mockResolvedValue(saved);
   fetchMock.mockResolvedValue({ ok: true, json: async () => user });
   jest.mocked(SecureStore.deleteItemAsync).mockRejectedValueOnce(new Error('Keychain locked'));
-  await renderAccount();
-  expect(screen.getByText('Sei dentro, Socio.')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Esci dall’account' }));
-  expect(screen.getByRole('alert')).toHaveTextContent(/rimuovere la sessione/);
-  expect(screen.getByText('Sei dentro, Socio.')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Esci dall’account' }));
+  function Profile() {
+    const { state, logout } = useSession();
+    return state.status === 'signedIn'
+      ? <Pressable accessibilityRole="button" onPress={() => void logout()}><Text>{`Esci ${state.user.username} ${state.message ?? ''}`}</Text></Pressable>
+      : <AccountScreen />;
+  }
+  await render(<SessionProvider><Profile /></SessionProvider>);
+  await fireEvent.press(screen.getByRole('button', { name: /^Esci Socio/ }));
+  expect(screen.getByRole('button', { name: /^Esci Socio .*rimuovere la sessione/ })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: /^Esci Socio/ }));
   expect(screen.getByRole('button', { name: 'Accedi' })).toBeDisabled();
   expect(SecureStore.deleteItemAsync).toHaveBeenCalledTimes(2);
 });
@@ -138,7 +145,7 @@ it('keeps saved credentials on network failure and supports explicit restoration
   expect(screen.getByRole('alert')).toHaveTextContent(/connessione/);
   expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Riprova il collegamento' }));
-  expect(screen.getByText('Sei dentro, Socio.')).toBeOnTheScreen();
+  expect(screen.getByText('Redirect /profile')).toBeOnTheScreen();
 });
 
 it('aborts restoration on unmount and ignores a late network response', async () => {
