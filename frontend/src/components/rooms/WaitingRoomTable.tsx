@@ -1,5 +1,6 @@
 import { Bot, Check, Plus } from "lucide-react";
 import type { RoomPlayer } from "@contract/rooms";
+import { BOT_TIER_LABELS, type SelectableBotTier } from "@/lib/botTiers";
 import { canTakeSeat, SEAT_PLACES, waitingRoomSeats } from "@/rooms/waitingRoomState";
 
 interface WaitingRoomTableProps {
@@ -36,15 +37,18 @@ export default function WaitingRoomTable({ players, currentUserId, hasBots, disa
         const spot = SPOTS[seat];
         if (player) {
           const mine = player.userId === currentUserId;
+          const bot = player.botModel !== null;
           return (
             <div key={seat} className="waiting-seat" data-spot={spot} data-team={team} data-me={mine} data-ready={player.isReady}
               data-testid={`seat-${seat}`}>
-              <span className="waiting-seat-avatar" aria-hidden="true">{initials(player.user.username)}</span>
+              <span className="waiting-seat-avatar" aria-hidden="true">{bot ? <Bot size={20} /> : initials(player.user.username)}</span>
               <span className="waiting-seat-text">
                 <span className="waiting-seat-name" title={player.user.username}>{player.user.username}</span>
                 <span className="waiting-seat-status">
-                  {player.isReady && <Check aria-hidden="true" size={13} />}
-                  {mine ? "Tu · " : ""}{player.isReady ? "Pronto" : "Non pronto"}
+                  {bot ? `Bot · ${BOT_TIER_LABELS[player.botModel as SelectableBotTier] ?? player.botModel}` : <>
+                    {player.isReady && <Check aria-hidden="true" size={13} />}
+                    {mine ? "Tu · " : ""}{player.isReady ? "Pronto" : "Non pronto"}
+                  </>}
                 </span>
               </span>
             </div>

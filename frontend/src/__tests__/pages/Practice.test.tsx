@@ -38,4 +38,16 @@ describe("Practice", () => {
     expect(screen.getByText("Bot socio")).toBeInTheDocument();
     expect(screen.getAllByText("Bot avversario")).toHaveLength(2);
   });
+
+  it("seats you at the bottom with the partner opposite, and shows the chosen difficulty on the bots", () => {
+    render(<MemoryRouter><Practice /></MemoryRouter>);
+    expect(screen.getByTestId("seat-0")).toHaveTextContent("alice");
+    expect(screen.getByTestId("seat-2")).toHaveTextContent("Bot socio");
+    expect(screen.getByTestId("seat-1")).toHaveTextContent("Bot avversario");
+    expect(screen.getByTestId("seat-3")).toHaveTextContent("Bot avversario");
+    expect(screen.getAllByText("Bot · Studente")).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Anziano al bar" }));
+    expect(screen.getAllByText("Bot · Anziano al bar")).toHaveLength(3);
+  });
 });

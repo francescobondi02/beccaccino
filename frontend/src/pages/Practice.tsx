@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Bot, Loader2, Users } from "lucide-react";
 import Header from "@/components/Header";
@@ -13,6 +11,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { handleActiveRoomConflict } from "@/lib/roomRedirect";
 import { BOT_TIER_LABELS, type SelectableBotTier } from "@/lib/botTiers";
 import CardsIcon from "@/components/CardsIcon";
+import WaitingRoomTable from "@/components/rooms/WaitingRoomTable";
+import type { BotTier } from "@contract/cards";
+import type { RoomPlayer } from "@contract/rooms";
 import "@/styles/waiting-room.css";
 
 const TIERS = Object.entries(BOT_TIER_LABELS).map(([tier, label]) => ({ tier: tier as SelectableBotTier, label }));
@@ -50,11 +51,16 @@ const Practice = () => {
     return <CardLoader label="Verifica sessione" />;
   }
 
-  const seats = [
-    { name: user.username, role: "Giocatore", team: 1, bot: false },
-    { name: "Bot socio", role: "Il tuo socio", team: 1, bot: true },
-    { name: "Bot avversario", role: "Avversario", team: 2, bot: true },
-    { name: "Bot avversario", role: "Avversario", team: 2, bot: true },
+  // You at the bottom, your partner opposite, the opponents on the sides: the table you are about to play.
+  const bot = (id: number, name: string, seat: number): RoomPlayer => ({
+    id, userId: id, seat, team: (seat % 2) as 0 | 1, isReady: true, botModel: selectedTier as BotTier, abandonedAt: null,
+    user: { id, username: name },
+  });
+  const players: RoomPlayer[] = [
+    { id: 0, userId: user.id, seat: 0, team: 0, isReady: true, botModel: null, abandonedAt: null, user: { id: user.id, username: user.username } },
+    bot(-1, "Bot avversario", 1),
+    bot(-2, "Bot socio", 2),
+    bot(-3, "Bot avversario", 3),
   ];
 
   return (
@@ -76,27 +82,7 @@ const Practice = () => {
               <h2 id="practice-players-title"><Users aria-hidden="true" />Chi c'è al tavolo</h2>
               <span className="text-sm text-muted-foreground">Giocatori: 4 / 4</span>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              {seats.map((seat, index) => (
-                <Card key={index} className={`circolo-surface ${seat.bot ? "" : "ring-2 ring-primary"}`}>
-                  <CardContent className="p-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center font-bold text-lg ${seat.bot ? "bg-secondary text-muted-foreground" : "bg-gradient-primary text-primary-foreground"}`}>
-                        {seat.bot ? <Bot className="h-6 w-6" aria-hidden="true" /> : seat.name.slice(0, 1).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="truncate font-semibold" title={seat.name}>{seat.name}</p>
-                          {!seat.bot && <Badge variant="secondary" className="text-xs">Tu</Badge>}
-                        </div>
-                        <p className="text-sm text-muted-foreground">{seat.role}</p>
-                        <Badge variant="outline" className="text-xs mt-1">Squadra {seat.team}</Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <WaitingRoomTable players={players} currentUserId={user.id} hasBots={false} onSit={() => undefined} />
           </section>
 
           <section aria-labelledby="practice-bots-title" className="waiting-room-bots">
