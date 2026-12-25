@@ -13,10 +13,10 @@ export PIP_INDEX_URL
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help dev stop reset logs test qr
+.PHONY: help dev stop reset logs test qr ios ios-release ios-dev
 
 help: ## Show this help
-	@awk -F':.*## ' '/^[a-z]+:.*## /{printf "  make %-6s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk -F':.*## ' '/^[a-z-]+:.*## /{printf "  make %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 dev: ## Build and start everything in the background, then print the URLs
 	docker compose up --build --detach --wait
@@ -30,6 +30,29 @@ qr: ## Print the Expo Go URL and QR code for the phone
 	@test -n "$(LAN_IP)" || echo "No LAN IP found: the phone cannot connect. Run: make dev LAN_IP=x.x.x.x"
 	@echo "Expo Go  exp://$(LAN_IP):8082"
 	-@docker compose exec mobile node -e "require('@expo/cli/build/src/utils/qr').printQRCode('exp://$(LAN_IP):8082').print()"
+
+# Native iOS builds run on the Mac itself (Xcode, CocoaPods, Node), not in Docker. Choose the simulator with `make ios SIM="iPhone 16"` or SIM_ID.
+SIM ?= iPhone 17
+# Names repeat across iOS runtimes: use the first match, or pass SIM_ID=<udid> (see `xcrun simctl list devices`).
+SIM_ID ?= $(shell xcrun simctl list devices available | awk -v name="$(SIM)" 'index($$0, "    " name " \050") == 1 {match($$0, /[0-9A-F]{8}-[0-9A-F-]{27}/); print substr($$0, RSTART, RLENGTH); exit}')
+BUNDLE_ID = com.beccaccino.mobile.dev
+IOS_BOOT = test -n "$(SIM_ID)" || { echo "No simulator named $(SIM). Pass SIM=... or SIM_ID=..."; exit 1; }; xcrun simctl boot $(SIM_ID) 2>/dev/null; true
+IOS_DEPS = test -d mobile/node_modules/react-native || (cd mobile && npm ci --no-audit --no-fund)
+
+ios: ios-release ## Same as ios-release
+
+ios-release: ## Build the Release app (production backend, no Metro) and open it in the simulator
+	@$(IOS_BOOT)
+	@$(IOS_DEPS)
+	cd mobile && env -u EXPO_PUBLIC_BACKEND_URL CI=1 npx expo run:ios --configuration Release --device $(SIM_ID) --no-bundler
+	@xcrun simctl launch $(SIM_ID) $(BUNDLE_ID) >/dev/null
+	@echo "Release app running on $(SIM), talking to production. Rebuild with make ios after code changes."
+
+ios-dev: ## Build the Debug dev client and open it; needs make dev (Metro on :8082, local backend)
+	@$(IOS_BOOT)
+	@$(IOS_DEPS)
+	cd mobile && CI=1 npx expo run:ios --configuration Debug --device $(SIM_ID) --port 8082
+	@echo "Dev client installed. If it asks for a server, use http://$(LAN_IP):8082"
 
 stop: ## Stop all containers, keep data
 	docker compose down

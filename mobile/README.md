@@ -9,11 +9,11 @@ the same REST and Socket.IO API. It needs a development build: Expo Go cannot ru
 
 1. Run `make dev` at the repository root. Metro runs in the `mobile` container
    (Node 26) on port 8082.
-2. Build and install the app once, on the Mac (Xcode, CocoaPods and `npm ci` in
-   `mobile/` on the host, outside Docker): `npx expo run:ios --device <simulator>`
-   for a development build, or add `--configuration Release` to try the release
-   build (it points at production unless `EXPO_PUBLIC_BACKEND_URL` is set, and
-   then must be HTTPS). Rebuild after changing native dependencies.
+2. Build and install the app on the Mac (Xcode, CocoaPods and Node on the host,
+   outside Docker). `make ios` builds the Release app (production backend, no
+   Metro) and opens it in the simulator. `make ios-dev` builds the development
+   build with hot reload against the local stack. Both accept `SIM="iPhone 16"`
+   or `SIM_ID=<udid>`. Rebuild after changing native dependencies.
 3. Open the app and connect it to Metro: `http://<LAN IP>:8082`.
 4. Log in with a seed user, for example `alice` with password `password`.
 
