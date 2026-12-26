@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-ro
 import { useAppUpdate } from "./hooks/useAppUpdate";
 import { useEdgeSwipeBack } from "./hooks/useEdgeSwipeBack";
 import { useTapFeedback } from "./hooks/useTapFeedback";
+import { ScreenBackContext } from "./hooks/useScreenBack";
 import { parentPath, screenDepth, screenKind, swipeBackEnabled, type ScreenKind } from "./lib/navigation";
 import CardLoader from "./components/CardLoader";
 import { ApiError } from "./lib/api";
@@ -64,7 +65,11 @@ function AnimatedRoutes() {
   const dragX = useMotionValue(0);
   const swiped = useRef(false);
   // Fetch the lobby early so the navbar never disappears behind a loading spinner.
-  useEffect(() => { void import("./pages/LobbyPage"); }, []);
+  useEffect(() => {
+    void import("./pages/LobbyPage");
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 800));
+    idle(() => { void import("./pages/Profile"); void import("./pages/Leaderboard"); void import("./pages/Practice"); void import("./pages/GameRoom"); void import("./pages/GameTable"); });
+  }, []);
 
   useEdgeSwipeBack(swipeBackEnabled(location.pathname), dragX, () => {
     swiped.current = true;
@@ -95,12 +100,14 @@ function AnimatedRoutes() {
             key={location.pathname}
             className="screen"
             data-kind={screenKind(location.pathname)}
+            data-back={ctx.back}
             custom={ctx}
             variants={screen}
             initial="initial"
             animate="animate"
             exit="exit"
           >
+            <ScreenBackContext.Provider value={ctx.back}>
             <Suspense fallback={<CardLoader />}>
               <Routes location={location}>
                 <Route path="/" element={<LandingPage />} />
@@ -113,6 +120,7 @@ function AnimatedRoutes() {
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
+            </ScreenBackContext.Provider>
           </motion.div>
         </AnimatePresence>
       </motion.div>

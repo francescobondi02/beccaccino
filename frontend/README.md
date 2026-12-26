@@ -40,6 +40,10 @@ The table, HUD and pages copy the native look (`styles/phone.css`, landscape tou
 stadium felt with the native texture (`public/images/table-felt.png`), round team-ringed avatars with name
 plates, a fanned hand, the tilted NOI/LORO shields, the trump card with its ribbon, a fixed one-screen
 result, a two-column profile and login sheet, a table-shaped "Ultima presa" and compact dialogs. Desktop and tablet keep the arcade layout.
+A table row on Gioca is clickable all over (the row forwards the press to its action), the briscola in the
+HUD is the suit symbol only, and the connection notice is a small icon on the felt that never covers a button.
+Profile and ranking read through React Query, so returning to them shows cached numbers with no skeleton, and a
+screen you go back to does not replay its entrance (`hooks/useScreenBack.ts`).
 Layouts below 768 px wide still work for narrow desktop windows.
 
 ## Run

@@ -149,25 +149,32 @@
   .arcade-live-rooms.space-y-6 > * + * { margin-top: 10px; }
   .arcade-rooms-heading { padding-bottom: 8px; border-bottom: 0; }
   .arcade-rooms-heading h2 { color: hsl(var(--primary)); font-size: 18px; font-style: italic; text-transform: uppercase; }
-  html[data-ui="arcade"] .arcade-room-scroll { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; max-height: none; overflow: visible; padding: 0; }
-  html[data-ui="arcade"] .arcade-room-scroll > div { display: contents; }
-  html[data-ui="arcade"] .arcade-room-scroll h3 { grid-column: 1 / -1; margin: 6px 0 0; }
-  html[data-ui="arcade"] .arcade-room-scroll > div > * { margin: 0; }
-  .arcade-room-row { --tint: hsl(var(--primary)); grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; min-height: 56px; padding: 8px 14px; border: 2px solid hsl(240 15% 8%); border-radius: 10px; background: var(--tint); color: hsl(240 15% 8%); animation: room-rise .5s cubic-bezier(.34, 1.4, .64, 1) both; }
-  .arcade-room-row:nth-of-type(3n + 2) { --tint: hsl(var(--accent)); }
-  .arcade-room-row:nth-of-type(3n) { --tint: hsl(260 100% 75%); }
-  .arcade-room-row:nth-of-type(2) { animation-delay: 60ms; }
-  .arcade-room-row:nth-of-type(3) { animation-delay: 120ms; }
-  .arcade-room-row:nth-of-type(n + 4) { animation-delay: 180ms; }
-  .arcade-room-icon, .arcade-room-availability { display: none; }
-  .arcade-room-code strong { color: hsl(240 15% 8%); font-size: 20px; }
-  .arcade-room-badge, .arcade-room-players, .arcade-room-seats { border-color: currentColor; color: hsl(240 15% 8%); }
-  .arcade-room-seats i { border-color: hsl(240 15% 8%); }
+  /* The tables: two wide columns of ticket cards that fill the screen, grouped by what they are. */
+  html[data-ui="arcade"] .arcade-room-scroll { display: block; columns: 2; column-gap: 14px; max-height: none; overflow: visible; padding: 0; }
+  html[data-ui="arcade"] .arcade-room-scroll > div { display: block; margin: 0 0 14px; break-inside: avoid; }
+  html[data-ui="arcade"] .arcade-room-scroll h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+  html[data-ui="arcade"] .arcade-room-scroll > div > .arcade-room-row + .arcade-room-row { margin-top: 10px; }
+  .arcade-room-row { --tint: hsl(var(--primary)); grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id cta" "cap cta"; gap: 6px 14px; min-height: 84px; padding: 12px 16px; border: 2px solid hsl(240 15% 8%); border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--tint) 100%, white 14%), var(--tint) 55%); color: hsl(240 15% 8%); box-shadow: 4px 4px 0 hsl(240 15% 8%); transition: transform .16s cubic-bezier(.34, 1.56, .64, 1), box-shadow .16s; animation: room-rise .5s cubic-bezier(.34, 1.4, .64, 1) both; }
+  .arcade-room-row:active:not(:has(button:disabled)) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 hsl(240 15% 8%); }
+  .arcade-room-row[data-tone="open"] { --tint: hsl(72 100% 63%); }
+  .arcade-room-row[data-tone="live"] { --tint: hsl(327 100% 73%); }
+  .arcade-room-row[data-tone="paused"] { --tint: hsl(260 100% 76%); }
+  .arcade-room-row:has(button:disabled) { filter: saturate(.55) brightness(.85); box-shadow: 2px 2px 0 hsl(240 15% 8%); }
+  .arcade-room-identity { grid-area: id; gap: 10px; }
+  .arcade-room-icon { display: grid; width: 40px; height: 40px; border: 2px solid hsl(240 15% 8%); border-radius: 12px; background: hsl(240 15% 8%); color: var(--tint); }
+  .arcade-room-icon svg { width: 20px; height: 20px; }
+  .arcade-room-code strong { color: hsl(240 15% 8%); font-size: 26px; line-height: 1; letter-spacing: .02em; }
+  .arcade-room-badge { padding: 1px 8px; border: 2px solid hsl(240 15% 8%); border-radius: 999px; color: hsl(240 15% 8%); font-size: 10px; font-weight: 900; }
+  .arcade-room-players { margin-top: 3px; overflow: hidden; color: hsl(240 15% 8% / .8); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .arcade-room-capacity { grid-area: cap; display: flex; align-items: center; gap: 10px; }
+  .arcade-room-seats { gap: 4px; color: hsl(240 15% 8%); font-size: 12px; font-weight: 800; }
+  .arcade-room-seats i { width: 14px; height: 14px; border: 2px solid hsl(240 15% 8%); border-radius: 50%; }
   .arcade-room-seats i[data-filled] { background: hsl(240 15% 8%); }
-  .arcade-room-seats span { display: none; }
-  .arcade-room-action button { width: auto; min-height: 44px; padding-inline: 8px; border: 0; background: none; color: hsl(240 15% 8%); font-size: 13px; font-style: italic; font-weight: 900; text-transform: uppercase; box-shadow: none; }
-  .arcade-room-action { grid-column: auto; }
-  .arcade-room-action button svg { display: none; }
+  .arcade-room-seats span { margin-left: 4px; }
+  .arcade-room-availability { margin: 0; color: hsl(240 15% 8%); font-size: 11px; font-weight: 900; text-transform: uppercase; }
+  .arcade-room-action { grid-area: cta; align-self: stretch; display: grid; place-items: center; }
+  .arcade-room-action button { width: auto; min-height: 44px; padding: 0 16px; border: 2px solid hsl(240 15% 8%); border-radius: 999px; background: hsl(240 15% 8%); color: var(--tint); font-size: 13px; font-style: italic; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; box-shadow: none; }
+  .arcade-room-action button svg { display: inline; width: 16px; height: 16px; }
 
   /* Waiting room, like the native screen: title, the four-seat table, the code ticket and bots on the side, one footer. */
   html[data-ui="arcade"] .waiting-room-main { display: grid; min-height: 100dvh; grid-template-columns: minmax(0, 1fr) 252px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "title invite" "table side" "foot foot"; gap: 8px 16px; padding: 60px calc(var(--safe-r) + 12px) calc(max(var(--safe-b), 8px) + 4px) calc(var(--safe-l) + 12px); max-width: none; }
@@ -263,12 +270,12 @@
 }
 
 /* ───────── Native look: the table, the HUD and the pages copy the mobile app ───────── */
-.game-seat-bot, .hud-trump-card, .trump-round { display: none; }
+.game-seat-bot, .trump-round { display: none; }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   /* Felt: a full-bleed stadium with the native texture, a lime inner rail and the BECCA! watermark. */
   html[data-ui="arcade"] .arcade-game-page { background: hsl(240 11% 7%); }
-  html[data-ui="arcade"] .arcade-game-page > div.pointer-events-none { display: none; }
+  html[data-ui="arcade"] .arcade-game-page > div.pointer-events-none.absolute.inset-0 { display: none; }
   html[data-ui="arcade"] .arcade-game-page .arcade-game-layout > div:first-child { inset: calc(var(--safe-t) + 8px) calc(var(--safe-r) + 56px) calc(max(var(--safe-b), 0px) + 18px) calc(var(--safe-l) + 56px); }
   html[data-ui="arcade"] .arcade-game-page .arcade-arena { border: 5px solid #7241c6; border-radius: 999px; background: #302045 url("/images/table-felt.png") center / cover; box-shadow: 0 0 22px hsl(260 100% 70% / .4); overflow: visible; }
   html[data-ui="arcade"] .arcade-game-page .arcade-arena::before { position: absolute; inset: 9px; content: ""; border: 1px solid hsl(72 100% 63% / .44); border-radius: 999px; pointer-events: none; }
@@ -304,9 +311,10 @@
   /* HUD: trump card with a ribbon at the top left, tilted team shields and round buttons at the top right. */
   html[data-ui="arcade"] .arcade-game-page [data-testid="briscola-panel"] { top: calc(var(--safe-t) + 6px); left: calc(var(--safe-l) + 8px); padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
   .arcade-game-page [data-testid="briscola-panel"] > div { flex-direction: column; align-items: center; gap: 0; }
-  .arcade-game-page [data-testid="briscola-panel"] .trump-seme, .arcade-game-page [data-testid="briscola-panel"] .trump-label { display: none; }
-  .arcade-game-page [data-testid="briscola-panel"] .hud-trump-card { display: block; width: 40px; height: 63px; border: 2px solid hsl(var(--primary)); border-radius: 6px; background: #fffef8; object-fit: contain; rotate: 8deg; box-shadow: 3px 3px 0 hsl(260 100% 69%); }
-  .arcade-game-page [data-testid="briscola-panel"] .trump-name { margin: -8px auto 0; padding: 1px 8px; border: 2px solid hsl(240 15% 8%); border-radius: 6px; background: hsl(260 100% 69%); color: hsl(var(--foreground)); font-size: 11px; font-style: italic; font-weight: 900; text-transform: uppercase; rotate: -3deg; text-align: center; }
+  .arcade-game-page [data-testid="briscola-panel"] .trump-label { display: none; }
+  /* The briscola is the suit symbol only, never a card. */
+  .arcade-game-page [data-testid="briscola-panel"] .trump-seme { width: 46px; height: 46px; filter: drop-shadow(2px 3px 0 hsl(240 15% 8%)) drop-shadow(0 0 10px hsl(260 100% 69% / .5)); }
+  .arcade-game-page [data-testid="briscola-panel"] .trump-name { margin: -6px auto 0; padding: 1px 8px; border: 2px solid hsl(240 15% 8%); border-radius: 6px; background: hsl(260 100% 69%); color: hsl(var(--foreground)); font-size: 11px; font-style: italic; font-weight: 900; text-transform: uppercase; rotate: -3deg; text-align: center; }
   .arcade-game-page [data-testid="briscola-panel"] .trump-round { display: block; margin-top: 3px; color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 900; letter-spacing: .04em; text-align: center; }
 
   html[data-ui="arcade"] .arcade-game-page > .container.inset-x-0 { z-index: 31; position: absolute; inset: calc(var(--safe-t) + 6px) calc(var(--safe-r) + 154px) auto auto; display: block; width: auto; max-width: none; margin: 0; padding: 0; }
@@ -470,5 +478,33 @@
   .arcade-rooms-heading { display: contents; }
   .arcade-rooms-heading > div:first-child { display: none; }
   .arcade-room-scroll h3 { color: hsl(var(--primary)); font-size: 16px; font-style: italic; text-transform: uppercase; letter-spacing: -.02em; }
-  .arcade-room-scroll h3 svg { display: none; }
+}
+
+/* A screen you went back to does not replay its entrance. */
+.screen[data-back="true"] :is(.arcade-dashboard-hero, .arcade-stat, .arcade-podium-card, .arcade-room-row, .card-loader-card) { animation: none !important; }
+
+/* The connection notice never blocks a tap; on a phone it is a small chip, not a bar over the buttons. */
+.connection-banner { pointer-events: none; }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  /* Just a small icon chip in the free corner; the text stays for screen readers. */
+  .connection-banner { top: calc(var(--safe-t) + 100px) !important; right: auto !important; left: calc(var(--safe-l) + 10px) !important; width: 34px; height: 34px; padding: 0 !important; justify-content: center; border-radius: 50%; font-size: 0 !important; }
+  .connection-banner svg { width: 18px; height: 18px; }
+}
+
+/* ───────── "Ultima presa": the previous trick as a piece of the same felt table ───────── */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  html[data-ui="arcade"] [role="dialog"]:has(.last-trick-cards) { position: fixed; width: min(520px, calc(100vw - 2 * max(var(--safe-l), var(--safe-r), 12px))); padding: 10px 20px 14px; overflow: visible; border: 5px solid #7241c6; border-radius: 44px; background: #302045 url("/images/table-felt.png") center / cover; box-shadow: 0 0 26px hsl(260 100% 70% / .45), 0 20px 50px hsl(240 15% 4% / .7); }
+  [role="dialog"]:has(.last-trick-cards)::after { position: absolute; z-index: 0; inset: 8px; content: ""; border: 1px solid hsl(72 100% 63% / .44); border-radius: 36px; pointer-events: none; }
+  [role="dialog"]:has(.last-trick-cards) > :not(button) { position: relative; z-index: 1; }
+  [role="dialog"]:has(.last-trick-cards) > div:first-child h2 { margin: 0; color: hsl(var(--primary)); font-size: 22px !important; font-style: italic; letter-spacing: -.04em; text-shadow: 2px 2px 0 hsl(260 100% 69% / .5); text-transform: uppercase; }
+  [role="dialog"]:has(.last-trick-cards) > button { position: absolute; z-index: 2; top: 12px; right: 18px; width: 40px; height: 40px; border: 2px solid hsl(240 15% 8%); border-radius: 50%; background: hsl(var(--card)); box-shadow: 2px 2px 0 hsl(240 15% 8%); opacity: 1; }
+  html[data-ui="arcade"] .last-trick-cards { height: 262px; }
+  .last-trick-card[data-position="bottom"] { top: 136px; }
+  .last-trick-card[data-position="left"], .last-trick-card[data-position="right"] { top: 70px; }
+  .last-trick-card .circolo-card { border: 2px solid hsl(0 0% 100% / .95); border-radius: 7px; box-shadow: 0 4px 0 hsl(260 45% 10% / .5), 0 10px 16px -6px hsl(260 45% 5% / .7); }
+  .last-trick-card > span:not(.last-trick-crown) { padding: 1px 10px; border: 2px solid hsl(240 15% 8%); border-radius: 8px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 11px !important; font-weight: 800; }
+  .last-trick-card[data-winner="true"] > span:not(.last-trick-crown) { background: hsl(var(--primary)); color: hsl(240 15% 8%); }
+  .last-trick-card[data-position="left"] .circolo-card, .last-trick-card[data-position="right"] .circolo-card { rotate: 0deg; }
+  .last-trick-card[data-position="left"] { left: calc(50% - 128px); }
+  .last-trick-card[data-position="right"] { left: calc(50% + 54px); }
 }

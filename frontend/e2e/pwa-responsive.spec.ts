@@ -10,9 +10,12 @@ const room = {
   })),
 };
 
+let socketsDown = false;
 test.beforeEach(async ({ page }) => {
+  socketsDown = false;
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.routeWebSocket(/\/socket\.io\//, (socket) => {
+    if (socketsDown) return;
     socket.send('0{"sid":"pwa-test","upgrades":[],"pingInterval":60000,"pingTimeout":60000}');
     socket.onMessage((message) => {
       if (message === "40") socket.send('40{"sid":"pwa-test"}');
@@ -205,7 +208,7 @@ for (const viewport of phones) {
       await withIsland(page);
       await expect(page.getByText("MIATAV")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
-      await touchScroll(page, 900);
+      for (let swipe = 0; swipe < 4; swipe++) await touchScroll(page, 900);
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
       await expect(page.getByText("AB7CDE")).toBeInViewport();
       await page.screenshot({ path: testInfo.outputPath("gioca-scrolled.png") });
@@ -357,6 +360,72 @@ for (const viewport of phones) {
         await page.waitForTimeout(400);
         await expect(page).toHaveURL(new RegExp(`${path}$`));
       }
+    });
+
+    test("the connection notice never blocks the game menu", async ({ page }) => {
+      socketsDown = true;
+      const posts: string[] = [];
+      await page.route("**/api/**", (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (route.request().method() === "POST") { posts.push(path); return route.fulfill({ json: {} }); }
+        route.fulfill({ json: path.endsWith("/me") ? { id: 1, username: "Giulia" } : withCurrentServerTime(gameState({
+          isPractice: true, myHand: hand, playableCards: hand, trick: { number: 1, cards: [] },
+          turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        })) });
+      });
+      await page.goto("/game/ROOM");
+      await expect(page.locator(".connection-banner")).toBeVisible();
+      const menu = (await page.getByTestId("game-menu-button").boundingBox())!;
+      const point = { x: menu.x + menu.width / 2, y: menu.y + menu.height / 2 };
+      expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-testid=game-menu-button]") !== null, point)).toBe(true);
+      await page.touchscreen.tap(point.x, point.y);
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.waitForTimeout(150); // the menu is placed on its first frame
+      const item = (await page.getByTestId("pause-practice-button").boundingBox())!;
+      await page.touchscreen.tap(item.x + item.width / 2, item.y + item.height / 2);
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+      const confirm = (await page.getByRole("alertdialog").getByRole("button").last().boundingBox())!;
+      await page.touchscreen.tap(confirm.x + confirm.width / 2, confirm.y + confirm.height / 2);
+      await expect.poll(() => posts.some((path) => path.endsWith("/pause"))).toBe(true);
+    });
+
+    test("the briscola is the suit only, never a card", async ({ page }) => {
+      await mockGame(page, { myHand: hand, playableCards: hand, trick: { number: 1, cards: [] }, turn: null });
+      await page.goto("/game/ROOM");
+      const panel = page.getByTestId("briscola-panel");
+      await expect(panel.locator("img")).toHaveCount(1);
+      await expect(panel.locator("img")).toHaveAttribute("src", /\/images\/semi\/spade_seme\.png/);
+    });
+
+    test("an open table is clickable all over, not only on its button", async ({ page }) => {
+      const open = { ...room, id: 21, code: "OPEN77", players: room.players.slice(0, 2) };
+      await page.route("**/api/rooms/available", (route) => route.fulfill({ json: { availableRooms: [open], activeGames: [] } }));
+      const joined: string[] = [];
+      await page.route("**/api/rooms/OPEN77/join", (route) => { joined.push("OPEN77"); return route.fulfill({ json: { ...open, code: "OPEN77" } }); });
+      await page.route("**/api/rooms/OPEN77", (route) => route.fulfill({ json: open }));
+      await page.goto("/lobby");
+      const row = page.getByRole("article", { name: "Stanza OPEN77" });
+      await expect(row).toBeVisible();
+      const box = (await row.boundingBox())!;
+      // A tap on the code, far from the "Entra" button.
+      await page.touchscreen.tap(box.x + 40, box.y + box.height / 2);
+      await expect.poll(() => joined.length).toBe(1);
+    });
+
+    test("going back and returning to a screen does not replay or reload it", async ({ page }) => {
+      await page.goto("/profile");
+      await expect(page.getByRole("heading", { name: "I tuoi numeri." })).toBeVisible();
+      await page.getByRole("button", { name: "Indietro" }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.locator(".screen")).toHaveCount(1);
+      // The landing page you go back to is already there: no entrance fade.
+      expect(await page.locator(".club-hero-copy").evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
+      await page.goto("/lobby");
+      await page.getByRole("button", { name: "Menu account" }).tap();
+      await page.getByRole("menuitem", { name: /Profilo/ }).tap();
+      // Cached numbers: no skeleton and no entrance animation on the second visit.
+      await expect(page.getByRole("heading", { name: "I tuoi numeri." })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Caricamento statistiche" })).toHaveCount(0);
     });
 
     test("last trick and game menu stay on screen", async ({ page }) => {
