@@ -237,3 +237,27 @@
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
   html[data-ui="arcade"] .waiting-room-bots .waiting-room-section-heading { display: none; }
 }
+
+/* Dragging a hand card onto the table (all pointers). */
+.arcade-drop-zone { position: absolute; z-index: 5; left: 50%; top: 42%; display: grid; width: min(420px, 60%); height: 38%; min-height: 96px; place-items: center; border: 2px dashed hsl(var(--primary) / .75); border-radius: 22px; background: hsl(var(--primary) / .1); transform: translate(-50%, -50%); pointer-events: none; animation: drop-zone-in .2s ease-out; }
+.arcade-drop-zone span { color: hsl(var(--primary)); font-size: 12px; font-weight: 900; font-style: italic; letter-spacing: .12em; }
+@keyframes drop-zone-in { from { opacity: 0; scale: .92; } }
+[data-testid="player-hand"] [data-dragging="true"] { box-shadow: 0 0 0 3px hsl(var(--primary)), 0 24px 36px -8px hsl(260 45% 5% / .8) !important; transition: none !important; cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .arcade-drop-zone { animation: none; } }
+
+/* A screen is an opaque card, so the stack reads like the native one while pages overlap. */
+.screen { min-height: 100dvh; background: hsl(var(--background)); }
+.screen[data-kind="push"] { box-shadow: -18px 0 40px hsl(240 15% 4% / .55); }
+.screen[data-kind="sheet"] { box-shadow: 0 -18px 40px hsl(240 15% 4% / .55); }
+
+/* Long press on a hand card peeks at it, big and centred. */
+.card-zoom { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; background: hsl(240 15% 4% / .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: none; animation: card-zoom-in .22s cubic-bezier(.34, 1.56, .64, 1); }
+.card-zoom > * { box-shadow: 0 24px 60px hsl(0 0% 0% / .6) !important; }
+@keyframes card-zoom-in { from { opacity: 0; scale: .8; } }
+@media (prefers-reduced-motion: reduce) { .card-zoom { animation: none; } }
+
+/* Every control squishes when pressed, on touch screens, without touching its own transform. */
+@media (pointer: coarse) {
+  :where(button, a[href], [role="menuitem"], [role="switch"], summary):not(:disabled):not([data-testid^="hand-card"]):active { scale: .96; }
+  :where(button, a[href], [role="menuitem"], summary) { transition: scale .14s cubic-bezier(.34, 1.56, .64, 1); }
+}

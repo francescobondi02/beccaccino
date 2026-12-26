@@ -566,6 +566,8 @@ test.describe("Arcade interface", () => {
     await expect(page.locator(".arcade-lobby").first()).toHaveCSS("transform", "none");
     await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
     await expect(page).toHaveURL("/");
+    // Both screens are on stage while the page slides; wait for the stack to settle.
+    await expect(page.locator(".screen")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   });
 
@@ -643,11 +645,13 @@ test.describe("Arcade interface", () => {
     }
     await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
     await expect(page).toHaveURL("/");
+    await expect(page.locator(".screen")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("NON È SOLO FORTUNA.");
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId("create-room-button")).toHaveCount(0);
     await page.locator(".arcade-bottom-note").getByRole("button", { name: "FAMMI GIOCARE" }).click();
     await expect(page).toHaveURL("/lobby");
+    await expect(page.locator(".screen")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath("rooms-page-1024.png"), fullPage: true });
     const codeInput = await page.getByTestId("room-code-input").boundingBox();

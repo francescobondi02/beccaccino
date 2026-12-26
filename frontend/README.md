@@ -31,6 +31,11 @@ Phones are played sideways, like the native app. The manifest asks for landscape
 "Ruota il telefono" screen. In landscape (`styles/phone.css`) the home and the
 table fill the screen without scrolling, the table is a full-screen stage, and
 vibration marks a picked card, a played card and your turn (Android only).
+Gestures copy the native app: drag a hand card up onto the table to play it (a short drag springs back),
+tap a card to select and tap again to play (touch only), long-press to peek at it, and swipe from the
+left edge to go back on Gioca and the practice page (not in a room or at the table). Screens stack like a
+native navigator: Gioca and the room push from the right, the profile and ranking rise from the bottom, the
+table fades up (`lib/navigation.ts`, `App.tsx`). Every touch on a control ticks and squishes.
 Layouts below 768 px wide still work for narrow desktop windows.
 
 ## Run

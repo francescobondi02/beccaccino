@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { useCardDrag } from "@/hooks/useCardDrag";
 
 type PlayingCardProps = {
   suit?: string;
@@ -13,6 +14,10 @@ type PlayingCardProps = {
   "aria-pressed"?: boolean;
   "data-dim"?: boolean;
   "data-match"?: boolean;
+  // Drag the card up onto the table to play it (resolves false to send it back).
+  onDragPlay?: () => Promise<boolean> | boolean;
+  onDragActiveChange?: (active: boolean) => void;
+  onHold?: (active: boolean) => void;
 };
 
 // Mappa suit DB (denara) -> nome file immagine (denari)
@@ -51,8 +56,13 @@ const PlayingCard = ({
   "aria-pressed": ariaPressed,
   "data-dim": dataDim,
   "data-match": dataMatch,
+  onDragPlay,
+  onDragActiveChange,
+  onHold,
 }: PlayingCardProps) => {
   const [imgError, setImgError] = useState(false);
+  const draggable = (Boolean(onDragPlay) || Boolean(onHold)) && !disabled;
+  const dragRef = useCardDrag<HTMLElement>({ enabled: draggable, onDrop: () => onDragPlay?.() ?? false, onActiveChange: onDragActiveChange, onHold });
 
   // Reset error state when card identity changes (prevents stale error from reused component)
   useEffect(() => {
@@ -71,6 +81,7 @@ const PlayingCard = ({
 
   return (
     <Component
+      ref={dragRef as never}
       type={onClick ? "button" : undefined}
       disabled={onClick ? disabled || !clickable : undefined}
       aria-label={onClick ? `Gioca ${value} di ${suitFile}` : undefined}
@@ -84,7 +95,7 @@ const PlayingCard = ({
         disabled && "opacity-40 grayscale cursor-not-allowed",
         className,
       )}
-      onClick={clickable && !disabled ? onClick : undefined}
+      onClick={clickable && !disabled ? (event) => { if ((event.currentTarget as HTMLElement).dataset.justDragged) return; onClick?.(); } : undefined}
       data-testid={dataTestId ?? `card-${suit}-${value}`}
       data-playable={clickable && !disabled ? "true" : "false"}
       data-dim={dataDim}

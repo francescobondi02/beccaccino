@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { useIsPresent } from "framer-motion";
 import { ChevronDown, ChevronLeft, User, LogOut, Trophy } from "lucide-react";
 import BeccaMark from "@/components/BeccaMark";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ import Skeleton from "@/components/Skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { parentPath } from "@/lib/navigation";
 import { InstallButton } from "@/components/Pwa";
 
 interface HeaderProps {
@@ -25,6 +27,8 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
   const { pathname } = useLocation();
   const { user, loading, logout } = useAuth();
   const username = user?.username;
+  // The navbar stays put while pages slide: the page that is leaving hands it over to the one arriving.
+  const present = useIsPresent();
 
   const handleNavigate = async (path: string) => {
     if (onBeforeNavigate && !(await onBeforeNavigate())) return;
@@ -47,7 +51,6 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
   };
 
   // Secondary screens get the native "Indietro": one level up, through the same leave-room guard.
-  const parentPath = pathname === "/lobby" || pathname === "/profile" || pathname === "/leaderboard" ? "/" : "/lobby";
 
   const getInitials = (name: string) => {
     return name
@@ -58,13 +61,15 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
       .slice(0, 2);
   };
 
+  if (!present) return null;
+
   // Portaled to <body> so the page transition in App.tsx never moves the navbar.
   return createPortal(
     <>
     <header className="club-header arcade-header">
       <div className="arcade-header-inner">
         {pathname !== "/" && (
-          <button type="button" aria-label="Indietro" className="arcade-back" onClick={() => void handleNavigate(parentPath)}>
+          <button type="button" aria-label="Indietro" className="arcade-back" onClick={() => void handleNavigate(parentPath(pathname))}>
             <ChevronLeft aria-hidden="true" />
           </button>
         )}

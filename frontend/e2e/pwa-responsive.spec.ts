@@ -134,6 +134,18 @@ const touchScroll = async (page: import("@playwright/test").Page, distance: numb
   const { width, height } = page.viewportSize()!;
   await client.send("Input.synthesizeScrollGesture", { x: width / 2, y: height / 2, yDistance: -distance, gestureSourceType: "touch", speed: 1200 });
 };
+// A real finger: start, move in steps, optionally hold, lift.
+const touchDrag = async (page: import("@playwright/test").Page, from: { x: number; y: number }, to: { x: number; y: number }, hold?: () => Promise<void>) => {
+  const client = await page.context().newCDPSession(page);
+  const send = (type: string, point?: { x: number; y: number }) =>
+    client.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [{ x: point.x, y: point.y, id: 1 }] : [] });
+  await send("touchStart", from);
+  for (let step = 1; step <= 8; step++) {
+    await send("touchMove", { x: from.x + ((to.x - from.x) * step) / 8, y: from.y + ((to.y - from.y) * step) / 8 });
+  }
+  await hold?.();
+  await send("touchEnd");
+};
 const mockGame = (page: import("@playwright/test").Page, overrides: Parameters<typeof gameState>[0]) =>
   page.route("**/api/games/ROOM/state", (route) => route.fulfill({ json: withCurrentServerTime(gameState(overrides)) }));
 const fits = (page: import("@playwright/test").Page) => page.evaluate(() => {
@@ -243,6 +255,107 @@ for (const viewport of phones) {
             return rect.width > 0 && (rect.left < -1 || rect.right > window.innerWidth + 1);
           }).length,
         })), path).toEqual({ page: true, cut: 0 });
+      }
+    });
+
+    test("dragging a card onto the table plays it, a short drag springs back, tap-tap works", async ({ page }) => {
+      const plays: unknown[] = [];
+      await page.route("**/api/games/ROOM/cards", async (route) => {
+        plays.push(route.request().postDataJSON());
+        await route.fulfill({ json: withCurrentServerTime(gameState({ myHand: hand.slice(1), playableCards: hand.slice(1), trick: { number: 1, cards: [] } })) });
+      });
+      await mockGame(page, {
+        myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        trick: { number: 1, cards: [{ ...hand[9], userId: 4, signal: null }] },
+      });
+      await page.goto("/game/ROOM");
+      const card = page.getByTestId("hand-card-coppe-sette");
+      await expect(card).toBeVisible();
+      const box = (await card.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+
+      // Too short: the card returns and nothing is sent.
+      await touchDrag(page, { x, y }, { x, y: y - 30 }, async () => { await expect(page.locator(".arcade-drop-zone")).toBeVisible(); });
+      await expect(card).not.toHaveAttribute("data-dragging", "true");
+      await expect.poll(() => card.evaluate((element) => (element as HTMLElement).style.translate)).toBe("");
+      expect(plays).toEqual([]);
+
+      // Far enough: played at once, without a signal.
+      await touchDrag(page, { x, y }, { x: x + 20, y: y - 140 });
+      await expect.poll(() => plays.length).toBe(1);
+      expect(plays[0]).toMatchObject({ suit: "coppe", value: "sette", signal: null });
+    });
+
+    test("long press peeks at a card without playing it", async ({ page }) => {
+      const plays: unknown[] = [];
+      await page.route("**/api/games/ROOM/cards", async (route) => { plays.push(route.request().postDataJSON()); await route.abort(); });
+      await mockGame(page, {
+        myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        trick: { number: 1, cards: [{ ...hand[9], userId: 4, signal: null }] },
+      });
+      await page.goto("/game/ROOM");
+      const box = (await page.getByTestId("hand-card-coppe-sette").boundingBox())!;
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const client = await page.context().newCDPSession(page);
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...point, id: 1 }] });
+      await expect(page.locator(".card-zoom")).toBeVisible();
+      await page.screenshot({ path: test.info().outputPath("peek.png") });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect(page.locator(".card-zoom")).toHaveCount(0);
+      await page.waitForTimeout(300);
+      expect(plays).toEqual([]);
+      await expect(page.getByTestId("hand-card-coppe-sette")).not.toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("tap selects, second tap plays", async ({ page }) => {
+      const plays: unknown[] = [];
+      await page.route("**/api/games/ROOM/cards", async (route) => {
+        plays.push(route.request().postDataJSON());
+        await route.fulfill({ json: withCurrentServerTime(gameState({ myHand: hand.slice(1), playableCards: hand.slice(1) })) });
+      });
+      await mockGame(page, {
+        myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        trick: { number: 1, cards: [{ ...hand[9], userId: 4, signal: null }] },
+      });
+      await page.goto("/game/ROOM");
+      const card = page.getByTestId("hand-card-coppe-sette");
+      await card.tap();
+      await expect(card).toHaveAttribute("aria-pressed", "true");
+      expect(plays).toEqual([]);
+      await card.tap();
+      await expect.poll(() => plays.length).toBe(1);
+    });
+
+    test("screens stack like the native app and the left edge swipes back", async ({ page }, testInfo) => {
+      await page.goto("/");
+      await page.getByTestId("hero-primary-action").click();
+      // Both screens are on stage while the new one pushes in.
+      await expect.poll(() => page.locator(".screen").count()).toBe(2);
+      await page.screenshot({ path: testInfo.outputPath("push-mid.png") });
+      await expect(page).toHaveURL(/\/lobby$/);
+      await expect.poll(() => page.locator(".screen").count()).toBe(1);
+
+      // A short drag from the edge springs back.
+      await touchDrag(page, { x: 6, y: 200 }, { x: 60, y: 204 });
+      await page.waitForTimeout(500);
+      await expect(page).toHaveURL(/\/lobby$/);
+      expect(await page.locator(".screen").evaluate((element) => getComputedStyle(element.parentElement!).transform)).toBe("none");
+
+      // A long one goes back to the home page.
+      await touchDrag(page, { x: 6, y: 200 }, { x: viewport.width * 0.7, y: 204 });
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByTestId("hero-primary-action")).toBeVisible();
+      await expect.poll(() => page.locator(".screen").count()).toBe(1);
+    });
+
+    test("the table and the waiting room cannot be swiped away", async ({ page }) => {
+      await mockGame(page, { myHand: hand, playableCards: [], turn: null });
+      for (const path of ["/room/ROOM", "/game/ROOM"]) {
+        await page.goto(path);
+        await page.waitForTimeout(400);
+        await touchDrag(page, { x: 6, y: 200 }, { x: viewport.width * 0.7, y: 204 });
+        await page.waitForTimeout(400);
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
       }
     });
 
