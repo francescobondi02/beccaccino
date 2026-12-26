@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { ChevronDown, User, LogOut, Trophy } from "lucide-react";
+import { ChevronDown, ChevronLeft, User, LogOut, Trophy } from "lucide-react";
 import BeccaMark from "@/components/BeccaMark";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -46,6 +46,9 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
     }
   };
 
+  // Secondary screens get the native "Indietro": one level up, through the same leave-room guard.
+  const parentPath = pathname === "/lobby" || pathname === "/profile" || pathname === "/leaderboard" ? "/" : "/lobby";
+
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -60,6 +63,11 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
     <>
     <header className="club-header arcade-header">
       <div className="arcade-header-inner">
+        {pathname !== "/" && (
+          <button type="button" aria-label="Indietro" className="arcade-back" onClick={() => void handleNavigate(parentPath)}>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           aria-label="Beccaccino, torna alla home"

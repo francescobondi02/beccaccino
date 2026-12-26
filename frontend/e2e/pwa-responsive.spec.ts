@@ -118,6 +118,22 @@ test("production PWA installs its shell without caching private responses", asyn
 const phones = [
   { width: 844, height: 390 }, { width: 667, height: 375 }, { width: 932, height: 430 }, { width: 740, height: 360 },
 ];
+// iPhone in landscape: the Dynamic Island takes the left edge, the home indicator the bottom.
+const island = { left: 59, right: 59, bottom: 21 };
+const withIsland = (page: import("@playwright/test").Page) =>
+  page.addStyleTag({ content: `:root { --safe-l: ${island.left}px; --safe-r: ${island.right}px; --safe-b: ${island.bottom}px; }` });
+const outsideSafeArea = (page: import("@playwright/test").Page, bottom: boolean) => page.evaluate(({ island, bottom }) =>
+  [...document.querySelectorAll<HTMLElement>("button, input, a, [data-testid^=player-seat], [data-testid^=table-card], [role=dialog]")]
+    .filter((element) => element.getClientRects().length && !element.matches(".club-skip, .new-game-scrim") && getComputedStyle(element).visibility !== "hidden")
+    .map((element) => ({ name: element.getAttribute("aria-label") ?? element.dataset.testid ?? element.textContent?.trim().slice(0, 20), rect: element.getBoundingClientRect() }))
+    .filter(({ rect }) => rect.width > 0 && (rect.left < island.left - 1 || rect.right > window.innerWidth - island.right + 1 || (bottom && rect.bottom > window.innerHeight - island.bottom + 1)))
+    .map(({ name, rect }) => `${name}: ${Math.round(rect.left)}-${Math.round(rect.right)} ${Math.round(rect.bottom)}`),
+{ island, bottom });
+const touchScroll = async (page: import("@playwright/test").Page, distance: number) => {
+  const client = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  await client.send("Input.synthesizeScrollGesture", { x: width / 2, y: height / 2, yDistance: -distance, gestureSourceType: "touch", speed: 1200 });
+};
 const mockGame = (page: import("@playwright/test").Page, overrides: Parameters<typeof gameState>[0]) =>
   page.route("**/api/games/ROOM/state", (route) => route.fulfill({ json: withCurrentServerTime(gameState(overrides)) }));
 const fits = (page: import("@playwright/test").Page) => page.evaluate(() => {
@@ -166,6 +182,53 @@ for (const viewport of phones) {
       await expect(page.getByTestId("player-hand").locator("button")).toHaveCount(9);
       await page.screenshot({ path: testInfo.outputPath("played.png") });
       expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+    });
+
+    test("Gioca scrolls with a finger and the + fans out three ways to play", async ({ page }, testInfo) => {
+      const rooms = Array.from({ length: 8 }, (_, index) => ({ ...room, id: 10 + index, code: `AB${index}CDE` }));
+      await page.route("**/api/rooms/available", (route) => route.fulfill({
+        json: { availableRooms: rooms, activeGames: [{ ...room, id: 99, code: "MIATAV", started: true }] },
+      }));
+      await page.goto("/lobby");
+      await withIsland(page);
+      await expect(page.getByText("MIATAV")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+      await touchScroll(page, 900);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      await expect(page.getByText("AB7CDE")).toBeInViewport();
+      await page.screenshot({ path: testInfo.outputPath("gioca-scrolled.png") });
+
+      await page.getByRole("button", { name: "Nuova partita" }).click();
+      for (const name of ["Crea una stanza", "Allenati con i bot", "Entra con un codice"]) await expect(page.getByRole("button", { name })).toBeVisible();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: testInfo.outputPath("gioca-fab.png") });
+      expect(await outsideSafeArea(page, true)).toEqual([]);
+      await page.getByRole("button", { name: "Entra con un codice" }).click();
+      const code = page.locator(".new-game-fab").getByLabel("Codice stanza");
+      await code.fill("abc123");
+      await expect(code).toHaveValue("ABC123");
+      await page.screenshot({ path: testInfo.outputPath("gioca-code.png") });
+      expect(await outsideSafeArea(page, true)).toEqual([]);
+    });
+
+    test("waiting room is one screen and keeps clear of the Dynamic Island", async ({ page }, testInfo) => {
+      for (const path of ["/room/ROOM", "/practice"]) {
+        await page.goto(path);
+        await withIsland(page);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`${path.replaceAll("/", "-")}.png`) });
+        expect(await page.evaluate(() => ({ h: document.documentElement.scrollHeight, w: window.innerHeight })), path).toEqual({ h: viewport.height, w: viewport.height });
+        expect(await outsideSafeArea(page, true), path).toEqual([]);
+      }
+    });
+
+    test("every screen keeps clear of the Dynamic Island", async ({ page }) => {
+      for (const path of ["/", "/lobby", "/profile", "/leaderboard", "/game/ROOM"]) {
+        await page.goto(path);
+        await withIsland(page);
+        await page.waitForTimeout(150);
+        expect(await outsideSafeArea(page, path === "/" || path.startsWith("/game")), path).toEqual([]);
+      }
     });
 
     test("other screens never overflow sideways", async ({ page }, testInfo) => {
