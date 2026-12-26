@@ -62,11 +62,18 @@ export default function GameScoreHeader({
             <img
               src={`/images/semi/${briscola}_seme.png`}
               alt={briscolaLabel ?? ""}
-              className="w-8 h-8 object-contain"
+              className="trump-seme w-8 h-8 object-contain"
+            />
+            <img
+              src={`/images/cards/asso_${briscola === "denara" ? "denari" : briscola}.png`}
+              alt=""
+              aria-hidden="true"
+              className="hud-trump-card"
             />
             <div>
-              <div className="text-xs text-muted-foreground">Briscola</div>
-              <div className="text-sm font-bold capitalize">{briscolaLabel}</div>
+              <div className="trump-label text-xs text-muted-foreground">Briscola</div>
+              <div className="trump-name text-sm font-bold capitalize">{briscolaLabel}</div>
+              {roundNumber && <div className="trump-round">MANO {roundNumber}</div>}
             </div>
           </div>
         </Card>

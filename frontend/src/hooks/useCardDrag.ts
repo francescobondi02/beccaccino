@@ -31,19 +31,26 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
     let active = false;
     let travelled = { x: 0, y: 0 };
     let holdTimer: ReturnType<typeof setTimeout> | undefined;
+    // The card's resting pose in the hand fan (CSS `translate`/`rotate`), which the drag starts from and returns to.
+    let rest = { x: 0, y: 0, angle: 0 };
+    const readRest = () => {
+      const style = getComputedStyle(element);
+      const [x = 0, y = 0] = style.translate === "none" ? [] : style.translate.split(" ").map(parseFloat);
+      rest = { x, y, angle: style.rotate === "none" ? 0 : parseFloat(style.rotate) };
+    };
     let holding = false;
 
     const place = (dx: number, dy: number) => {
       const reach = clamp(-dy / (DROP_DISTANCE * 2), 0, 1);
-      element.style.translate = `${dx}px ${dy}px`;
-      element.style.rotate = `${clamp(dx / 160, -1, 1) * 9}deg`;
+      element.style.translate = `${rest.x + dx}px ${rest.y + dy}px`;
+      element.style.rotate = `${rest.angle + clamp(dx / 160, -1, 1) * 9}deg`;
       element.style.scale = String(1 + reach * 0.12);
     };
     const clear = () => { element.style.translate = element.style.rotate = element.style.scale = element.style.zIndex = ""; delete element.dataset.dragging; };
     const settle = () => {
       if (reduced) { clear(); return; }
       const from = { translate: element.style.translate, rotate: element.style.rotate || "0deg", scale: element.style.scale || "1" };
-      const spring = element.animate([from, { translate: "0px 0px", rotate: "0deg", scale: "1" }], { duration: 420, easing: "cubic-bezier(.34, 1.56, .64, 1)" });
+      const spring = element.animate([from, { translate: `${rest.x}px ${rest.y}px`, rotate: `${rest.angle}deg`, scale: "1" }], { duration: 420, easing: "cubic-bezier(.34, 1.56, .64, 1)" });
       spring.onfinish = spring.oncancel = clear;
     };
 
@@ -72,6 +79,7 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
       if (!active) {
         if (Math.hypot(travelled.x, travelled.y) < MIN_DISTANCE) return;
         endHold();
+        readRest();
         active = true;
         element.setPointerCapture(event.pointerId);
         element.dataset.dragging = "true";

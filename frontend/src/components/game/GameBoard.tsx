@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import PlayerSeat from "@/components/PlayerSeat";
 import PlayingCard from "@/components/PlayingCard";
 import SignalPicker from "@/components/game/SignalPicker";
@@ -210,6 +210,7 @@ export default function GameBoard({
             if (element) cardOrigin.current = { key: cardKey(card), rect: element.getBoundingClientRect() };
             return onCardDrop(card);
           } : undefined}
+          style={{ "--fan-rot": `${(index - (hand.length - 1) / 2) * 2.6}deg`, "--fan-y": `${((index - (hand.length - 1) / 2) ** 2) * 0.9}px` } as CSSProperties}
           onDragActiveChange={setDragging}
           onHold={(active) => setPeek(active ? card : null)}
           clickable={isCurrentTurn && isPlayable}

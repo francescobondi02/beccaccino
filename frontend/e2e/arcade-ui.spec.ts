@@ -598,7 +598,7 @@ test.describe("Arcade interface", () => {
       }));
       expect(styles[0]).toEqual(styles[1]);
       expect(parseFloat(await buttons.first().evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
-      expect(parseFloat(await page.locator(".club-hero-copy > p").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(18);
+      expect(parseFloat(await page.locator(".club-hero-copy > p:not(.club-wordmark)").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(18);
       expect(parseFloat(await page.locator(".club-hero-note").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const title = await page.locator("#club-title").boundingBox();

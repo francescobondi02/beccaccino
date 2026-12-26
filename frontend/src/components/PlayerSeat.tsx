@@ -52,6 +52,7 @@ const PlayerSeat = ({
     <Root {...testAttrs} {...toggleProps} className="game-seat" data-turn={isTurn} data-relation={relation} data-vertical={Boolean(testId)} data-actionable={Boolean(onToggle)}>
       <span className="game-seat-portrait">
         <span className="game-seat-avatar" aria-hidden="true">{player.username.trim().charAt(0) || "?"}</span>
+        {player.botModel && <span className="game-seat-bot" aria-hidden="true">BOT</span>}
       </span>
       <span className="game-seat-text">
         <strong className="game-seat-name" title={player.username}>{player.username}</strong>

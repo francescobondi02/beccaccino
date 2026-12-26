@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { useCardDrag } from "@/hooks/useCardDrag";
 
@@ -18,6 +18,7 @@ type PlayingCardProps = {
   onDragPlay?: () => Promise<boolean> | boolean;
   onDragActiveChange?: (active: boolean) => void;
   onHold?: (active: boolean) => void;
+  style?: CSSProperties;
 };
 
 // Mappa suit DB (denara) -> nome file immagine (denari)
@@ -59,6 +60,7 @@ const PlayingCard = ({
   onDragPlay,
   onDragActiveChange,
   onHold,
+  style,
 }: PlayingCardProps) => {
   const [imgError, setImgError] = useState(false);
   const draggable = (Boolean(onDragPlay) || Boolean(onHold)) && !disabled;
@@ -82,6 +84,7 @@ const PlayingCard = ({
   return (
     <Component
       ref={dragRef as never}
+      style={style}
       type={onClick ? "button" : undefined}
       disabled={onClick ? disabled || !clickable : undefined}
       aria-label={onClick ? `Gioca ${value} di ${suitFile}` : undefined}

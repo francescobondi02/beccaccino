@@ -36,6 +36,10 @@ tap a card to select and tap again to play (touch only), long-press to peek at i
 left edge to go back on Gioca and the practice page (not in a room or at the table). Screens stack like a
 native navigator: Gioca and the room push from the right, the profile and ranking rise from the bottom, the
 table fades up (`lib/navigation.ts`, `App.tsx`). Every touch on a control ticks and squishes.
+The table, HUD and pages copy the native look (`styles/phone.css`, landscape touch phones only): the
+stadium felt with the native texture (`public/images/table-felt.png`), round team-ringed avatars with name
+plates, a fanned hand, the tilted NOI/LORO shields, the trump card with its ribbon, a fixed one-screen
+result, and a two-column profile. Desktop and tablet keep the arcade layout.
 Layouts below 768 px wide still work for narrow desktop windows.
 
 ## Run
