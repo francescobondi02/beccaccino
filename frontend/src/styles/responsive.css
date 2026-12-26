@@ -23,13 +23,16 @@
   .arcade-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .arcade-ranking-row { grid-template-columns: 32px minmax(0, 1fr); }
   .arcade-ranking-row .arcade-ranking-stats { grid-column: 2; }
+}
+
+@media (max-width: 1023px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
   .arcade-self-seat { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .arcade-self-seat .signal-picker { position: relative; top: auto; left: auto; translate: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(424px, calc(100vw - 40px)); height: auto; padding-bottom: 6px; }
   .arcade-self-seat .signal-picker-goo { display: none; }
   .arcade-self-seat .signal-picker-option { position: relative; left: auto !important; top: auto; width: 100%; min-height: 44px; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
   .arcade-header { min-height: 72px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
   .arcade-header-inner { gap: 10px; }
   .arcade-header .club-brand-symbol { width: 38px; height: 38px; }
@@ -138,29 +141,6 @@
   .arcade-game-page .arcade-table-status p:first-child { font-size: 14px; }
   .game-chat { top: calc(148px + env(safe-area-inset-top)); height: min(480px, calc(100dvh - 172px - env(safe-area-inset-top))); }
   .card-loader-table { transform: scale(.75); transform-origin: center; }
-}
-
-@media (max-height: 500px) and (min-width: 568px) {
-  .arcade-header { min-height: 60px; padding-block: 6px; }
-  .arcade-header .club-brand-caption { display: none; }
-  .arcade-mobile-nav { display: none; }
-  .arcade-lobby { padding-top: 60px; padding-bottom: 24px; }
-  .arcade-live-hero .club-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-block: 24px; }
-  .club-hero h1 { font-size: 44px; }
-  .club-hero-art { min-height: 320px; }
-  .arcade-dashboard, .waiting-room-main { padding-top: 84px; padding-bottom: 24px; }
-  html[data-ui="arcade"] .arcade-game-page .arcade-game-layout { min-height: 100dvh; padding: 92px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom)); gap: 12px; }
-  html[data-ui="arcade"] .arcade-game-page .arcade-arena { padding: 56px 12px 12px; border-radius: 80px; }
-  html[data-ui="arcade"] .arcade-game-page .arcade-arena .circolo-table { width: 260px; height: auto; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: 58px minmax(44px, auto) 58px; gap: 4px; }
-  .arcade-game-page [data-testid="player-hand"] { flex-wrap: nowrap; gap: 4px; }
-  .arcade-game-page [data-testid="player-hand"] .circolo-card { flex: 0 0 48px; width: 48px; height: 70px; margin-left: 0; }
-  .arcade-game-page [data-testid^="table-card-position"] .circolo-card { width: 40px; height: 58px; }
-  .arcade-game-page .arcade-table-status { min-height: 44px; flex-direction: column; gap: 4px; }
-  .arcade-self-seat .signal-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 424px; }
-  .arcade-game-page [data-testid="player-position-top"] .game-seat { padding-block: 4px; }
-  html[data-ui="arcade"] .arcade-game-tools { top: 10px; left: auto; right: max(10px, env(safe-area-inset-right)); max-width: 230px; gap: 4px; }
-  .arcade-game-tools > span { display: none; }
-  .arcade-game-page .game-seat-avatar { width: 30px; height: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,122 @@
+/* Phones behave like the native app: landscape only, whole screen used, nothing scrolls on the home and the table. */
+.rotate-notice { display: none; }
+
+@media (pointer: coarse) {
+  html, body { overscroll-behavior: none; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  button, a, [role="button"], [role="menuitem"] { touch-action: manipulation; }
+  :is(.club-button, .pwa-install, .arcade-code-submit, .waiting-seat[data-open="true"]):active { transform: translate(2px, 2px); box-shadow: none; }
+}
+
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  .rotate-notice { position: fixed; z-index: 1000; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; background: hsl(var(--background)); text-align: center; }
+  .rotate-notice svg { width: 72px; height: 72px; color: hsl(var(--primary)); animation: rotate-hint 2.4s ease-in-out infinite; }
+  .rotate-notice strong { font-family: "Arial Black", "Avenir Next", sans-serif; font-size: 34px; font-style: italic; font-weight: 950; letter-spacing: -.05em; line-height: 1; }
+  .rotate-notice span { max-width: 28ch; color: hsl(var(--muted-foreground)); line-height: 1.5; }
+}
+@keyframes rotate-hint { 0%, 20% { rotate: 0deg; } 60%, 100% { rotate: -90deg; } }
+@media (prefers-reduced-motion: reduce) { .rotate-notice svg { animation: none; rotate: -90deg; } }
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .arcade-header { min-height: 56px; padding-block: calc(6px + env(safe-area-inset-top)) 6px; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+  .arcade-header .club-brand-symbol, .arcade-header .club-brand-symbol svg { width: 36px; height: 36px; }
+  .arcade-header .club-brand-caption, .arcade-mobile-nav { display: none; }
+  .arcade-header .club-brand > span:last-child { font-size: 26px; }
+  .arcade-dashboard, .waiting-room-main { padding-top: 76px; padding-bottom: 24px; }
+  .arcade-dashboard { margin-inline: max(16px, env(safe-area-inset-left)); width: auto; }
+
+  /* Home: one screen, like the native hero. */
+  .arcade-lobby { display: flex; height: 100dvh; min-height: 0; flex-direction: column; overflow: hidden; padding: 56px 0 0; }
+  .arcade-lobby > main { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+  .arcade-live-hero { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+  .arcade-live-hero .club-main { display: flex; width: 100%; min-width: 0; min-height: 0; flex: 1; flex-direction: column; padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right)); }
+  .arcade-live-hero .club-hero { min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 24px; padding-block: 6px; }
+  .club-hero-copy { align-self: center; }
+  .arcade-live-hero .club-hero-copy > p:not(.club-wordmark), .club-hero-note, .arcade-bottom-note, .arcade-lobby .club-footer { display: none; }
+  .club-wordmark { gap: 8px; }
+  .club-wordmark span { font-size: 20px; }
+  .club-wordmark b { padding: 3px 10px; font-size: 16px; box-shadow: 3px 3px 0 var(--club-purple); }
+  .club-hero h1 { margin-top: 6px; font-size: clamp(28px, 9.6dvh, 58px); }
+  .club-hero-actions { flex-wrap: nowrap; gap: 12px; margin-top: 10px; }
+  .club-hero-actions .club-text-button { flex-shrink: 0; font-size: 14px; }
+  .club-hero-actions .club-button { width: auto; flex-shrink: 0; white-space: nowrap; min-height: 48px; gap: 12px; padding: 8px 14px; font-size: 14px; }
+  .club-hero-art { height: 100%; min-height: 0; box-shadow: 6px 6px 0 #272032; }
+  .club-fan { --card: clamp(52px, 19dvh, 96px); }
+  .club-fan-card { width: var(--card); left: calc(var(--card) / -2); transform-origin: center calc(var(--card) * 1.8); }
+  .club-art-type { top: 38px; font-size: clamp(34px, 11dvh, 60px); }
+  .club-art-label, .club-art-caption { display: none; }
+  .club-roundel { top: 8%; right: -10px; width: 84px; height: 84px; }
+  .club-roundel span { font-size: 9px; }
+  .club-roundel .becca-mark { width: 22px; height: 22px; }
+  .club-handwritten { bottom: 16px; padding: 8px 12px; font-size: 14px; }
+  .club-art-spark { font-size: 32px; }
+  .club-manifesto { flex: none; margin-block: 10px 8px; padding-block: 5px; }
+  .club-ticker > span { gap: 22px; padding-right: 22px; font-size: 20px; }
+  .club-ticker > span > span { font-size: 22px; }
+  .arcade-hub { padding-block: 8px; }
+  .arcade-hub .arcade-entry { gap: 8px; padding: 14px; }
+  .arcade-entry-copy > span { display: none; }
+
+  /* Table: a full-screen stage. Score, briscola and menu on top, the hand at the bottom. */
+  html[data-ui="arcade"] .arcade-game-page { --hand-w: clamp(42px, 15.5dvh, 66px); --hand-h: calc(var(--hand-w) * 1.5873); height: 100dvh; min-height: 0; overflow: hidden; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-layout { position: absolute; inset: 0; display: block; width: 100%; max-width: none; height: 100%; min-height: 0; padding: 0; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-layout > div:first-child { position: absolute; inset: 56px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); width: auto; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena { width: 100%; max-width: none; height: 100%; padding: 0; border-width: 3px; border-radius: 34px; box-shadow: inset 0 0 0 8px hsl(260 49% 19%), inset 0 0 0 9px hsl(72 100% 63% / .4); }
+  .arcade-table-mark, .arcade-table-notice { display: none; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena .circolo-table { --tc-w: clamp(30px, 9.6dvh, 48px); --tc-h: calc(var(--tc-w) * 1.5873); width: min(330px, 50vw); height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 150px) minmax(0, 1fr); grid-template-rows: var(--tc-h) 36px var(--tc-h); gap: 2px 6px; transform: translateY(-14%); }
+  .arcade-game-page [data-card-user-id] .circolo-card { width: var(--tc-w); height: var(--tc-h); }
+  .arcade-game-page .arcade-table-status { width: 100%; min-height: 0; flex-direction: row; gap: 6px; }
+  .arcade-game-page .arcade-table-status p:first-child { font-size: 12px; line-height: 1.15; }
+  .arcade-game-page .turn-clock { gap: 4px; padding: 2px 8px 2px 2px; }
+  .arcade-game-page .turn-clock svg { width: 26px; height: 26px; }
+  .arcade-game-page .turn-clock b { font-size: 14px; }
+
+  .arcade-game-page [data-testid^="player-position"] .game-seat { max-width: 128px; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 12px; }
+  .arcade-game-page .game-seat-avatar { width: 28px; height: 28px; border-radius: 9px; font-size: 13px; }
+  .arcade-game-page .game-seat-name { font-size: 12px; }
+  .arcade-game-page [data-testid="player-position-top"] { top: 6px; }
+  .arcade-game-page [data-testid="player-position-left"] { left: 12px; }
+  .arcade-game-page [data-testid="player-position-right"] { right: 12px; }
+
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-layout > div:nth-child(2) { position: absolute; inset: auto 0 max(6px, env(safe-area-inset-bottom)); display: block; width: auto; pointer-events: none; }
+  .arcade-game-page [data-testid="player-hand"] { display: flex; flex-wrap: nowrap; justify-content: center; max-width: none; gap: 0; padding-top: 12px; pointer-events: auto; }
+  .arcade-game-page [data-testid="player-hand"] > [aria-hidden="true"] { width: var(--hand-w); height: var(--hand-h); }
+  html[data-ui="arcade"] .arcade-game-page [data-testid="player-hand"] .circolo-card { flex: 0 0 var(--hand-w); width: var(--hand-w); height: var(--hand-h); margin-left: calc(var(--hand-w) * -.34); }
+  html[data-ui="arcade"] .arcade-game-page [data-testid="player-hand"] .circolo-card:first-child { margin-left: 0; }
+  html[data-ui="arcade"] .arcade-game-page [data-testid="player-hand"] .hand-card-selected { transform: translateY(-12px) scale(1.04); }
+  html[data-ui="arcade"] .arcade-game-page .arcade-self-seat { width: 100%; margin: 0; }
+  .arcade-self-seat > .game-seat { position: absolute; bottom: 0; left: max(10px, env(safe-area-inset-left)); max-width: 150px; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 12px; pointer-events: auto; }
+  .arcade-self-seat .signal-picker { top: auto; bottom: calc(var(--hand-h) + 14px); left: 50%; translate: -50% 0; pointer-events: auto; }
+  .arcade-game-page .signal-badge { font-size: 12px; padding: 3px 9px 4px; }
+
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-tools { top: calc(6px + env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 0; border: 0; background: none; gap: 6px; }
+  .arcade-game-tools > span { display: none; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-tools button { width: 44px; height: 44px; min-height: 0; }
+  .arcade-game-page [data-testid="team-points-panel"] { padding: 3px 12px; }
+  .arcade-game-page .arcade-score-round { margin-bottom: 2px; padding-bottom: 1px; font-size: 10px; }
+  .arcade-game-page .arcade-score-teams { gap: 10px; }
+  .arcade-game-page .arcade-score-side { min-width: 70px; flex-direction: row; gap: 6px; }
+  .arcade-game-page .arcade-score-value b { font-size: 20px; line-height: 1.1; }
+  .arcade-game-page .arcade-score-name { font-size: 11px; }
+  .arcade-game-page [data-testid="briscola-panel"] { top: calc(6px + env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); padding: 4px 10px; }
+  .arcade-game-page [data-testid="briscola-panel"] img { width: 26px; height: 26px; }
+  .arcade-game-page [data-testid="team-points-panel"], .arcade-game-page [data-testid="briscola-panel"] { top: calc(6px + env(safe-area-inset-top)); }
+  .arcade-game-page > .container { top: 0; }
+  .game-chat { top: calc(56px + env(safe-area-inset-top)); height: calc(100dvh - 64px); }
+
+  html[data-ui="arcade"] [role="dialog"] { max-height: calc(100dvh - 12px); padding: 14px 18px; }
+  html[data-ui="arcade"] .trump-dialog { gap: 8px; padding: 12px 16px; }
+  .trump-head p { display: none; }
+  .trump-head h2 { font-size: 20px; }
+  .trump-hand { padding: 8px; }
+  html[data-ui="arcade"] .trump-hand .trump-card { max-width: 52px; }
+  .trump-suits { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .trump-suit { min-height: 52px; padding: 4px; border-radius: 12px; }
+  .trump-suit img { width: 24px; height: 24px; }
+  .trump-actions { padding-top: 8px; }
+  .round-recap { gap: 8px; padding: 14px 18px; }
+  .round-recap-head p { font-size: 22px; }
+  .round-recap-points b { font-size: 32px; }
+  .round-recap-team { padding: 8px; }
+}

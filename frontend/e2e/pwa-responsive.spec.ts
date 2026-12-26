@@ -114,3 +114,122 @@ test("production PWA installs its shell without caching private responses", asyn
   await expect(page.getByRole("heading", { level: 1 })).toContainText("CONNESSIONE");
   await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible();
 });
+
+const phones = [
+  { width: 844, height: 390 }, { width: 667, height: 375 }, { width: 932, height: 430 }, { width: 740, height: 360 },
+];
+const mockGame = (page: import("@playwright/test").Page, overrides: Parameters<typeof gameState>[0]) =>
+  page.route("**/api/games/ROOM/state", (route) => route.fulfill({ json: withCurrentServerTime(gameState(overrides)) }));
+const fits = (page: import("@playwright/test").Page) => page.evaluate(() => {
+  window.scrollTo(0, 200);
+  return {
+    scrolls: window.scrollY > 0 || document.documentElement.scrollHeight > window.innerHeight || document.documentElement.scrollWidth > window.innerWidth,
+    outside: [...document.querySelectorAll<HTMLElement>("button, [data-testid^=player-seat], [data-testid^=table-card], [role=dialog]")]
+      .filter((element) => element.getClientRects().length)
+      .map((element) => ({ name: element.getAttribute("aria-label") ?? element.dataset.testid ?? element.textContent?.trim().slice(0, 20), rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.left < -1 || rect.top < -1 || rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1)
+      .map(({ name, rect }) => `${name}: ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.right)},${Math.round(rect.bottom)}`),
+  };
+});
+
+for (const viewport of phones) {
+  test.describe(`phone landscape ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport, hasTouch: true, isMobile: true });
+
+    test("home fits one screen like the native app", async ({ page }, testInfo) => {
+      await page.goto("/");
+      await expect(page.getByTestId("hero-primary-action")).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("home.png") });
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+    });
+
+    test("table and signal picker fit without scrolling", async ({ page }, testInfo) => {
+      await mockGame(page, {
+        myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        trick: { number: 1, cards: [] },
+      });
+      await page.goto("/game/ROOM");
+      await expect(page.getByTestId("player-hand").locator("button")).toHaveCount(10);
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+      await page.getByTestId("player-hand").locator("button").nth(4).click();
+      await expect(page.getByRole("button", { name: "Niente", exact: true })).toHaveCSS("opacity", "1");
+      await page.screenshot({ path: testInfo.outputPath("signals.png") });
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+    });
+
+    test("table with played cards fits without scrolling", async ({ page }, testInfo) => {
+      await mockGame(page, {
+        myHand: hand.slice(1), playableCards: hand.slice(1), turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        trick: { number: 1, cards: hand.slice(0, 3).map((card, index) => ({ ...card, userId: index + 2, signal: null })) },
+      });
+      await page.goto("/game/ROOM");
+      await expect(page.getByTestId("player-hand").locator("button")).toHaveCount(9);
+      await page.screenshot({ path: testInfo.outputPath("played.png") });
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+    });
+
+    test("other screens never overflow sideways", async ({ page }, testInfo) => {
+      for (const path of ["/lobby", "/practice", "/room/ROOM", "/profile", "/leaderboard"]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`${path.replaceAll("/", "-")}.png`) });
+        expect(await page.evaluate(() => ({
+          page: document.documentElement.scrollWidth <= window.innerWidth,
+          cut: [...document.querySelectorAll("button, input, a")].filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.width > 0 && (rect.left < -1 || rect.right > window.innerWidth + 1);
+          }).length,
+        })), path).toEqual({ page: true, cut: 0 });
+      }
+    });
+
+    test("last trick and game menu stay on screen", async ({ page }) => {
+      await mockGame(page, {
+        myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+        lastTrick: {
+          roundNumber: 1, trickNumber: 1, winnerUserId: 3, onTableUntil: new Date(Date.now() - 20_000).toISOString(),
+          cards: hand.slice(0, 4).map((card, index) => ({ ...card, userId: index + 1, signal: null })),
+        },
+      });
+      await page.goto("/game/ROOM");
+      await page.getByRole("button", { name: "Ultima presa", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Ultima presa" });
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+      await page.keyboard.press("Escape");
+      await page.getByTestId("game-menu-button").click();
+      await expect(page.getByRole("menuitem").first()).toBeVisible();
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+    });
+
+    test("briscola dialog fits without inner scrolling", async ({ page }, testInfo) => {
+      await mockGame(page, {
+        status: "choosing_briscola", myHand: hand, playableCards: [],
+        round: { number: 1, callerUserId: 1, briscola: null, cricca: false, deal: null },
+        turn: { userId: 1, phase: "choose_briscola", startedAt: new Date().toISOString(), deadline: null },
+      });
+      await page.goto("/game/ROOM");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("briscola.png") });
+      expect(await dialog.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true);
+      expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+    });
+  });
+}
+
+test.describe("phone in portrait", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("asks to rotate and covers the app", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("Ruota il telefono");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(page.getByRole("alert")).toBeHidden();
+  });
+});
+
+test("manifest asks for landscape", async ({ page }) => {
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect(await manifest.json()).toMatchObject({ orientation: "landscape" });
+});

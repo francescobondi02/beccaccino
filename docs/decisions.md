@@ -19,7 +19,7 @@ rejected. The code is the reference; this file says why it looks the way it does
 | D10 | No annotation feature. |
 | D11 | Practice games can be paused and resumed across days. A practice game idle for 30 days closes with no winner. |
 | D12 | After 3 timeouts in a row in a multiplayer game, a bot takes the seat. Only "take back control" returns it. |
-| D13 | The website is responsive and installable as a PWA on phones, tablets and desktop. The native app remains independent. Both clients require a connection for gameplay; the PWA never caches private API or game state. |
+| D13 | The website is responsive and installable as a PWA on phones, tablets and desktop. Phones use it landscape only, like the native app. Both clients require a connection for gameplay; the PWA never caches private API or game state. |
 | D14 | Game routes use the room code in the path. |
 | D15 | No test authentication bypass. Tests sign real tokens. |
 | D16 | The web app uses React Query for every REST read. |

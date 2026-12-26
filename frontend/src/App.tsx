@@ -10,7 +10,8 @@ import LandingPage from "./pages/LandingPage";
 import NotFound from "./pages/NotFound";
 import "./styles/arcade.css";
 import "./styles/responsive.css";
-import { OfflineNotice } from "./components/Pwa";
+import "./styles/phone.css";
+import { OfflineNotice, RotateNotice } from "./components/Pwa";
 
 const GameRoom = lazy(() => import("./pages/GameRoom"));
 const GameTable = lazy(() => import("./pages/GameTable"));
@@ -92,6 +93,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <Sonner visibleToasts={1} duration={2500} />
       <OfflineNotice />
+      <RotateNotice />
       <BrowserRouter>
         <AnimatedRoutes />
       </BrowserRouter>

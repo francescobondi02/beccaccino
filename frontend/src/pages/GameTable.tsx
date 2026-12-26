@@ -25,6 +25,7 @@ import { useConnectionStatus } from "@/hooks/useConnectionStatus";
 import { useTurnCountdown } from "@/hooks/useTurnCountdown";
 import { useRoundDeal } from "@/hooks/useRoundDeal";
 import { cardKey, positionPlayers } from "@/game/presentation";
+import { touchFeedback } from "@/lib/haptics";
 
 const LOAD_ERRORS: Record<number, { message: string; leaveTo: (roomCode: string) => string }> = {
   404: { message: "La stanza non esiste più", leaveTo: () => "/lobby" },
@@ -139,6 +140,11 @@ const GameTable = () => {
     return () => window.removeEventListener("keydown", cancelOnEscape);
   }, [pendingCard]);
 
+  const myTurn = currentTurnUserId === userId && !myBotControlled && gameStatus !== "paused";
+  useEffect(() => {
+    if (myTurn) touchFeedback("turn");
+  }, [myTurn]);
+
   const playersWithPositions = positionPlayers(gameState?.players ?? [], userId);
 
   const sendPlayCard = async (
@@ -166,6 +172,7 @@ const GameTable = () => {
   // GameBoard only enables my playable cards on my turn.
   const handleCardClick = async (card: PlayingCard) => {
     if (isPlayingCard) return;
+    touchFeedback(playedCards.length === 0 ? "selection" : "play");
 
     // Leading: select the card first (pick it again to change your mind), then choose a signal.
     if (playedCards.length === 0) {
@@ -176,7 +183,10 @@ const GameTable = () => {
   };
 
   const handleSignalSelect = async (signal: Signal | null) => {
-    if (!isPlayingCard && pendingCard) await sendPlayCard(pendingCard, signal);
+    if (!isPlayingCard && pendingCard) {
+      touchFeedback("play");
+      await sendPlayCard(pendingCard, signal);
+    }
   };
 
   const handleTrumpSelect = async (suit: string) => {

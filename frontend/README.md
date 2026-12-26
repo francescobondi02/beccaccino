@@ -26,7 +26,12 @@ require a connection; going offline does not pause or abandon them.
 Updates activate only through **Ricarica**, never automatically during a game.
 Build chunks are precached so other tabs can finish using the previous build
 after an update. Old caches are removed on activation when no tabs remain open.
-Phone layouts start at 320 px; game tables support portrait and landscape.
+Phones are played sideways, like the native app. The manifest asks for landscape
+(honoured by Android; iOS ignores it), and a phone held upright shows a
+"Ruota il telefono" screen. In landscape (`styles/phone.css`) the home and the
+table fill the screen without scrolling, the table is a full-screen stage, and
+vibration marks a picked card, a played card and your turn (Android only).
+Layouts below 768 px wide still work for narrow desktop windows.
 
 ## Run
 

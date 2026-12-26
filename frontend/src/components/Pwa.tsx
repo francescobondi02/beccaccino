@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, WifiOff } from "lucide-react";
+import { Download, Smartphone, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -83,4 +83,15 @@ export function OfflineNotice() {
   return offline ? (
     <div className="pwa-offline" role="status"><WifiOff size={18} aria-hidden="true" />Sei offline. Per giocare serve una connessione.</div>
   ) : null;
+}
+
+// Shown by CSS only on phones held upright: BECCA is played sideways, like the native app.
+export function RotateNotice() {
+  return (
+    <div className="rotate-notice" role="alert">
+      <Smartphone aria-hidden="true" />
+      <strong>Ruota il telefono</strong>
+      <span>BECCA si gioca in orizzontale. La partita ti aspetta.</span>
+    </div>
+  );
 }

@@ -100,6 +100,20 @@ describe("GameTable page", () => {
     expect(toast.error).toHaveBeenCalledOnce();
   });
 
+  it("vibrates once when it becomes my turn and when a card is picked", async () => {
+    const vibrate = vi.fn();
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { vibrate }));
+    mocks.apiGet.mockResolvedValue(gameState());
+    renderTable();
+
+    fireEvent.click(await screen.findByTestId("hand-card-denara-asso"));
+
+    expect(vibrate).toHaveBeenCalledWith([24, 50, 24]);
+    expect(vibrate).toHaveBeenCalledWith(16);
+    expect(vibrate.mock.calls.filter(([pattern]) => Array.isArray(pattern))).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
   it("reports a rejected card and refetches the table", async () => {
     mocks.apiGet.mockResolvedValue(gameState());
     mocks.apiPost.mockRejectedValue(new ApiError(400, "Invalid", { error: "Devi rispondere a coppe" }));
