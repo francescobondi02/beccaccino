@@ -80,8 +80,8 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-card" data-testid="auth-dialog">
-        <DialogHeader>
+      <DialogContent className="auth-dialog max-w-md bg-card" data-testid="auth-dialog">
+        <DialogHeader className="auth-dialog-head">
           <DialogTitle className="text-center text-2xl">
             {isLogin ? "Accedi" : "Registrati"}
           </DialogTitle>
@@ -92,7 +92,7 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+        <form onSubmit={handleSubmit} className="auth-dialog-form space-y-4 mt-4">
           <div className="space-y-2">
             <Label htmlFor="username">Nome utente</Label>
             <Input
@@ -139,20 +139,20 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
               "Registrati"
             )}
           </Button>
-
-          <div className="text-center text-sm">
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-primary hover:underline"
-              data-testid="toggle-auth-mode"
-            >
-              {isLogin
-                ? "Non hai un account? Registrati"
-                : "Hai già un account? Accedi"}
-            </button>
-          </div>
         </form>
+
+        <div className="auth-dialog-switch mt-4 text-center text-sm">
+          <button
+            type="button"
+            onClick={() => setIsLogin(!isLogin)}
+            className="text-primary hover:underline"
+            data-testid="toggle-auth-mode"
+          >
+            {isLogin
+              ? "Non hai un account? Registrati"
+              : "Hai già un account? Accedi"}
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );

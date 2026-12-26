@@ -417,3 +417,58 @@
   .game-result-awards .grid p:nth-of-type(1) { display: inline; font-size: 11px; }
   .game-result-home { grid-area: home; min-height: 48px; }
 }
+
+/* ───────── Sheets and dialogs, like the native modals ───────── */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  /* Login: a two-column sheet, the title on the left and the fields on the right. */
+  html[data-ui="arcade"] .auth-dialog { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-areas: "head form" "switch form"; align-items: center; gap: 4px 28px; width: min(720px, calc(100vw - 2 * max(var(--safe-l), var(--safe-r), 12px))); max-width: none; padding: 18px 24px; }
+  .auth-dialog-head { grid-area: head; align-self: end; text-align: left !important; }
+  .auth-dialog-head h2 { margin: 0; font-size: 40px !important; line-height: 1; text-align: left !important; letter-spacing: -.05em; }
+  .auth-dialog-head h2::after { content: "."; color: hsl(var(--primary)); }
+  .auth-dialog-head p { margin-top: 6px; text-align: left !important; font-size: 13px; }
+  .auth-dialog-form { grid-area: form; display: grid; margin: 0 !important; gap: 8px !important; }
+  .auth-dialog-form > * { margin: 0 !important; }
+  .auth-dialog-form label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .auth-dialog-form input { height: 44px; }
+  .auth-dialog-form button[type="submit"] { min-height: 48px; margin-top: 4px !important; }
+  .auth-dialog-switch { grid-area: switch; align-self: start; margin: 0 !important; text-align: left !important; }
+  .auth-dialog-switch button { min-height: 44px; font-size: 13px; font-weight: 700; }
+
+  /* Last trick: laid out like the table, you at the bottom; the winner is crowned. */
+  html[data-ui="arcade"] .last-trick-cards { position: relative; display: block; height: 246px; margin-top: 0; }
+  [role="dialog"]:has(.last-trick-cards) > div:first-child p { display: none; }
+  [role="dialog"]:has(.last-trick-cards) > div:first-child h2 { font-size: 20px; }
+  .last-trick-card { position: absolute; width: 74px; }
+  .last-trick-card .circolo-card { width: 62px !important; height: 98px !important; border: 2px solid hsl(0 0% 100% / .95); border-radius: 7px; }
+  .last-trick-card[data-position="top"] { top: 0; left: calc(50% - 37px); }
+  .last-trick-card[data-position="left"] { top: 62px; left: calc(50% - 118px); }
+  .last-trick-card[data-position="right"] { top: 62px; left: calc(50% + 44px); }
+  .last-trick-card[data-position="bottom"] { top: 124px; left: calc(50% - 37px); }
+  .last-trick-card > span:not(.last-trick-crown) { padding: 1px 8px; border: 2px solid hsl(240 15% 8%); border-radius: 8px; background: hsl(var(--card)); font-size: 11px !important; }
+  .last-trick-card[data-winner="true"] .circolo-card { border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary)), 0 0 18px hsl(var(--primary) / .45); }
+  .last-trick-card[data-winner="true"]::before { content: "PRESA!"; position: absolute; z-index: 2; top: -10px; right: -16px; padding: 1px 6px; border: 2px solid hsl(240 15% 8%); border-radius: 6px; background: hsl(var(--primary)); color: hsl(240 15% 8%); font-size: 10px; font-weight: 900; font-style: italic; rotate: 8deg; }
+
+  /* Confirmations and notices: a compact card with the title big and the buttons side by side. */
+  html[data-ui="arcade"] [role="alertdialog"], html[data-ui="arcade"] [role="dialog"]:not(.auth-dialog):not(.trump-dialog):not(.round-recap) { width: min(560px, calc(100vw - 2 * max(var(--safe-l), var(--safe-r), 12px))); padding: 16px 22px; border-radius: 22px; }
+  [role="alertdialog"] h2, [role="dialog"] > div > h2, [role="dialog"] > header h2 { font-size: 22px; font-style: italic; letter-spacing: -.04em; }
+  [role="alertdialog"] > div:last-child, [role="dialog"] .pwa-install-actions { flex-direction: row; gap: 10px; }
+  [role="alertdialog"] button, [role="dialog"] button:not([aria-label="Close"]) { min-height: 44px; }
+  .pwa-install-dialog p { font-size: 13px; line-height: 1.4; margin: 0; }
+  .pwa-install-dialog p.text-sm { font-size: 11px; }
+  .pwa-install-dialog { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+  .pwa-install-dialog > :first-child { grid-column: 1 / -1; }
+  .pwa-install-dialog > :last-child { grid-column: 1 / -1; }
+
+  /* Practice: the tiers never wrap into two lines. */
+  html[data-ui="arcade"] .waiting-room-difficulty span { padding-inline: 4px; font-size: 11px; line-height: 1.1; text-align: center; }
+  html[data-ui="arcade"] .waiting-room-difficulty > div { gap: 6px; }
+
+  /* Gioca: the title, the live pill and the list title share one line. */
+  .arcade-hub-head h1 { margin: 0; font-size: 18px; }
+  html[data-ui="arcade"] .arcade-live-rooms { position: relative; }
+  html[data-ui="arcade"] .arcade-rooms-connection { position: absolute; top: -34px; right: 0; padding: 4px 10px; }
+  .arcade-rooms-heading { display: contents; }
+  .arcade-rooms-heading > div:first-child { display: none; }
+  .arcade-room-scroll h3 { color: hsl(var(--primary)); font-size: 16px; font-style: italic; text-transform: uppercase; letter-spacing: -.02em; }
+  .arcade-room-scroll h3 svg { display: none; }
+}

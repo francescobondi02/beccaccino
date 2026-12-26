@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import PlayingCard from "./PlayingCard";
 import type { GamePlayer, PlayedCard } from "@contract/game";
+import { positionPlayers } from "@/game/presentation";
 
 type LastTrickDialogProps = {
   open: boolean;
@@ -14,6 +15,7 @@ type LastTrickDialogProps = {
   cards: PlayedCard[];
   players: GamePlayer[];
   userId: number | null;
+  winnerUserId?: number | null;
 };
 
 const LastTrickDialog = ({
@@ -22,7 +24,9 @@ const LastTrickDialog = ({
   cards,
   players,
   userId,
+  winnerUserId,
 }: LastTrickDialogProps) => {
+  const positions = positionPlayers(players, userId);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
@@ -45,7 +49,12 @@ const LastTrickDialog = ({
                   : player?.username || "Sconosciuto";
 
               return (
-                <li key={idx} className="flex min-w-0 flex-col items-center gap-3">
+                <li
+                  key={idx}
+                  className="last-trick-card flex min-w-0 flex-col items-center gap-3"
+                  data-position={positions.find((p) => p.userId === card.userId)?.position}
+                  data-winner={card.userId === winnerUserId}
+                >
                   <PlayingCard suit={card.suit} value={card.value} size="lg" className="h-auto w-24 aspect-[63/100]" />
                   <span className="w-full break-words text-center text-base font-semibold leading-snug">
                     {playerName}

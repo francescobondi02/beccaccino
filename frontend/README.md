@@ -39,7 +39,7 @@ table fades up (`lib/navigation.ts`, `App.tsx`). Every touch on a control ticks 
 The table, HUD and pages copy the native look (`styles/phone.css`, landscape touch phones only): the
 stadium felt with the native texture (`public/images/table-felt.png`), round team-ringed avatars with name
 plates, a fanned hand, the tilted NOI/LORO shields, the trump card with its ribbon, a fixed one-screen
-result, and a two-column profile. Desktop and tablet keep the arcade layout.
+result, a two-column profile and login sheet, a table-shaped "Ultima presa" and compact dialogs. Desktop and tablet keep the arcade layout.
 Layouts below 768 px wide still work for narrow desktop windows.
 
 ## Run

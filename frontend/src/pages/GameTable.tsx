@@ -428,6 +428,7 @@ const GameTable = () => {
         cards={gameState.lastTrick?.cards ?? []}
         players={playersWithPositions}
         userId={userId}
+        winnerUserId={gameState.lastTrick?.winnerUserId}
       />
       {roundSummary && (
         <RoundEndDialog
