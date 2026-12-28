@@ -33,9 +33,9 @@ export default function GameResult({
   }).filter((award) => award.count > 0);
 
   return (
-    <main className="circolo-shell min-h-screen px-8 py-10" data-testid="game-result-page" data-game-finished="true">
+    <main className="circolo-shell game-result min-h-screen px-8 py-10" data-testid="game-result-page" data-game-finished="true">
       <div className="relative mx-auto max-w-4xl space-y-8">
-        <header className="text-center space-y-2">
+        <header className="game-result-head text-center space-y-2">
           <Trophy className="mx-auto h-10 w-10 text-primary" aria-hidden="true" />
           <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
             {myTeam === result.winnerTeam ? "Vittoria!" : "Partita terminata"}
@@ -43,11 +43,11 @@ export default function GameResult({
           <p>Ha vinto la Squadra {result.winnerTeam + 1} · {result.totalRounds} smazzate giocate</p>
         </header>
 
-        <section aria-label="Confronto tra squadre" className="grid grid-cols-2 gap-4">
+        <section aria-label="Confronto tra squadre" className="game-result-teams grid grid-cols-2 gap-4">
           {([0, 1] as const).map((team) => {
             const key = team === 0 ? "team0" : "team1";
             return (
-              <div key={team} className={`rounded-xl border p-6 bg-card ${result.winnerTeam === team ? "border-primary" : "border-border"}`}>
+              <div key={team} data-winner={result.winnerTeam === team} data-team={team} className={`game-result-team rounded-xl border p-6 bg-card ${result.winnerTeam === team ? "border-primary" : "border-border"}`}>
                 <h2 className="text-xl font-bold">Squadra {team + 1}{myTeam === team ? " · La tua" : ""}</h2>
                 <p className="text-sm text-muted-foreground break-words">
                   {statistics.players.filter((player) => player.team === team).map((player) => player.username).join(" e ")}
@@ -65,7 +65,7 @@ export default function GameResult({
         </section>
 
         {awards.length > 0 && (
-          <section aria-labelledby="match-awards" className="space-y-4">
+          <section aria-labelledby="match-awards" className="game-result-awards space-y-4">
             <h2 id="match-awards" className="text-xl font-bold">Premi della partita</h2>
             <div className="grid grid-cols-3 gap-4">
               {awards.map((award) => (
@@ -83,7 +83,7 @@ export default function GameResult({
           </section>
         )}
 
-        <details className="rounded-xl border border-border bg-card p-4">
+        <details className="game-result-rounds rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer font-bold">Punteggi delle smazzate</summary>
           <table className="mt-4 w-full text-sm text-left">
             <caption className="sr-only">Punti per smazzata</caption>
@@ -97,7 +97,7 @@ export default function GameResult({
             ))}</tbody>
           </table>
         </details>
-        <Button className="w-full" variant="gradient" onClick={() => void onHome()} disabled={isReturningHome}>
+        <Button className="game-result-home w-full" variant="gradient" onClick={() => void onHome()} disabled={isReturningHome}>
           {isReturningHome ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Uscita in corso...</> : "Torna alla lobby"}
         </Button>
       </div>

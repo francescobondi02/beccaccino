@@ -1,7 +1,59 @@
 # Frontend
 
-React 18, Vite, TypeScript, Tailwind and shadcn/ui. The website for laptop and
-desktop windows of at least 1024×600 px. Phones and tablets use the native app.
+React 18, Vite, TypeScript, Tailwind and shadcn/ui. Responsive website and
+installable PWA for phones, tablets and desktop. The native app remains independent.
+
+## PWA
+
+Use **Installa** in the header, or Safari's **Condividi > Aggiungi alla schermata
+Home** on iPhone/iPad. Installation requires HTTPS or localhost. Plain HTTP on
+a LAN address supports responsive testing but not service workers.
+
+`make dev` serves responsive layouts with hot reload. To test installation and
+offline behavior, build and preview the production bundle:
+
+```sh
+docker compose exec -T frontend npm run build
+docker compose run --rm --no-deps -p 4173:4173 frontend npm run preview -- --host 0.0.0.0 --port 4173
+```
+
+Open http://localhost:4173. Preview reuses the Vite API/socket proxy; keep the
+backend running with `make dev`. Use a deployed HTTPS build to install on phones.
+
+The service worker caches only build assets and a dedicated offline page.
+It never caches API responses, sockets, credentials or game state. Games still
+require a connection; going offline does not pause or abandon them.
+
+Turn notifications: in **Profilo**, **Attiva notifiche** subscribes the browser
+(`NotificationsToggle`). The backend pushes "È il tuo turno" in multiplayer
+games when the player has no open table, and the service worker shows it only if
+no BECCA window is visible. Needs `VAPID_*` on the backend (see
+[RUNBOOK.md](../RUNBOOK.md)); on iPhone the app must be installed first. For
+local testing, run `docker compose exec backend npx web-push generate-vapid-keys`
+and export `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` before `make dev`.
+
+Updates activate only through **Ricarica**, never automatically during a game.
+Build chunks are precached so other tabs can finish using the previous build
+after an update. Old caches are removed on activation when no tabs remain open.
+Phones are played sideways, like the native app. The manifest asks for landscape
+(honoured by Android; iOS ignores it), and a phone held upright shows a
+"Ruota il telefono" screen. In landscape (`styles/phone.css`) the home and the
+table fill the screen without scrolling, the table is a full-screen stage, and
+vibration marks a picked card, a played card and your turn (Android only).
+Gestures copy the native app: drag a hand card up onto the table to play it (a short drag springs back),
+tap a card to select and tap again to play (touch only), long-press to peek at it, and swipe from the
+left edge to go back on Gioca and the practice page (not in a room or at the table). Screens stack like a
+native navigator: Gioca and the room push from the right, the profile and ranking rise from the bottom, the
+table fades up (`lib/navigation.ts`, `App.tsx`). Every touch on a control ticks and squishes.
+The table, HUD and pages copy the native look (`styles/phone.css`, landscape touch phones only): the
+stadium felt with the native texture (`public/images/table-felt.png`), round team-ringed avatars with name
+plates, a fanned hand, the tilted NOI/LORO shields, the trump card with its ribbon, a fixed one-screen
+result, a two-column profile and login sheet, a table-shaped "Ultima presa" and compact dialogs. Desktop and tablet keep the arcade layout.
+A table row on Gioca is clickable all over (the row forwards the press to its action), the briscola in the
+HUD is the suit symbol only, and the connection notice is a small icon on the felt that never covers a button.
+Profile and ranking read through React Query, so returning to them shows cached numbers with no skeleton, and a
+screen you go back to does not replay its entrance (`hooks/useScreenBack.ts`).
+Layouts below 768 px wide still work for narrow desktop windows.
 
 ## Run
 

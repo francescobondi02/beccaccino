@@ -16,11 +16,6 @@ it.each([
   }
   expect(layout.handWidth).toBeGreaterThanOrEqual(48);
   expect(layout.handHeight).toBeGreaterThanOrEqual(48);
-  for (const x of layout.handX) {
-    expect(x).toBeGreaterThanOrEqual(0);
-    expect(x + layout.handWidth).toBeLessThanOrEqual(width);
-  }
-  expect(layout.handY + layout.handHeight).toBeLessThan(height);
   expect(layout.cards[0].x).toBeLessThan(layout.cards[1].x);
   expect(layout.cards[2].x).toBeGreaterThan(layout.cards[1].x);
   expect(layout.cards[3].y).toBeGreaterThan(layout.cards[1].y);

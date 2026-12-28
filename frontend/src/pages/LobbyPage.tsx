@@ -6,6 +6,7 @@ import AuthErrorState from "@/components/AuthErrorState";
 import Header from "@/components/Header";
 import CardLoader from "@/components/CardLoader";
 import LobbyActions from "@/components/lobby/LobbyActions";
+import NewGameFab from "@/components/lobby/NewGameFab";
 import LobbyRoomLists from "@/components/lobby/LobbyRoomLists";
 import { useAuth } from "@/hooks/useAuth";
 import { useConnectionStatus } from "@/hooks/useConnectionStatus";
@@ -148,6 +149,14 @@ const LobbyPage = () => {
             />
           </div>
         </main>
+        <NewGameFab
+          roomCode={roomCode}
+          onRoomCodeChange={setRoomCode}
+          onCreateRoom={() => void handleCreateRoom()}
+          onPractice={handlePractice}
+          onJoinByCode={handleJoinByCode}
+          disabled={isEnteringRoom}
+        />
       </div>
     </>
   );

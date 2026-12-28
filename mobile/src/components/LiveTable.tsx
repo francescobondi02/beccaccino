@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, StyleSheet, Text, View,
   useWindowDimensions } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Reanimated from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ActionButton from './ActionButton';
 import { LastTrickButton, PlayerBadge, ScoreBoard, TrumpBadge } from './Hud';
@@ -41,8 +43,8 @@ function HandCard({ card, index, count, width, step, selected, legal, disabled, 
   }, [lift, reduced, selected]);
   const offset = index - (count - 1) / 2;
   return (
-    <Animated.View {...drag.handlers} style={[styles.handSlot, { left: index * step, width, height: width / 0.63,
-      zIndex: selected ? 20 : index, transform: drag.offset.getTranslateTransform() }]}>
+    <GestureDetector gesture={drag.gesture}>
+    <Reanimated.View style={[styles.handSlot, { left: index * step, width, height: width / 0.63, zIndex: selected ? 20 : index }, drag.style]}>
     <Animated.View style={[styles.fill, { transform: [
         { translateY: Animated.add(entry.interpolate({ inputRange: [0, 1], outputRange: [90, offset * offset * 0.9] }),
           lift.interpolate({ inputRange: [0, 1], outputRange: [0, -20] })) },
@@ -59,7 +61,8 @@ function HandCard({ card, index, count, width, step, selected, legal, disabled, 
         {!legal && !disabled && <View pointerEvents="none" style={styles.unplayable} />}
       </Pressable>
     </Animated.View>
-    </Animated.View>
+    </Reanimated.View>
+    </GestureDetector>
   );
 }
 
@@ -108,7 +111,7 @@ export default function LiveTable({ game, userId, selected, disabled, onSelect,
 
   const handSpace = size.width - 216;
   const count = game.myHand.length;
-  const step = count > 1 ? Math.min(layout.handWidth * 0.74, (handSpace - layout.handWidth) / (count - 1)) : 0;
+  const step = count > 1 ? Math.min(layout.handWidth * 0.85, (handSpace - layout.handWidth) / (count - 1)) : 0;
   const fanWidth = layout.handWidth + step * Math.max(0, count - 1);
   const board = (
     <View testID="live-table-stage" style={styles.stage}
@@ -171,7 +174,7 @@ export default function LiveTable({ game, userId, selected, disabled, onSelect,
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background }, stage: { flex: 1, margin: 8 },
   topLeft: { position: 'absolute', top: 0, left: 0, zIndex: 4, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  topRight: { position: 'absolute', top: 2, right: 6, zIndex: 4 },
+  topRight: { position: 'absolute', top: 2, right: 14, zIndex: 4 },
   seat: { position: 'absolute', alignItems: 'center', zIndex: 3 },
   promptSlot: { position: 'absolute', alignItems: 'center', zIndex: 5 },
   hand: { position: 'absolute', bottom: 0, zIndex: 6 },

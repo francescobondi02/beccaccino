@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "BECCA - Beccaccino Online",
+  "short_name": "BECCA",
+  "description": "Quattro amici. Due squadre. Il Beccaccino, dove vuoi tu.",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "categories": ["games", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "Gioca contro i bot",
+      "short_name": "Bot",
+      "url": "/practice",
+      "icons": [{ "src": "/icons/pwa-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Lobby",
+      "url": "/lobby",
+      "icons": [{ "src": "/icons/pwa-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "icons": [
+    { "src": "/icons/pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

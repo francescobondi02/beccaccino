@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Header from "@/components/Header";
 import CardLoader from "@/components/CardLoader";
+import NotificationsToggle from "@/components/NotificationsToggle";
 import Skeleton from "@/components/Skeleton";
 import AuthErrorState from "@/components/AuthErrorState";
 import {
@@ -71,33 +73,27 @@ const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [newUsername, setNewUsername] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [stats, setStats] = useState<UserStats | null>(null);
-  const [statsStatus, setStatsStatus] = useState<
-    "loading" | "error" | "ready"
-  >("loading");
+  // Cached, so coming back to the profile shows the numbers at once and refreshes them quietly.
+  const statsQuery = useQuery({
+    queryKey: ["stats", user?.id],
+    queryFn: () => apiGet<UserStats>("/users/me/stats"),
+    enabled: Boolean(user?.id),
+    staleTime: 30_000,
+  });
+  const stats = statsQuery.data ?? null;
+  const statsStatus: "loading" | "error" | "ready" = stats
+    ? "ready"
+    : statsQuery.isError ? "error" : "loading";
+  const fetchStats = useCallback(() => { void statsQuery.refetch(); }, [statsQuery]);
 
-  const fetchStats = useCallback(async () => {
-    setStatsStatus("loading");
-    try {
-      const data = await apiGet<UserStats>("/users/me/stats");
-      setStats(data);
-      setStatsStatus("ready");
-    } catch (error) {
-      console.error("Error fetching stats:", error);
-      setStats(null);
-      setStatsStatus("error");
-    }
-  }, []);
+  useEffect(() => {
+    if (statsQuery.error) console.error("Error fetching stats:", statsQuery.error);
+  }, [statsQuery.error]);
 
   useEffect(() => {
     if (!user) return;
     setNewUsername(user.username);
   }, [user]);
-
-  useEffect(() => {
-    if (!user?.id) return;
-    void fetchStats();
-  }, [fetchStats, user?.id]);
 
   const cancelEditing = () => {
     setIsEditing(false);
@@ -342,6 +338,8 @@ const Profile = () => {
               </Card>
             </>
           )}
+
+          <NotificationsToggle />
 
           <details className="arcade-account-settings">
             <summary>Gestione account</summary>

@@ -5,6 +5,8 @@ import { GameError } from "../utils/gameError";
 import { withRoomLock } from "../utils/roomLock";
 import { publishEvent } from "../runtime/eventPublisher";
 import { armTurn } from "../runtime/turnRuntime";
+import { currentTurn } from "../domain/game/turnOrder";
+import { notifyTurn } from "../services/webPush";
 import { loadLiveGame, type LiveGame } from "./liveGame";
 import { toGameState } from "./gameState";
 import type { GameState, LastAction } from "../contract/game";
@@ -69,6 +71,12 @@ export async function runGameActionUnlocked(
   try {
     const game = await loadLiveGame(prisma, roomCode);
     armTurn(game);
+    if (TURN_STARTS.has(lastAction.kind) && !game.room.isPractice) {
+      const turn = currentTurn(game);
+      if (turn && !turn.player.isBot && !turn.player.abandonedAt) {
+        void notifyTurn(roomCode, turn.player.userId);
+      }
+    }
     const now = Date.now();
     let viewerState: GameState | null = null;
     for (const player of game.players) {

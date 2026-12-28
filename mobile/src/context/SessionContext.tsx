@@ -15,6 +15,8 @@ type SessionContextValue = {
   register: (username: string, password: string) => Promise<boolean>;
   logout: () => Promise<boolean>;
   retry: () => void;
+  // The server renamed the signed-in user: keep the session in step without a reload.
+  updateUser: (user: SessionUser) => void;
 };
 const SessionContext = createContext<SessionContextValue | null>(null);
 
@@ -103,6 +105,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   return <SessionContext value={{
     state, logout, retry,
+    updateUser: (user) => setState((current) => current.status === 'signedIn' ? { status: 'signedIn', user } : current),
     login: (username, password) => authenticate(signIn, username, password),
     register: (username, password) => authenticate(register, username, password),
   }}>{children}</SessionContext>;

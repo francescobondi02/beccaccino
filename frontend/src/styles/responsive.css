@@ -1,0 +1,152 @@
+/* Shared web/PWA shell. Desktop keeps the arcade layout; phones get native-sized controls. */
+.arcade-header-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pwa-install { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid hsl(var(--border)); border-radius: 14px; color: hsl(var(--foreground)); background: hsl(var(--card) / .8); }
+.pwa-install:active { transform: scale(.96); }
+.pwa-install-dialog p { line-height: 1.6; }
+.pwa-offline { position: fixed; z-index: 100; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); font-size: 14px; font-weight: 700; }
+.arcade-mobile-nav { display: none; }
+.arcade-header { padding-top: calc(14px + env(safe-area-inset-top)); padding-inline: max(4%, env(safe-area-inset-left)) max(4%, env(safe-area-inset-right)); }
+
+@media (max-width: 1023px) {
+  .club-hero { gap: 24px; }
+  .club-hero h1 { font-size: clamp(44px, 7.5vw, 76px); }
+  .club-wordmark { gap: 8px; }
+  .club-wordmark span { font-size: clamp(22px, 3.5vw, 32px); }
+  .club-wordmark b { padding: 5px 10px; font-size: 22px; }
+  .club-hero-art { min-height: 400px; }
+  .arcade-lobby-actions { gap: 12px; }
+  .arcade-hub .arcade-entry { padding: 18px; }
+  .arcade-entry-copy > span { font-size: 14px; }
+  .arcade-room-row { grid-template-columns: minmax(0, 1fr) minmax(130px, .6fr); gap: 14px; }
+  .arcade-room-action { grid-column: 1 / -1; }
+  .arcade-dashboard-hero { gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .arcade-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arcade-ranking-row { grid-template-columns: 32px minmax(0, 1fr); }
+  .arcade-ranking-row .arcade-ranking-stats { grid-column: 2; }
+}
+
+@media (max-width: 1023px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-self-seat { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .arcade-self-seat .signal-picker { position: relative; top: auto; left: auto; translate: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(424px, calc(100vw - 40px)); height: auto; padding-bottom: 6px; }
+  .arcade-self-seat .signal-picker-goo { display: none; }
+  .arcade-self-seat .signal-picker-option { position: relative; left: auto !important; top: auto; width: 100%; min-height: 44px; }
+}
+
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-header { min-height: 72px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+  .arcade-header-inner { gap: 10px; }
+  .arcade-header .club-brand-symbol { width: 38px; height: 38px; }
+  .arcade-header .club-brand-symbol svg { width: 38px; height: 38px; }
+  .arcade-header .club-brand > span:last-child { font-size: 26px; }
+  .arcade-header .club-brand-caption { display: none; }
+  .arcade-header-actions { gap: 8px; }
+  .pwa-install { width: 44px; padding: 8px; }
+  .pwa-install > span { display: none; }
+  .account-chip-name { max-width: 90px; }
+  .account-chip-caret { display: none; }
+  .arcade-mobile-nav { position: fixed; inset: auto 12px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-around; gap: 4px; padding: 6px; border: 1px solid hsl(var(--border)); border-radius: 22px; background: hsl(var(--card) / .95); backdrop-filter: blur(20px); box-shadow: 0 8px 24px hsl(240 15% 8% / .5); }
+  .arcade-mobile-nav button { flex: 1; min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: 16px; color: hsl(var(--foreground)); font-size: 13px; font-weight: 800; }
+  .arcade-mobile-nav button[aria-current="page"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
+  .arcade-lobby { min-height: 100dvh; padding-top: calc(72px + env(safe-area-inset-top)); padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .club-main { padding-inline: 20px; }
+  .arcade-live-hero .club-hero { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 28px 42px; }
+  .club-hero h1 { margin-top: 20px; font-size: clamp(50px, 13vw, 82px); }
+  .club-wordmark span { font-size: clamp(24px, 6vw, 34px); }
+  .club-wordmark b { font-size: 22px; }
+  .club-hero-copy > p { font-size: 16px; }
+  .club-hero-actions { gap: 16px; }
+  .club-hero-actions .club-button { width: 100%; min-height: 56px; }
+  .club-hero-note { margin-top: 22px; font-size: 13px; }
+  .club-hero-art { min-height: 360px; box-shadow: 6px 6px 0 hsl(260 60% 32%); }
+  .club-art-type { font-size: 64px; }
+  .club-fan-card { width: 96px; left: -48px; transform-origin: center 180px; }
+  .club-handwritten { left: -8px; bottom: 30px; font-size: 19px; }
+  .club-roundel { right: -8px; width: 100px; height: 100px; }
+  .club-roundel span { font-size: 10px; }
+  .club-art-label, .club-art-caption { font-size: 8px; }
+  .club-ticker > span { font-size: 22px; gap: 22px; }
+  .club-bottom-note { flex-wrap: wrap; padding: 22px; gap: 20px; }
+  .club-bottom-note > p { font-size: 28px; }
+  .club-bottom-note .club-button { width: 100%; }
+  .arcade-bottom-note { margin-top: 40px; }
+  .club-footer { font-size: 11px; gap: 10px; }
+  .arcade-hub { padding-block: 26px; }
+  .arcade-lobby-actions { grid-template-columns: minmax(0, 1fr); }
+  .arcade-hub .arcade-entry { gap: 14px; border-radius: 20px; }
+  .arcade-entry-copy strong, .arcade-entry-title { font-size: 25px; }
+  .arcade-entry-copy > span { max-width: none; }
+  html[data-ui="arcade"] .arcade-live-rooms { padding: 18px; }
+  .arcade-room-row { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .arcade-room-action { grid-column: auto; }
+  .arcade-signin { flex-direction: column; align-items: stretch; padding: 20px; }
+  .arcade-dashboard { width: auto; margin-inline: 20px; padding: calc(100px + env(safe-area-inset-top)) 0 calc(100px + env(safe-area-inset-bottom)); }
+  .arcade-dashboard-hero { grid-template-columns: minmax(0, 1fr); margin-bottom: 28px; }
+  .arcade-page-title { font-size: clamp(42px, 12vw, 64px); }
+  .arcade-stats-grid { gap: 12px; }
+  .arcade-stat > div { padding: 16px; }
+  .arcade-stat-value { font-size: 34px; margin-top: 12px; }
+  .arcade-match-row { gap: 12px; padding: 12px; flex-wrap: wrap; }
+  .arcade-podium { flex-direction: column; align-items: stretch; gap: 16px; }
+  .arcade-podium-card { max-width: none; padding: 22px; }
+  .arcade-podium-card[data-rank="1"] { order: 0; padding-block: 22px; }
+  .arcade-ranking-row { padding: 16px; gap: 12px; }
+  .arcade-ranking-row .arcade-ranking-stats { grid-column: 1 / -1; }
+  html[data-ui="arcade"] [role="dialog"] { width: calc(100vw - 24px); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 20px; border-radius: 22px; }
+  html[data-ui="arcade"] input { font-size: 16px; }
+  html[data-ui="arcade"] .trump-hand { gap: 0; padding: 18px 10px; }
+  html[data-ui="arcade"] .trump-hand .trump-card { flex: 0 0 48px; margin-left: -20px; }
+  html[data-ui="arcade"] .trump-hand .trump-card:first-child { margin-left: 0; }
+  .trump-suits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-ui="arcade"] .last-trick-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .waiting-room-main { padding: calc(96px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom)); }
+  .waiting-room-invite { flex-wrap: wrap; }
+  .waiting-room-heading h1 { font-size: 30px; }
+  .waiting-table { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
+  .waiting-seat[data-spot="top"], .waiting-seat[data-spot="bottom"] { width: 160px; max-width: calc(100vw - 48px); }
+  .waiting-seat { gap: 6px; padding: 6px; }
+  .waiting-seat-avatar { width: 28px; height: 28px; font-size: 13px; }
+  .waiting-seat-name { font-size: 12px; }
+  .waiting-seat-status { font-size: 11px; }
+  .waiting-seat:is([data-spot="left"], [data-spot="right"]) { flex-direction: column; text-align: center; }
+  .waiting-seat:is([data-spot="left"], [data-spot="right"]) .waiting-seat-text { width: 100%; align-items: center; }
+  .waiting-seat:is([data-spot="left"], [data-spot="right"]) .waiting-seat-name { max-width: 100%; }
+  .waiting-seat-status { flex-wrap: wrap; justify-content: center; }
+  .waiting-table-legend { max-width: 80px; font-size: 11px; padding-inline: 6px; text-align: center; }
+  .waiting-room-actions { flex-wrap: wrap; }
+  .waiting-room-ready { flex: 1; min-width: 150px; }
+
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-layout { min-height: 100dvh; padding: calc(156px + env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)); gap: 24px; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena { border-width: 3px; border-radius: 90px; padding: 76px 4px 30px; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena .circolo-table { width: 210px; height: auto; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: 68px minmax(64px, auto) 68px; gap: 8px; }
+  .arcade-game-page [data-testid="player-position-left"] { left: 0; }
+  .arcade-game-page [data-testid="player-position-right"] { right: 0; }
+  .arcade-game-page [data-testid^="player-position"] .game-seat { max-width: 76px; flex-direction: column; gap: 4px; padding: 6px; text-align: center; }
+  .arcade-game-page [data-testid="player-position-top"] .game-seat { max-width: 170px; flex-direction: row; text-align: left; }
+  .arcade-game-page .game-seat-avatar { width: 32px; height: 32px; font-size: 14px; }
+  .arcade-game-page [data-testid^="table-card-position"] .circolo-card { width: 44px; height: 64px; }
+  .arcade-game-page [data-testid="player-hand"] { flex-wrap: nowrap; gap: 0; padding-top: 12px; max-width: 100%; }
+  .arcade-game-page [data-testid="player-hand"] .circolo-card { flex: 0 0 52px; width: 52px; height: 78px; margin-left: -24px; }
+  .arcade-game-page [data-testid="player-hand"] .circolo-card:first-child { margin-left: 0; }
+  .arcade-self-seat .signal-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(320px, calc(100vw - 40px)); }
+  html[data-ui="arcade"] .arcade-game-tools { top: calc(88px + env(safe-area-inset-top)); right: 10px; left: 10px; justify-content: center; gap: 6px; padding: 6px; }
+  .arcade-game-page [data-testid="team-points-panel"] { padding-inline: 8px; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-side { min-width: 70px; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-teams { gap: 6px; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-name small { display: none; }
+  .arcade-game-page [data-testid="briscola-panel"] { top: calc(16px + env(safe-area-inset-top)); left: 10px; padding: 6px; }
+  .arcade-game-page [data-testid="briscola-panel"] img { width: 24px; height: 24px; }
+  .arcade-game-page [data-testid="briscola-panel"] > div { gap: 6px; flex-direction: column; }
+  .arcade-game-page [data-testid="briscola-panel"] .text-xs { display: none; }
+  .arcade-game-page .arcade-table-status { flex-direction: column; min-height: 64px; gap: 4px; max-width: 100%; }
+  .arcade-game-page .arcade-table-status p:first-child { font-size: 14px; }
+  .game-chat { top: calc(148px + env(safe-area-inset-top)); height: min(480px, calc(100dvh - 172px - env(safe-area-inset-top))); }
+  .card-loader-table { transform: scale(.75); transform-origin: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-install:active { transform: none; }
+}
+
+@media (max-width: 380px) {
+  .account-chip-name { display: none; }
+}

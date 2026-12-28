@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { ArrowRight, Bot, Hash, Loader2, Pause, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Skeleton from "@/components/Skeleton";
@@ -24,8 +24,14 @@ function RoomRow({ code, tone, badge, players, note, action }: {
   note?: string;
   action: ReactNode;
 }) {
+  const row = useRef<HTMLElement>(null);
+  // The whole row is the button: a press anywhere that is not already on a control presses the row's action.
+  const activate = (event: MouseEvent<HTMLElement>) => {
+    if ((event.target as Element).closest("button, a")) return;
+    row.current?.querySelector<HTMLButtonElement>(".arcade-room-action button:not(:disabled)")?.click();
+  };
   return (
-    <article className="arcade-room-row" data-tone={tone} aria-label={`Stanza ${code}`}>
+    <article ref={row} onClick={activate} className="arcade-room-row" data-tone={tone} aria-label={`Stanza ${code}`}>
       <div className="arcade-room-identity">
         <span className="arcade-room-icon" aria-hidden="true">{tone === "paused" ? <Bot size={22} /> : <Hash size={22} />}</span>
         <div>

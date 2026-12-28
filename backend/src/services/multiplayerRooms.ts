@@ -74,10 +74,13 @@ export async function joinMultiplayerRoom(args: {
   return room;
 }
 
+// Seats run clockwise from the bottom: 0 and 2 are team 0, 1 and 3 team 1. Without a requested seat the player
+// takes the first free seat of the team.
 export async function chooseMultiplayerTeam(args: {
   roomCode: string;
   userId: number;
   team: number;
+  seat?: number;
 }) {
   if (args.team !== 0 && args.team !== 1) {
     throw new GameError("Invalid team selection", 400);
@@ -96,7 +99,16 @@ export async function chooseMultiplayerTeam(args: {
     if (!player) {
       throw new GameError("User is not a player in this room", 403);
     }
-    if (player.team === args.team) {
+    // A seat only counts once its player has joined a team: the creator's initial seat 0 is a placeholder.
+    const seated = (candidate: (typeof room.players)[number]) => candidate.team !== null && candidate.seat !== null;
+    const target =
+      args.seat ??
+      (player.team === args.team && player.seat !== null
+        ? player.seat
+        : [args.team, args.team + 2].find(
+            (seat) => !room.players.some((candidate) => candidate.id !== player.id && seated(candidate) && candidate.seat === seat),
+          ) ?? args.team);
+    if (player.team === args.team && player.seat === target) {
       return { player, changed: false };
     }
     if (room.started) {
@@ -112,16 +124,20 @@ export async function chooseMultiplayerTeam(args: {
       );
     }
 
-    const teamCount = room.players.filter(
-      (candidate) => candidate.team === args.team,
+    const teammates = room.players.filter(
+      (candidate) => candidate.id !== player.id && candidate.team === args.team,
     ).length;
-    if (teamCount >= 2) {
+    if (teammates >= 2) {
       throw new GameError("Team is already full", 400);
     }
+    const occupant = room.players.find((candidate) => candidate.id !== player.id && candidate.seat === target);
+    if (occupant && seated(occupant)) {
+      throw new GameError("Seat is already taken", 409);
+    }
 
-    const updatedPlayer = await prisma.player.update({
-      where: { id: player.id },
-      data: { team: args.team },
+    const updatedPlayer = await prisma.$transaction(async (tx) => {
+      if (occupant) await tx.player.update({ where: { id: occupant.id }, data: { seat: null } });
+      return tx.player.update({ where: { id: player.id }, data: { team: args.team, seat: target } });
     });
     return { player: updatedPlayer, changed: true };
   });

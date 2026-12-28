@@ -6,14 +6,19 @@ export type SessionUser = { id: number; username: string };
 const storageKey = 'becca.session';
 
 export class SessionHttpError extends Error {
-  constructor(readonly status: number) {
-    super(status === 401 ? 'Accesso non valido.'
+  // Set when the server refuses because the player already sits in a multiplayer room.
+  readonly activeRoomCode?: string;
+  constructor(readonly status: number, body?: unknown) {
+    const active = isRecord(body) && typeof body.activeRoomCode === 'string' ? body.activeRoomCode : undefined;
+    super(active ? 'Sei già in una stanza: rientra da lì prima di iniziare un’altra partita.'
+      : status === 401 ? 'Accesso non valido.'
       : status === 429 ? 'Troppi tentativi. Attendi prima di riprovare.'
         : status === 403 ? 'Non hai accesso a questa operazione.'
           : status === 404 ? 'Questo account o tavolo non è più disponibile.'
             : status === 409 ? 'Il tavolo è cambiato oppure hai già una partita attiva. Aggiorna e riprova.'
         : status >= 500 ? 'Il server non è disponibile. Riprova tra poco.'
           : `Richiesta non riuscita (HTTP ${status}).`);
+    this.activeRoomCode = active;
   }
 }
 
@@ -23,7 +28,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const validToken = (token: unknown): token is string => typeof token === 'string' && /^\S+$/.test(token);
 
-function readUser(value: unknown): SessionUser {
+export function readUser(value: unknown): SessionUser {
   if (!isRecord(value) || !Number.isInteger(value.id) || typeof value.id !== 'number' || value.id < 1 ||
     typeof value.username !== 'string' || !value.username.trim()) {
     throw new Error('Il server ha restituito un account non valido.');
@@ -43,7 +48,10 @@ async function request(origin: string, path: string, signal: AbortSignal, option
     const response = await fetch(url.toString(), {
       ...options, credentials: 'omit', cache: 'no-store', signal: controller.signal,
     });
-    if (!response.ok) throw new SessionHttpError(response.status);
+    if (!response.ok) {
+      const body: unknown = await (async () => response.json())().catch(() => undefined);
+      throw new SessionHttpError(response.status, body);
+    }
     try {
       return await response.json();
     } catch (cause) {
@@ -131,13 +139,13 @@ export async function readSessionCredentials(backendUrl: string | undefined): Pr
 }
 
 export async function sessionRequest(
-  path: string, signal: AbortSignal, body?: unknown, timeoutMs?: number,
+  path: string, signal: AbortSignal, body?: unknown, timeoutMs?: number, method?: 'PATCH' | 'DELETE',
 ): Promise<unknown> {
   const credentials = await readSessionCredentials(process.env.EXPO_PUBLIC_BACKEND_URL);
   if (!credentials) throw new SessionHttpError(401);
   if (signal.aborted) throw new Error('Richiesta interrotta.');
   return request(credentials.origin, path, signal, {
-    method: body === undefined ? 'GET' : 'POST',
+    method: method ?? (body === undefined ? 'GET' : 'POST'),
     headers: { Authorization: `Bearer ${credentials.token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   }, timeoutMs);

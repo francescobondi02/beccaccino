@@ -31,6 +31,28 @@ afterEach(() => {
 });
 
 describe("useAppUpdate", () => {
+  it("activates a waiting worker only when requested, then reloads on controller change", async () => {
+    const serviceWorker = Object.assign(new EventTarget(), {
+      register: vi.fn().mockResolvedValue({
+        update: vi.fn().mockResolvedValue(undefined),
+        waiting: { postMessage: vi.fn() },
+      }),
+    });
+    vi.stubGlobal("navigator", { serviceWorker });
+    respond("new");
+    await act(async () => { renderHook(useAppUpdate); });
+    const registration = await serviceWorker.register.mock.results[0].value;
+    expect(registration.waiting.postMessage).not.toHaveBeenCalled();
+    const action = vi.mocked(toast).mock.calls[0][1]?.action;
+    if (!action || typeof action !== "object" || !("onClick" in action)) throw new Error("Missing reload action");
+    render(createElement("button", { onClick: action.onClick }, "Ricarica"));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Ricarica" })); });
+    expect(registration.waiting.postMessage).toHaveBeenCalledWith("SKIP_WAITING");
+    expect(reload).not.toHaveBeenCalled();
+    act(() => { serviceWorker.dispatchEvent(new Event("controllerchange")); });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   it("does not check for updates in development", () => {
     vi.stubEnv("PROD", false);
     renderHook(useAppUpdate);

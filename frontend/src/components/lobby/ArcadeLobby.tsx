@@ -9,7 +9,7 @@ export default function ArcadeLobby({ onPlay }: { onPlay: () => void }) {
 
   return (
     <MotionConfig reducedMotion={motionStopped ? "always" : "user"}>
-      <div className="arcade-lobby">
+      <div className="arcade-lobby arcade-home">
         <a className="club-skip" href="#main-content">Vai al contenuto</a>
         <main id="main-content" tabIndex={-1}>
           <div className="club-preview arcade-live-hero" data-motion={motionStopped ? "off" : "on"}>

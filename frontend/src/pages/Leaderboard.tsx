@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -22,30 +23,20 @@ interface LeaderboardEntry {
 }
 
 const Leaderboard = () => {
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [status, setStatus] = useState<"loading" | "error" | "ready">(
-    "loading",
-  );
-
-  const fetchLeaderboard = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const data = await apiGet<{ leaderboard: LeaderboardEntry[] }>(
-        "/users/leaderboard",
-      );
-      setLeaderboard(data.leaderboard);
-      setStatus("ready");
-    } catch (error) {
-      console.error("Error fetching leaderboard:", error);
-      setLeaderboard([]);
-      setStatus("error");
-      toast.error("Impossibile caricare la classifica");
-    }
-  }, []);
+  const query = useQuery({
+    queryKey: ["leaderboard"],
+    queryFn: async () => (await apiGet<{ leaderboard: LeaderboardEntry[] }>("/users/leaderboard")).leaderboard,
+    staleTime: 30_000,
+  });
+  const leaderboard = query.data ?? [];
+  const status: "loading" | "error" | "ready" = query.data ? "ready" : query.isError ? "error" : "loading";
+  const fetchLeaderboard = () => { void query.refetch(); };
 
   useEffect(() => {
-    fetchLeaderboard();
-  }, [fetchLeaderboard]);
+    if (!query.error) return;
+    console.error("Error fetching leaderboard:", query.error);
+    toast.error("Impossibile caricare la classifica");
+  }, [query.error]);
 
   return (
     <div className="circolo-shell">

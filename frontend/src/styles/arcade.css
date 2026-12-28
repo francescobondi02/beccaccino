@@ -249,6 +249,12 @@ html[data-ui="arcade"] .arcade-live-rooms button { min-height: 44px; }
 .arcade-room-seats span { margin-left: 6px; }
 .arcade-room-players { margin-top: 6px; color: hsl(var(--muted-foreground)); font-size: 12px; }
 .arcade-room-availability { display: block; margin-top: 7px; color: hsl(var(--tone)); font-size: 12px; font-weight: 650; }
+/* The whole row is the button: the real button stretches its hit area over the row. */
+.arcade-room-row { position: relative; cursor: pointer; }
+.arcade-room-row:has(button:disabled) { cursor: not-allowed; }
+.arcade-room-action button { position: static; }
+.arcade-room-action button::after { position: absolute; z-index: 1; inset: 0; border-radius: inherit; content: ""; }
+.arcade-room-row:has(.arcade-room-action button:focus-visible) { outline: 3px solid hsl(var(--accent)); outline-offset: 3px; }
 .arcade-room-action button { width: 100%; justify-content: space-between; padding-inline: 20px; font-weight: 800; }
 .arcade-room-scroll { padding: 4px; scrollbar-gutter: stable; }
 @media (hover: hover) {

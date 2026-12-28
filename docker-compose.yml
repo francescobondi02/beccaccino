@@ -62,6 +62,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret}
       BOT_SERVICE_URL: http://bot:8011
       BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:-dev-only-bot-token}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
       start_period: 10m

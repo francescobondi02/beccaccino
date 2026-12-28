@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUpRight, Layers3 } from "lucide-react";
 import BeccaMark from "@/components/BeccaMark";
 import CardsIcon from "@/components/CardsIcon";
 import LandingCardArtwork from "@/components/lobby/LandingCardArtwork";
+import { useScreenBack } from "@/hooks/useScreenBack";
 
 // U+FE0E keeps iOS from rendering the asterisk as a green emoji.
 const STAR = "\u2733\uFE0E";
@@ -15,6 +16,8 @@ interface ArcadeHeroProps {
 }
 
 export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
+  // Coming back to the landing page, the hero is simply there: no entrance.
+  const back = useScreenBack();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
   const tiltX = useSpring(pointerY, { stiffness: 100, damping: 20 });
@@ -23,7 +26,7 @@ export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
   return (
     <>
       <section className="club-hero" aria-labelledby="club-title">
-        <motion.div className="club-hero-copy" initial={{ opacity: 0, y: motionStopped ? 0 : 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+        <motion.div className="club-hero-copy" initial={back ? false : { opacity: 0, y: motionStopped ? 0 : 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
           <p className="club-wordmark"><span>BECCACCINO</span><b>ONLINE</b></p>
           <h1 id="club-title" tabIndex={-1}><span>NON È </span><span className="club-title-outline">SOLO </span><em>FORTUNA.</em></h1>
           <p>Sfida la chat di gruppo. Trova il tuo socio.<br />Fai quella presa che non si dimentica</p>
@@ -52,7 +55,7 @@ export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
           <div className="club-fan">
             {heroCards.map((card, index) => (
               <motion.div key={card} className="club-fan-card"
-                initial={{ opacity: 0, y: motionStopped ? 0 : 90, rotate: motionStopped ? (index - 2) * 17 : -30 }}
+                initial={back ? false : { opacity: 0, y: motionStopped ? 0 : 90, rotate: motionStopped ? (index - 2) * 17 : -30 }}
                 animate={{ opacity: 1, y: Math.abs(index - 2) * 15, rotate: (index - 2) * 17 }}
                 transition={{ type: "spring", duration: 0.8, bounce: 0, delay: motionStopped ? 0 : 0.1 + index * 0.07 }}
                 whileHover={motionStopped ? undefined : { y: Math.abs(index - 2) * 15 - 35, scale: 1.08 }}>

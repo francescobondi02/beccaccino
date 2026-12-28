@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import PlayerSeat from "@/components/PlayerSeat";
 import PlayingCard from "@/components/PlayingCard";
 import SignalPicker from "@/components/game/SignalPicker";
@@ -24,6 +24,8 @@ interface GameBoardProps {
   hand: Card[];
   playableCards: Card[];
   onCardClick: (card: Card) => void;
+  // Dragging a card onto the table plays it. Resolves false when the card goes back to the hand.
+  onCardDrop?: (card: Card) => Promise<boolean>;
   deal?: RoundDealView;
   animatedCard?: PlayedCard | null;
   completedTrick?: { winnerUserId: number; cards: PlayedCard[] } | null;
@@ -71,6 +73,7 @@ export default function GameBoard({
   hand,
   playableCards,
   onCardClick,
+  onCardDrop,
   deal,
   animatedCard,
   completedTrick,
@@ -85,6 +88,8 @@ export default function GameBoard({
   const lastAnimatedCard = useRef(animatedCard);
   const animations = useRef(new Set<Animation>());
   const reducedMotion = useReducedMotion();
+  const [dragging, setDragging] = useState(false);
+  const [peek, setPeek] = useState<Card | null>(null);
 
   useLayoutEffect(() => {
     const active = animations.current;
@@ -200,6 +205,14 @@ export default function GameBoard({
                 : "invisible"
               : ""
           }`}
+          onDragPlay={onCardDrop ? () => {
+            const element = board.current?.querySelector(`[data-testid="hand-card-${cardKey(card)}"]`);
+            if (element) cardOrigin.current = { key: cardKey(card), rect: element.getBoundingClientRect() };
+            return onCardDrop(card);
+          } : undefined}
+          style={{ "--fan-rot": `${(index - (hand.length - 1) / 2) * 2.6}deg`, "--fan-y": `${((index - (hand.length - 1) / 2) ** 2) * 0.9}px` } as CSSProperties}
+          onDragActiveChange={setDragging}
+          onHold={(active) => setPeek(active ? card : null)}
           clickable={isCurrentTurn && isPlayable}
           disabled={!isCurrentTurn || !isPlayable}
           data-testid={`hand-card-${cardKey(card)}`}
@@ -263,6 +276,8 @@ export default function GameBoard({
             )}
           </div>
 
+          {peek && <div className="card-zoom" aria-hidden="true"><PlayingCard suit={peek.suit} value={peek.value} size="lg" className="!h-[min(78dvh,360px)] !w-auto aspect-[63/100]" /></div>}
+          {dragging && <div className="arcade-drop-zone" aria-hidden="true"><span>RILASCIA PER GIOCARE</span></div>}
           <TableCenter
             winnerUserId={completedTrick?.winnerUserId}
             cards={playedCards.map((card) => ({
@@ -309,7 +324,7 @@ export default function GameBoard({
         </div>
 
         {bottomPlayer && (
-          <div className="relative z-10" data-player-user-id={bottomPlayer.userId}>
+          <div className="arcade-self-seat relative z-10" data-player-user-id={bottomPlayer.userId}>
             <PlayerSeat
               testId="player-seat-bottom"
               player={bottomPlayer}

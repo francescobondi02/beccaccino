@@ -6,7 +6,7 @@ import AuthErrorState from "@/components/AuthErrorState";
 import ConnectionBanner from "@/components/ConnectionBanner";
 import Header from "@/components/Header";
 import CardLoader from "@/components/CardLoader";
-import WaitingRoomPlayers from "@/components/rooms/WaitingRoomPlayers";
+import WaitingRoomTable from "@/components/rooms/WaitingRoomTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,7 +17,6 @@ import { apiPost, ApiError } from "@/lib/api";
 import CardsIcon from "@/components/CardsIcon";
 import { BOT_TIER_LABELS, type SelectableBotTier } from "@/lib/botTiers";
 import { handleActiveRoomConflict } from "@/lib/roomRedirect";
-import { waitingRoomSlots } from "@/rooms/waitingRoomState";
 import "@/styles/waiting-room.css";
 
 const GameRoom = () => {
@@ -83,7 +82,6 @@ const GameRoom = () => {
   });
   const myPlayer =
     room?.players.find((player) => player.userId === userId) ?? null;
-  const playerSlots = waitingRoomSlots(room, userId);
 
   useEffect(() => {
     if (!room?.started || !roomCode) return;
@@ -157,17 +155,19 @@ const GameRoom = () => {
     }
   };
 
-  const handleChooseTeam = async (team: number) => {
+  // Seats run clockwise from the bottom; even seats are Squadra 1, odd seats Squadra 2.
+  const handleSit = async (seat: number) => {
     if (!userId) return;
+    const team = seat % 2;
 
     try {
-      await apiPost(`/rooms/${roomCode}/choose-team`, { team });
+      await apiPost(`/rooms/${roomCode}/choose-team`, { team, seat });
       void refreshRoom();
       toast.success(`Sei nella squadra ${team + 1}!`);
     } catch (error) {
       console.error("Error choosing team:", error);
       toast.error(
-        error instanceof Error ? error.message : "Errore nella scelta della squadra",
+        error instanceof Error ? error.message : "Errore nella scelta del posto",
       );
     }
   };
@@ -192,9 +192,6 @@ const GameRoom = () => {
     );
   }
 
-  const team0Players = room.players.filter((player) => player.team === 0).length;
-  const team1Players = room.players.filter((player) => player.team === 1).length;
-
   return (
     <div className="circolo-shell">
       <ConnectionBanner status={connectionStatus} />
@@ -205,7 +202,7 @@ const GameRoom = () => {
           <div>
             <p className="circolo-kicker">Sala d'attesa · 2 squadre, 4 posti</p>
             <h1>Il tavolo è <em>quasi pronto.</em></h1>
-            <p className="text-muted-foreground">Invita gli amici, scegli la squadra e mettiti pronto.</p>
+            <p className="text-muted-foreground">Invita gli amici, scegli il tuo posto e mettiti pronto.</p>
           </div>
           <div className="waiting-room-invite">
             <div>
@@ -225,32 +222,7 @@ const GameRoom = () => {
               <h2 id="waiting-players-title"><Users aria-hidden="true" />Chi c'è al tavolo</h2>
               <span className="text-sm text-muted-foreground">Giocatori: {room.players.length} / 4</span>
             </div>
-            {myPlayer?.team === null && (
-              <div className="waiting-room-team-choice">
-                <p className="text-sm text-muted-foreground">
-                  Scegli una squadra prima di poterti mettere pronto
-                </p>
-                <div className="flex gap-3">
-                  <Button
-                    variant="outline"
-                    onClick={() => void handleChooseTeam(0)}
-                    disabled={team0Players >= 2}
-                    data-testid="team-0-button"
-                  >
-                    Squadra 1 ({team0Players}/2)
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => void handleChooseTeam(1)}
-                    disabled={team1Players >= 2}
-                    data-testid="team-1-button"
-                  >
-                    Squadra 2 ({team1Players}/2)
-                  </Button>
-                </div>
-              </div>
-            )}
-            <WaitingRoomPlayers players={playerSlots} currentUserId={userId} />
+            <WaitingRoomTable players={room.players} currentUserId={userId} hasBots={Boolean(room.botTier)} disabled={isUpdating} onSit={(seat) => void handleSit(seat)} />
           </section>
 
           <section aria-labelledby="waiting-bots-title" className="waiting-room-bots" aria-busy={isUpdating}>
@@ -303,7 +275,7 @@ const GameRoom = () => {
         <div className="waiting-room-footer">
           <div role="status" className="text-sm text-muted-foreground">
             {myPlayer?.team == null
-              ? "Scegli una squadra per continuare."
+              ? "Scegli un posto per continuare."
               : myPlayer.isReady
                 ? "Sei pronto. Aspettiamo gli altri giocatori."
                 : room.botTier

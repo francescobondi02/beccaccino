@@ -25,6 +25,7 @@ import { useConnectionStatus } from "@/hooks/useConnectionStatus";
 import { useTurnCountdown } from "@/hooks/useTurnCountdown";
 import { useRoundDeal } from "@/hooks/useRoundDeal";
 import { cardKey, positionPlayers } from "@/game/presentation";
+import { touchFeedback } from "@/lib/haptics";
 
 const LOAD_ERRORS: Record<number, { message: string; leaveTo: (roomCode: string) => string }> = {
   404: { message: "La stanza non esiste più", leaveTo: () => "/lobby" },
@@ -129,9 +130,14 @@ const GameTable = () => {
 
   // Only the player who opens the trick may signal; the picker appears once a card is chosen.
   const opensTrick = currentTurnUserId === userId && playedCards.length === 0 && playableCards.length > 0 && !myBotControlled && !isPlayingCard;
+  const myTurn = currentTurnUserId === userId && !myBotControlled && gameStatus !== "paused";
   useEffect(() => {
-    if (!opensTrick || gameStatus === "paused") setPendingCard(null);
-  }, [opensTrick, gameStatus]);
+    if (myTurn) touchFeedback("turn");
+  }, [myTurn]);
+
+  useEffect(() => {
+    if (!myTurn) setPendingCard(null);
+  }, [myTurn]);
   useEffect(() => {
     if (!pendingCard) return;
     const cancelOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setPendingCard(null); };
@@ -139,12 +145,13 @@ const GameTable = () => {
     return () => window.removeEventListener("keydown", cancelOnEscape);
   }, [pendingCard]);
 
+
   const playersWithPositions = positionPlayers(gameState?.players ?? [], userId);
 
   const sendPlayCard = async (
     card: PlayingCard,
     signal?: Signal | null,
-  ) => {
+  ): Promise<boolean> => {
     setIsPlayingCard(true);
     try {
       applyGameState(await apiPost<GameState>(`/games/${gameRoomCode}/cards`, {
@@ -152,23 +159,38 @@ const GameTable = () => {
         value: card.value,
         signal: signal || null,
       }));
+      return true;
     } catch (error) {
       const message =
         error instanceof ApiError ? error.body?.error : undefined;
       toast.error(message || "Errore nel giocare la carta");
       await refetchGameState();
+      return false;
     } finally {
       setPendingCard(null);
       setIsPlayingCard(false);
     }
   };
 
+  // Dragging a card onto the table plays it at once, without a signal, like the native app.
+  const handleCardDrop = async (card: PlayingCard) => (isPlayingCard ? false : sendPlayCard(card));
+
   // GameBoard only enables my playable cards on my turn.
   const handleCardClick = async (card: PlayingCard) => {
     if (isPlayingCard) return;
+    const leading = playedCards.length === 0;
+    const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const selected = pendingCard !== null && cardKey(pendingCard) === cardKey(card);
+
+    // On a phone it works like the native app: tap selects, tap again plays (a leader may pick a signal in between).
+    if (touch) {
+      if (selected) { touchFeedback("play"); await sendPlayCard(card); } else { touchFeedback(); setPendingCard(card); }
+      return;
+    }
+    touchFeedback(leading ? "selection" : "play");
 
     // Leading: select the card first (pick it again to change your mind), then choose a signal.
-    if (playedCards.length === 0) {
+    if (leading) {
       setPendingCard((current) => (current && cardKey(current) === cardKey(card) ? null : card));
       return;
     }
@@ -176,7 +198,10 @@ const GameTable = () => {
   };
 
   const handleSignalSelect = async (signal: Signal | null) => {
-    if (!isPlayingCard && pendingCard) await sendPlayCard(pendingCard, signal);
+    if (!isPlayingCard && pendingCard) {
+      touchFeedback("play");
+      await sendPlayCard(pendingCard, signal);
+    }
   };
 
   const handleTrumpSelect = async (suit: string) => {
@@ -344,6 +369,7 @@ const GameTable = () => {
         hand={completedTrick && completedTrick.roundNumber !== round?.number ? [] : myHand}
         playableCards={myBotControlled || isPlayingCard ? [] : playableCards}
         onCardClick={(card) => void handleCardClick(card)}
+        onCardDrop={handleCardDrop}
         deal={deal}
         signalPicker={opensTrick ? { open: pendingCard !== null, onSelect: handleSignalSelect, onCancel: () => setPendingCard(null) } : null}
         selectedCard={pendingCard}
@@ -402,6 +428,7 @@ const GameTable = () => {
         cards={gameState.lastTrick?.cards ?? []}
         players={playersWithPositions}
         userId={userId}
+        winnerUserId={gameState.lastTrick?.winnerUserId}
       />
       {roundSummary && (
         <RoundEndDialog

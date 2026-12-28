@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101014" />
+    <title>BECCA - Sei offline</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 32px; background: #101014; color: #f8f5ff; font-family: system-ui, sans-serif; }
+      main { max-width: 440px; }
+      strong { color: #ff75c8; font-weight: 900; font-style: italic; font-size: 28px; }
+      h1 { font-size: clamp(36px, 9vw, 56px); font-style: italic; line-height: 1; }
+      p { color: #bdb6ce; line-height: 1.6; }
+      button { min-height: 52px; margin-top: 16px; padding: 12px 24px; border: 2px solid #17121f; border-radius: 12px; background: #d9ff43; color: #17121f; box-shadow: 4px 4px 0 #9560ff; font: 800 16px system-ui, sans-serif; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #ff75c8; outline-offset: 6px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong>BECCA</strong>
+      <h1>LA CONNESSIONE<br />SI PRENDE UNA PAUSA.</h1>
+      <p>Per giocare serve una connessione. La partita resta sul server: torna online e rientra al tavolo.</p>
+      <button type="button" id="retry">Riprova</button>
+    </main>
+    <script>
+      document.getElementById("retry").addEventListener("click", () => location.reload());
+      window.addEventListener("online", () => location.reload());
+    </script>
+  </body>
+</html>

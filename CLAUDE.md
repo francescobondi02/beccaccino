@@ -1,13 +1,13 @@
 # BECCA — Beccaccino Online
 
 Real-time online Beccaccino, the Italian card game for 4 players in 2 teams.
-Website for laptop and desktop, native app for phones. Start with
+Responsive website and PWA, native app for phones. Start with
 [README.md](./README.md) for running and testing, and
 [docs/decisions.md](./docs/decisions.md) for why the design looks this way.
 
 ```
 backend/    Node 24, Express 5, Socket.IO, Prisma, PostgreSQL 15. Owns every game.
-frontend/   React 18, Vite, Tailwind, shadcn/ui. Website, desktop only (1024×600 px or more).
+frontend/   React 18, Vite, Tailwind, shadcn/ui. Responsive website and installable PWA.
 mobile/     Expo, React Native, Expo Router. Runs in Expo Go.
 ai/         Python game engine, bot training and the bot inference service.
 ```
@@ -182,6 +182,7 @@ cd ai && pytest
 | backend | `BOT_SERVICE_URL` | Bot service URL; unset disables bots |
 | backend | `BOT_SERVICE_TOKEN` | Shared secret for the bot service |
 | backend | `BOT_THINK_DELAY_MS` | Pause before a bot move, default 1000 |
+| backend | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys; unset disables turn notifications |
 | backend | `LOG_LEVEL` | Pino log level |
 | backend | `RUNTIME_RECONCILE_INTERVAL_MS` | Reconciler interval, default 30000 |
 | frontend | `BACKEND_URL` | Dev proxy target, default `http://localhost:8000` |

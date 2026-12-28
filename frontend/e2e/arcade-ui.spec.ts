@@ -566,6 +566,8 @@ test.describe("Arcade interface", () => {
     await expect(page.locator(".arcade-lobby").first()).toHaveCSS("transform", "none");
     await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
     await expect(page).toHaveURL("/");
+    // Both screens are on stage while the page slides; wait for the stack to settle.
+    await expect(page.locator(".screen")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
   });
 
@@ -596,7 +598,7 @@ test.describe("Arcade interface", () => {
       }));
       expect(styles[0]).toEqual(styles[1]);
       expect(parseFloat(await buttons.first().evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16);
-      expect(parseFloat(await page.locator(".club-hero-copy > p").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(18);
+      expect(parseFloat(await page.locator(".club-hero-copy > p:not(.club-wordmark)").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(18);
       expect(parseFloat(await page.locator(".club-hero-note").evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(14);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const title = await page.locator("#club-title").boundingBox();
@@ -643,11 +645,13 @@ test.describe("Arcade interface", () => {
     }
     await page.getByRole("button", { name: "Beccaccino, torna alla home" }).click();
     await expect(page).toHaveURL("/");
+    await expect(page.locator(".screen")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("NON È SOLO FORTUNA.");
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
     await expect(page.getByTestId("create-room-button")).toHaveCount(0);
     await page.locator(".arcade-bottom-note").getByRole("button", { name: "FAMMI GIOCARE" }).click();
     await expect(page).toHaveURL("/lobby");
+    await expect(page.locator(".screen")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath("rooms-page-1024.png"), fullPage: true });
     const codeInput = await page.getByTestId("room-code-input").boundingBox();

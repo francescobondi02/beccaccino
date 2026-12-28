@@ -2,15 +2,19 @@
 
 The native iPhone and Android app: Expo SDK 58, React Native and Expo Router,
 in landscape. It is a separate app, not a WebView of the website, and it uses
-the same REST and Socket.IO API. It runs in Expo Go; installed builds come later.
+the same REST and Socket.IO API. It needs a development build: Expo Go cannot run it
+(Reanimated and Gesture Handler need the app's own native code).
 
 ## Run
 
 1. Run `make dev` at the repository root. Metro runs in the `mobile` container
    (Node 26) on port 8082.
-2. Install Expo Go (with SDK 58 support) on the phone. Put the phone on the same
-   Wi-Fi as the computer.
-3. Scan the QR code that `make dev` or `make qr` prints.
+2. Build and install the app on the Mac (Xcode, CocoaPods and Node on the host,
+   outside Docker). `make ios` builds the Release app (production backend, no
+   Metro) and opens it in the simulator. `make ios-dev` builds the development
+   build with hot reload against the local stack. Both accept `SIM="iPhone 16"`
+   or `SIM_ID=<udid>`. Rebuild after changing native dependencies.
+3. Open the app and connect it to Metro: `http://<LAN IP>:8082`.
 4. Log in with a seed user, for example `alice` with password `password`.
 
 `make dev` sets `EXPO_PUBLIC_BACKEND_URL` to `http://<LAN IP>:8000`, so the
@@ -24,7 +28,7 @@ never put secrets in them.
 
 ## What the app does
 
-- Home with **Gioca**, the rules and an offline exercise, "Prova una presa".
+- Home with **Fammi giocare** and **Come si gioca**, which opens the rules on Wikipedia.
 - Login and registration through `POST /api/users/native/login` and
   `/native/register`. The token is stored in `expo-secure-store`, tied to its
   backend origin, and sent as `Authorization: Bearer` and Socket.IO
@@ -49,7 +53,7 @@ never put secrets in them.
 - Screens never scroll; `FitScreen` scales content down. Respect safe areas,
   font scaling, screen readers and reduced motion.
 - `ios/` and `android/` are generated from `app.json` and ignored. Do not edit them.
-- Expo Go is a preview host. Test on real phones before claiming device
+- Test on real phones before claiming device
   behavior such as gestures, VoiceOver or TalkBack.
 
 ## Check

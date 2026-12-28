@@ -3,7 +3,6 @@ import type { GamePlayer } from '@contract/game';
 
 export const suits = ['denara', 'coppe', 'spade', 'bastoni'] as const satisfies readonly Suit[];
 export const signals = ['striscio', 'busso', 'volo'] as const;
-export const signalIcons = { striscio: '⚡', busso: '✊', volo: '🕊️' } as const;
 
 // Bot accounts carry a " (bot)" suffix; the app shows a BOT tag instead.
 export const displayName = (username: string) => username.replace(/\s*\(bot\)$/i, '');
@@ -28,3 +27,5 @@ export const botStartTimeoutMs = 90_000;
 // Only tiers whose policies ship in the bot service image. The historical
 // facile checkpoint is not distributed; selecting it prevents game startup.
 export const botTiers = ['medio', 'forte', 'esperto'] as const;
+// What players see for each tier, same names as the website.
+export const botTierLabels = { medio: 'Neonato', forte: 'Studente', esperto: 'Anziano al bar' } as const;

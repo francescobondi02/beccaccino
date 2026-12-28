@@ -31,6 +31,16 @@ export function parseTeam(body: Body): 0 | 1 {
   return body.team;
 }
 
+// Optional waiting-room seat, 0-3 clockwise from the bottom: even seats are team 0, odd seats team 1.
+export function parseSeat(body: Body, team: 0 | 1): number | undefined {
+  const seat: unknown = body?.seat;
+  if (seat === undefined) return undefined;
+  if (typeof seat !== "number" || !Number.isInteger(seat) || seat < 0 || seat > 3 || seat % 2 !== team) {
+    throw badRequest("Invalid seat selection");
+  }
+  return seat;
+}
+
 export function parseRoomCode(value: unknown): string {
   if (typeof value !== "string" || value.length === 0) {
     throw badRequest("Room code is required");
