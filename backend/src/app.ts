@@ -8,6 +8,7 @@ import { randomUUID } from "crypto";
 import userRouter from "./routes/users";
 import roomRouter from "./routes/rooms";
 import gameRouter from "./routes/games";
+import pushRouter from "./routes/push";
 import { logger } from "./logger";
 import { prisma } from "./db";
 import { errorHandler } from "./http/errorHandler";
@@ -58,6 +59,7 @@ if (process.env.NODE_ENV === "test") {
 app.use("/api/users", userRouter);
 app.use("/api/rooms", roomRouter);
 app.use("/api/games", gameRouter);
+app.use("/api/push", pushRouter);
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ status: "ok" });

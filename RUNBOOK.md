@@ -50,6 +50,7 @@ Render, backend:
 | `GAME_WIN_POINTS` | Optional, default 41. Read at startup; applies to every game after a restart. |
 | `TURN_TIMEOUT_SECONDS`, `BRISCOLA_TIMEOUT_SECONDS` | Optional, defaults 60 and 90. |
 | `BOT_THINK_DELAY_MS` | Optional, default 1000. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys for "è il tuo turno" notifications. Generate once with `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` is `mailto:you@example.com`. Without the keys, notifications are off. Changing the keys invalidates every saved subscription. |
 | `LOG_LEVEL` | Optional, default `info`. Use `debug` for more detail. |
 | `RUNTIME_RECONCILE_INTERVAL_MS` | Optional, default 30000. |
 

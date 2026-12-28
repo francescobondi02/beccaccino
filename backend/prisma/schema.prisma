@@ -52,6 +52,21 @@ model User {
   deletedAt DateTime?                  // Set when the account is anonymized (soft delete)
 
   players   Player[]
+  pushSubscriptions PushSubscription[]
+}
+
+// Web Push endpoint of one browser install; deleted when the push service reports it gone.
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ===========

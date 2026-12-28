@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Header from "@/components/Header";
 import CardLoader from "@/components/CardLoader";
+import NotificationsToggle from "@/components/NotificationsToggle";
 import Skeleton from "@/components/Skeleton";
 import AuthErrorState from "@/components/AuthErrorState";
 import {
@@ -337,6 +338,8 @@ const Profile = () => {
               </Card>
             </>
           )}
+
+          <NotificationsToggle />
 
           <details className="arcade-account-settings">
             <summary>Gestione account</summary>

@@ -23,6 +23,15 @@ backend running with `make dev`. Use a deployed HTTPS build to install on phones
 The service worker caches only build assets and a dedicated offline page.
 It never caches API responses, sockets, credentials or game state. Games still
 require a connection; going offline does not pause or abandon them.
+
+Turn notifications: in **Profilo**, **Attiva notifiche** subscribes the browser
+(`NotificationsToggle`). The backend pushes "È il tuo turno" in multiplayer
+games when the player has no open table, and the service worker shows it only if
+no BECCA window is visible. Needs `VAPID_*` on the backend (see
+[RUNBOOK.md](../RUNBOOK.md)); on iPhone the app must be installed first. For
+local testing, run `docker compose exec backend npx web-push generate-vapid-keys`
+and export `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` before `make dev`.
+
 Updates activate only through **Ricarica**, never automatically during a game.
 Build chunks are precached so other tabs can finish using the previous build
 after an update. Old caches are removed on activation when no tabs remain open.

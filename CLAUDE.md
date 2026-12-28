@@ -182,6 +182,7 @@ cd ai && pytest
 | backend | `BOT_SERVICE_URL` | Bot service URL; unset disables bots |
 | backend | `BOT_SERVICE_TOKEN` | Shared secret for the bot service |
 | backend | `BOT_THINK_DELAY_MS` | Pause before a bot move, default 1000 |
+| backend | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys; unset disables turn notifications |
 | backend | `LOG_LEVEL` | Pino log level |
 | backend | `RUNTIME_RECONCILE_INTERVAL_MS` | Reconciler interval, default 30000 |
 | frontend | `BACKEND_URL` | Dev proxy target, default `http://localhost:8000` |
