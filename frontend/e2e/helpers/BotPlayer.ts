@@ -74,15 +74,16 @@ export class BotPlayer {
   // GameRoom (Waiting Room)
   // ------------------------------------------------------------------
 
+  // Sit in a free seat of the team: even seats are team 0, odd seats team 1.
   async chooseTeam(team: 0 | 1): Promise<void> {
-    await this.page.getByTestId(`team-${team}-button`).click();
-    // Wait for the button to disappear (team chosen)
-    await this.page
-      .getByTestId(`team-${team}-button`)
-      .waitFor({ state: "hidden", timeout: 5000 })
-      .catch(() => {
-        // Button might still be visible if the other team slot is free
-      });
+    const mine = this.page.locator(`[data-me="true"][data-team="${team}"]`);
+    if (!(await mine.isVisible())) {
+      await this.page
+        .locator(`[data-testid="seat-${team}-button"], [data-testid="seat-${team + 2}-button"]`)
+        .first()
+        .click();
+    }
+    await expect(mine).toBeVisible();
   }
 
   async setReady(): Promise<void> {
