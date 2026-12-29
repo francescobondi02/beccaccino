@@ -10,18 +10,19 @@ interface CardDragOptions {
   // Resolves false to send the card back.
   onDrop: () => Promise<boolean> | boolean;
   onActiveChange?: (active: boolean) => void;
-  // Long press (280 ms without moving) peeks at the card, like the native app; false when the finger lifts.
-  onHold?: (active: boolean) => void;
+  // A mostly horizontal touch slides over the hand instead of dragging the card; the parent finds the card under the finger.
+  onScrub?: (x: number, y: number) => void;
+  onScrubEnd?: (cancelled: boolean) => void;
 }
 
 // Same gesture as the native app: drag a hand card up onto the table to play it. A tap still reaches the card's click
 // handler because the drag only starts after 8 px. The card follows the pointer, tilting and growing as it rises,
 // and springs back when released too low. It uses the individual `translate`/`rotate`/`scale` properties, so the
 // card's own `transform` (hover lift, selection) is left alone.
-export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveChange, onHold }: CardDragOptions) {
+export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveChange, onScrub, onScrubEnd }: CardDragOptions) {
   const ref = useRef<T | null>(null);
-  const latest = useRef({ onDrop, onActiveChange, onHold });
-  useEffect(() => { latest.current = { onDrop, onActiveChange, onHold }; });
+  const latest = useRef({ onDrop, onActiveChange, onScrub, onScrubEnd });
+  useEffect(() => { latest.current = { onDrop, onActiveChange, onScrub, onScrubEnd }; });
 
   useEffect(() => {
     const element = ref.current;
@@ -30,7 +31,6 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
     let start: { x: number; y: number } | null = null;
     let active = false;
     let travelled = { x: 0, y: 0 };
-    let holdTimer: ReturnType<typeof setTimeout> | undefined;
     // The card's resting pose in the hand fan (CSS `translate`/`rotate`), which the drag starts from and returns to.
     let rest = { x: 0, y: 0, angle: 0 };
     const readRest = () => {
@@ -38,7 +38,7 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
       const [x = 0, y = 0] = style.translate === "none" ? [] : style.translate.split(" ").map(parseFloat);
       rest = { x, y, angle: style.rotate === "none" ? 0 : parseFloat(style.rotate) };
     };
-    let holding = false;
+    let scrubbing = false;
 
     const place = (dx: number, dy: number) => {
       const reach = clamp(-dy / (DROP_DISTANCE * 2), 0, 1);
@@ -57,28 +57,19 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
     const down = (event: PointerEvent) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       start = { x: event.clientX, y: event.clientY };
-      if (latest.current.onHold) {
-        holdTimer = setTimeout(() => {
-          holding = true;
-          touchFeedback();
-          latest.current.onHold?.(true);
-        }, 280);
-      }
-    };
-    const endHold = () => {
-      clearTimeout(holdTimer);
-      if (!holding) return;
-      holding = false;
-      latest.current.onHold?.(false);
-      element.dataset.justDragged = "true";
-      setTimeout(() => delete element.dataset.justDragged, 0);
     };
     const move = (event: PointerEvent) => {
       if (!start) return;
       travelled = { x: event.clientX - start.x, y: event.clientY - start.y };
+      if (scrubbing) { latest.current.onScrub?.(event.clientX, event.clientY); return; }
       if (!active) {
         if (Math.hypot(travelled.x, travelled.y) < MIN_DISTANCE) return;
-        endHold();
+        if (event.pointerType === "touch" && latest.current.onScrub && Math.abs(travelled.x) > Math.abs(travelled.y) * 1.3) {
+          scrubbing = true;
+          element.setPointerCapture(event.pointerId);
+          latest.current.onScrub(event.clientX, event.clientY);
+          return;
+        }
         readRest();
         active = true;
         element.setPointerCapture(event.pointerId);
@@ -89,10 +80,18 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
       }
       place(travelled.x, travelled.y);
     };
+    const endScrub = (cancelled: boolean) => {
+      scrubbing = false;
+      start = null;
+      // The click that follows a scrub must not also select or play the card.
+      element.dataset.justDragged = "true";
+      setTimeout(() => delete element.dataset.justDragged, 0);
+      latest.current.onScrubEnd?.(cancelled);
+    };
     const up = () => {
+      if (scrubbing) { endScrub(false); return; }
       const moved = active;
       start = null;
-      endHold();
       if (!moved) return;
       active = false;
       latest.current.onActiveChange?.(false);
@@ -103,7 +102,7 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
       void Promise.resolve(latest.current.onDrop()).then((played) => { if (!played) settle(); });
     };
     const cancel = () => {
-      endHold();
+      if (scrubbing) { endScrub(true); return; }
       if (!active) { start = null; return; }
       start = null;
       active = false;
@@ -119,7 +118,6 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
     const noMenu = (event: Event) => event.preventDefault();
     element.addEventListener("contextmenu", noMenu);
     return () => {
-      clearTimeout(holdTimer);
       element.removeEventListener("contextmenu", noMenu);
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);
@@ -127,6 +125,7 @@ export function useCardDrag<T extends HTMLElement>({ enabled, onDrop, onActiveCh
       element.removeEventListener("pointercancel", cancel);
       element.style.touchAction = "";
       if (active) latest.current.onActiveChange?.(false);
+      if (scrubbing) latest.current.onScrubEnd?.(true);
     };
   }, [enabled]);
 

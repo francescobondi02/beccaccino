@@ -225,7 +225,7 @@ const GameRoom = () => {
             <WaitingRoomTable players={room.players} currentUserId={userId} hasBots={Boolean(room.botTier)} disabled={isUpdating} onSit={(seat) => void handleSit(seat)} />
           </section>
 
-          <section aria-labelledby="waiting-bots-title" className="waiting-room-bots" aria-busy={isUpdating}>
+          <section aria-labelledby="waiting-bots-title" className="waiting-room-bots" data-bots={Boolean(room.botTier)} aria-busy={isUpdating}>
             <div className="waiting-room-section-heading">
               <h2 id="waiting-bots-title"><Bot aria-hidden="true" />Si parte anche in pochi.</h2>
             </div>

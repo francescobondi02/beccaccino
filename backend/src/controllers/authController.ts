@@ -3,15 +3,11 @@ import { clearAuthCookie, setAuthCookie } from "../http/authCookie";
 import {
   parseGoogleLink,
   parseGoogleLogin,
-  parseHandoffClaim,
   parseLoginInput,
   parseNativeLoginInput,
   parseRegistrationInput,
 } from "../http/input/users";
-import { getAccount } from "../services/account";
 import { verifyGoogleCredential } from "../services/googleIdentity";
-import { approveHandoff, assertPendingHandoff, claimHandoff, createHandoff } from "../services/googleHandoff";
-import { ClientError } from "../http/errors";
 import { linkGoogleAccount, loginUser, loginWithGoogle, registerUser } from "../services/userAuth";
 import { generateToken } from "../utils/jwt";
 
@@ -27,42 +23,17 @@ export const login = async (req: Request, res: Response) => {
   return res.status(200).json(user);
 };
 
-// A browser signing in for the installed app hands the user to the app instead of keeping the session.
-function finishGoogleSignIn(res: Response, user: { id: number; username: string }, handoffCode?: string) {
-  if (handoffCode) {
-    approveHandoff(handoffCode, user.id);
-    return res.status(200).json({ handoff: "approved" });
-  }
+export const googleLogin = async (req: Request, res: Response) => {
+  const { credential, createNew } = parseGoogleLogin(req.body);
+  const user = await loginWithGoogle(await verifyGoogleCredential(credential), { createNew });
   setAuthCookie(res, user);
   return res.status(200).json(user);
-}
-
-export const googleLogin = async (req: Request, res: Response) => {
-  const { credential, createNew, handoffCode } = parseGoogleLogin(req.body);
-  if (handoffCode) assertPendingHandoff(handoffCode);
-  const user = await loginWithGoogle(await verifyGoogleCredential(credential), { createNew });
-  return finishGoogleSignIn(res, user, handoffCode);
 };
 
 export const googleLink = async (req: Request, res: Response) => {
-  const { credential, password, handoffCode } = parseGoogleLink(req.body);
-  if (handoffCode) assertPendingHandoff(handoffCode);
+  const { credential, password } = parseGoogleLink(req.body);
   const user = await linkGoogleAccount(await verifyGoogleCredential(credential), password);
-  return finishGoogleSignIn(res, user, handoffCode);
-};
-
-export const googleHandoffStart = (_req: Request, res: Response) => res.status(201).json(createHandoff());
-
-// The app polls this until the browser has confirmed the sign-in.
-export const googleHandoffClaim = async (req: Request, res: Response) => {
-  const { code, secret } = parseHandoffClaim(req.body);
-  const result = claimHandoff(code, secret);
-  if (result.status === "pending") return res.status(202).json({ status: "pending" });
-  const user = await getAccount(result.userId).catch(() => {
-    throw new ClientError(410, "This sign-in expired. Start again from the app.");
-  });
   setAuthCookie(res, user);
-  res.setHeader("Cache-Control", "no-store");
   return res.status(200).json(user);
 };
 

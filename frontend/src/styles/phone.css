@@ -1,5 +1,5 @@
 /* Phones behave like the native app: landscape only, whole screen used, nothing scrolls on the home and the table. */
-.rotate-notice, .new-game-fab, .arcade-back { display: none; }
+.new-game-fab, .arcade-back { display: none; }
 
 /* Landscape phones: the Dynamic Island or notch sits on a short edge, so every screen keeps clear of the safe insets. */
 :root { --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
@@ -12,14 +12,6 @@
   :is(.club-button, .arcade-code-submit, .waiting-seat[data-open="true"]):active { transform: translate(2px, 2px); box-shadow: none; }
 }
 
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
-  .rotate-notice { position: fixed; z-index: 1000; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; background: hsl(var(--background)); text-align: center; }
-  .rotate-notice svg { width: 72px; height: 72px; color: hsl(var(--primary)); animation: rotate-hint 2.4s ease-in-out infinite; }
-  .rotate-notice strong { font-family: "Arial Black", "Avenir Next", sans-serif; font-size: 34px; font-style: italic; font-weight: 950; letter-spacing: -.05em; line-height: 1; }
-  .rotate-notice span { max-width: 28ch; color: hsl(var(--muted-foreground)); line-height: 1.5; }
-}
-@keyframes rotate-hint { 0%, 20% { rotate: 0deg; } 60%, 100% { rotate: -90deg; } }
-@media (prefers-reduced-motion: reduce) { .rotate-notice svg { animation: none; rotate: -90deg; } }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   .arcade-header { min-height: 56px; padding-block: calc(6px + var(--safe-t)) 6px; padding-inline: calc(var(--safe-l) + 12px) calc(var(--safe-r) + 12px); }
@@ -166,8 +158,9 @@
   .arcade-room-players { margin-top: 3px; overflow: hidden; color: hsl(240 15% 8% / .8); font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
   .arcade-room-capacity { grid-area: cap; display: flex; align-items: center; gap: 10px; }
   .arcade-room-seats { gap: 4px; color: hsl(240 15% 8%); font-size: 12px; font-weight: 800; }
-  .arcade-room-seats i { width: 14px; height: 14px; border: 2px solid hsl(240 15% 8%); border-radius: 50%; }
-  .arcade-room-seats i[data-filled] { background: hsl(240 15% 8%); }
+  .arcade-room-chip { width: 22px; height: 22px; border-radius: 7px; border-color: hsl(240 15% 8%); background: hsl(240 15% 8%); color: var(--tint); font-size: 9px; }
+  .arcade-room-chip[data-team="1"] { background: hsl(240 15% 8%); }
+  .arcade-room-chip[data-empty] { border-color: hsl(240 15% 8% / .5); background: transparent; color: hsl(240 15% 8% / .7); font-size: 12px; }
   .arcade-room-seats span { margin-left: 4px; }
   .arcade-room-availability { margin: 0; color: hsl(240 15% 8%); font-size: 11px; font-weight: 900; text-transform: uppercase; }
   .arcade-room-action { grid-area: cta; align-self: stretch; display: grid; place-items: center; }
@@ -203,40 +196,50 @@
   html[data-ui="arcade"] .waiting-room-actions button { min-height: 44px; padding-inline: 14px; font-size: 14px; }
   html[data-ui="arcade"] .waiting-room-ready { min-width: 0; }
 
+}
+
+/* The "+" for a new game: landscape phones and every portrait phone. */
+@media (max-width: 767px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   .new-game-fab { position: fixed; z-index: 45; right: calc(var(--safe-r) + 16px); bottom: calc(max(var(--safe-b), 8px) + 8px); display: block; width: 64px; height: 64px; }
   .new-game-defs { position: absolute; width: 0; height: 0; }
-  .new-game-scrim { position: fixed; z-index: 0; inset: 0; background: radial-gradient(circle at 100% 100%, hsl(260 100% 45% / .38), hsl(240 15% 4% / .72) 70%); backdrop-filter: blur(8px) saturate(1.3); -webkit-backdrop-filter: blur(8px) saturate(1.3); }
+  .new-game-scrim { position: fixed; z-index: 0; inset: 0; background: radial-gradient(circle, hsl(0 0% 100% / .09) 1px, transparent 1.6px) 0 0 / 9px 9px, radial-gradient(circle at 100% 100%, hsl(260 70% 28% / .9), hsl(250 40% 6% / .9) 75%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 
   /* Liquid: solid blobs through a goo filter, so bubbles stretch out of the plus like a drop. */
   .new-game-goo { position: absolute; z-index: 1; inset: 0; filter: url(#fab-goo); pointer-events: none; }
-  .new-game-blob { position: absolute; right: 4px; bottom: 4px; width: 56px; height: 56px; border-radius: 50%; }
-  .new-game-blob-fab { inset: 0; right: 0; bottom: 0; width: 64px; height: 64px; background: hsl(72 100% 63%); }
+  .new-game-blob { position: absolute; right: 4px; bottom: 4px; width: 56px; height: 56px; border-radius: 20px; }
+  .new-game-blob-fab { inset: 0; right: 0; bottom: 0; width: 64px; height: 64px; border-radius: 22px; background: hsl(327 100% 73%); }
 
-  .new-game-toggle { position: relative; z-index: 4; display: grid; width: 64px; height: 64px; place-items: center; overflow: hidden; border: 2px solid hsl(240 15% 8%); border-radius: 50%; background: radial-gradient(circle at var(--mx, 35%) var(--my, 25%), hsl(72 100% 85%), hsl(72 100% 63%) 55%, hsl(72 90% 52%)); color: hsl(240 15% 8%); box-shadow: inset 0 2px 1px hsl(0 0% 100% / .7), inset 0 -6px 10px hsl(72 90% 40% / .45), 3px 3px 0 hsl(260 100% 69%), 0 10px 26px hsl(72 100% 50% / .3); }
+  .new-game-toggle { position: relative; z-index: 4; display: grid; width: 64px; height: 64px; place-items: center; border: 3px solid hsl(240 15% 8%); border-radius: 22px; background: hsl(327 100% 73%); color: hsl(240 15% 8%); box-shadow: 4px 4px 0 hsl(260 100% 69%); transition: box-shadow 140ms, translate 140ms; }
+  .new-game-toggle[aria-expanded="true"] { background: hsl(240 15% 8%); color: hsl(0 0% 100%); box-shadow: 4px 4px 0 hsl(327 100% 73%); }
+  .new-game-toggle:active { translate: 3px 3px; box-shadow: 1px 1px 0 hsl(260 100% 69%); }
+  .new-game-toggle:focus-visible { outline: 3px solid hsl(0 0% 100%); outline-offset: 4px; }
   .new-game-toggle span { display: grid; place-items: center; }
   .new-game-toggle svg { width: 30px; height: 30px; stroke-width: 3; }
 
   .new-game-bubble { position: absolute; z-index: 3; right: 4px; bottom: 4px; display: flex; width: 56px; height: 56px; flex-direction: column; align-items: center; }
-  .new-game-bubble > span { margin-top: 5px; color: hsl(var(--foreground)); font-size: 11px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 6px hsl(240 15% 4%); white-space: nowrap; }
+  .new-game-bubble > span { margin-top: 8px; padding: 2px 6px; border: 2px solid hsl(240 15% 8%); border-radius: 6px; background: hsl(240 15% 8%); color: var(--tint); font-family: "Arial Black", "Avenir Next", sans-serif; font-size: 9.5px; font-style: italic; font-weight: 950; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; }
 
-  /* Glass: tinted body, a highlight that follows the finger, a bright rim, a soft glow and one sheen sweep on arrival. */
-  .glass-orb { position: relative; isolation: isolate; display: grid; width: 56px; height: 56px; flex-shrink: 0; place-items: center; overflow: hidden; border: 1px solid hsl(0 0% 100% / .55); border-radius: 50%; color: hsl(240 15% 8%);
-    background: radial-gradient(circle at var(--mx, 30%) var(--my, 18%), hsl(0 0% 100% / .8), transparent 46%), linear-gradient(160deg, color-mix(in srgb, var(--tint) 78%, white), color-mix(in srgb, var(--tint) 40%, transparent) 70%);
-    backdrop-filter: blur(14px) saturate(1.9) brightness(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.9) brightness(1.1);
-    box-shadow: inset 0 2px 1px hsl(0 0% 100% / .85), inset 0 -10px 16px color-mix(in srgb, var(--tint) 65%, transparent), inset 0 0 0 1px hsl(0 0% 100% / .12), 0 14px 30px hsl(240 15% 3% / .5), 0 0 30px color-mix(in srgb, var(--tint) 50%, transparent); }
-  .glass-orb::after { position: absolute; z-index: -1; inset: -40%; content: ""; background: linear-gradient(115deg, transparent 42%, hsl(0 0% 100% / .65) 50%, transparent 58%); transform: translateX(-130%); animation: glass-sheen 1s .35s ease-out forwards; pointer-events: none; }
-  .glass-orb svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 0 hsl(0 0% 100% / .5)); }
+  /* Arcade bubbles: flat tint, thick dark outline, hard offset shadow and the halftone dots of the signal bubbles. */
+  .glass-orb { position: relative; display: grid; width: 56px; height: 56px; flex-shrink: 0; place-items: center; border: 3px solid hsl(240 15% 8%); border-radius: 20px; color: hsl(240 15% 8%);
+    background: radial-gradient(circle, hsl(240 15% 8% / .13) 1px, transparent 1.6px) 0 0 / 6px 6px, var(--tint);
+    box-shadow: 3px 4px 0 hsl(240 15% 8%); transition: translate 140ms, box-shadow 140ms; }
+  .glass-orb:active { translate: 2px 3px; box-shadow: 1px 1px 0 hsl(240 15% 8%); }
+  .glass-orb:focus-visible { outline: 3px solid hsl(0 0% 100%); outline-offset: 3px; }
+  .glass-orb svg { width: 26px; height: 26px; stroke-width: 2.6; }
   .glass-orb:disabled { opacity: .55; }
-  .glass-code { width: auto; min-width: 0; flex: 1; border-radius: 28px; padding: 0 18px; font: 800 20px ui-monospace, monospace; letter-spacing: .14em; text-align: center; text-transform: uppercase; outline: none; }
-  .glass-code::placeholder { color: hsl(240 15% 8% / .45); }
-  .glass-code:focus-visible { box-shadow: inset 0 2px 1px hsl(0 0% 100% / .85), 0 0 0 3px hsl(0 0% 100% / .85), 0 14px 30px hsl(240 15% 3% / .5); }
+  .glass-code { width: auto; min-width: 0; flex: 1; border-radius: 18px; padding: 0 16px; background: hsl(240 15% 8%); color: var(--tint); font: 800 20px ui-monospace, monospace; letter-spacing: .14em; text-align: center; text-transform: uppercase; outline: none; box-shadow: 3px 4px 0 var(--tint); }
+  .glass-code::placeholder { color: hsl(0 0% 100% / .4); }
+  .glass-code:focus-visible { box-shadow: 3px 4px 0 var(--tint), 0 0 0 3px hsl(0 0% 100%); }
   .new-game-bubble[data-wide="true"] { flex-direction: row; gap: 6px; }
+}
+/* Portrait: it floats above the tab bar. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .new-game-fab { right: 16px; bottom: calc(98px + env(safe-area-inset-bottom)); }
 }
 
 @keyframes room-rise { from { opacity: 0; transform: translateY(18px) scale(.94); } }
-@keyframes glass-sheen { to { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) {
-  .arcade-room-row, .glass-orb::after { animation: none; }
+  .arcade-room-row { animation: none; }
 }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
@@ -255,11 +258,6 @@
 .screen[data-kind="push"] { box-shadow: -18px 0 40px hsl(240 15% 4% / .55); }
 .screen[data-kind="sheet"] { box-shadow: 0 -18px 40px hsl(240 15% 4% / .55); }
 
-/* Long press on a hand card peeks at it, big and centred. */
-.card-zoom { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; background: hsl(240 15% 4% / .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: none; animation: card-zoom-in .22s cubic-bezier(.34, 1.56, .64, 1); }
-.card-zoom > * { box-shadow: 0 24px 60px hsl(0 0% 0% / .6) !important; }
-@keyframes card-zoom-in { from { opacity: 0; scale: .8; } }
-@media (prefers-reduced-motion: reduce) { .card-zoom { animation: none; } }
 
 /* Every control squishes when pressed, on touch screens, without touching its own transform. */
 @media (pointer: coarse) {

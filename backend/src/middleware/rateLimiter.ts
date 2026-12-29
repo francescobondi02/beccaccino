@@ -114,9 +114,6 @@ export const loginIpRateLimiter = rateLimiter({ ...authLimit, maxRequests: 60 })
 // Linking Google to a password account is a password check: 10 attempts per minute per IP.
 export const googleLinkRateLimiter = rateLimiter(authLimit);
 
-// Starting an app sign-in allocates server memory: a few per minute per IP.
-export const googleHandoffRateLimiter = rateLimiter(authLimit);
-
 export const loginRateLimiter = rateLimiter({ ...authLimit, key: usernameAndIp });
 
 // General API: 100 requests per minute

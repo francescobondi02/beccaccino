@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import PlayerSeat from "@/components/PlayerSeat";
 import PlayingCard from "@/components/PlayingCard";
 import SignalPicker from "@/components/game/SignalPicker";
@@ -9,6 +9,7 @@ import type { PlayedCard } from "@contract/game";
 import type { RoundDealView } from "@/game/model";
 import { cardKey, type PositionedPlayer } from "@/game/presentation";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { touchFeedback } from "@/lib/haptics";
 
 interface GameBoardProps {
   players: PositionedPlayer[];
@@ -89,7 +90,8 @@ export default function GameBoard({
   const animations = useRef(new Set<Animation>());
   const reducedMotion = useReducedMotion();
   const [dragging, setDragging] = useState(false);
-  const [peek, setPeek] = useState<Card | null>(null);
+  const [scrubbed, setScrubbed] = useState<string | null>(null);
+  const scrubKey = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const active = animations.current;
@@ -178,6 +180,45 @@ export default function GameBoard({
   const signalFor = (userId: number): Signal | null =>
     currentSignal?.userId === userId ? currentSignal.signal : null;
 
+  // Fluid wave over the hand: every card follows the pointer by distance, so they swell and rise like a dock. The card
+  // nearest to the pointer is the focused one.
+  const moveWave = (x: number | null): string | null => {
+    let best: { key: string; distance: number } | null = null;
+    board.current?.querySelectorAll<HTMLElement>('[data-testid^="hand-card-"]').forEach((element) => {
+      const rect = element.getBoundingClientRect();
+      const distance = x === null ? Infinity : Math.abs(x - (rect.left + rect.width / 2));
+      const wave = x === null ? 0 : Math.exp(-((distance / (rect.width * 1.1)) ** 2));
+      element.style.setProperty("--wave", wave.toFixed(3));
+      element.style.zIndex = wave > 0.04 ? String(Math.round(wave * 30)) : "";
+      if (!best || distance < best.distance) best = { key: element.dataset.testid!.slice("hand-card-".length), distance };
+    });
+    return x === null ? null : (best as { key: string } | null)?.key ?? null;
+  };
+  // A finger sliding over the hand lifts and enlarges the card under it; lifting the finger selects that card.
+  const scrubTo = (x: number) => {
+    const key = moveWave(x);
+    if (key && key !== scrubKey.current) touchFeedback();
+    scrubKey.current = key;
+    setScrubbed(key);
+  };
+  // A mouse going over the hand gets the same wave, without selecting anything.
+  const hoverHand = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse" || dragging) return;
+    setScrubbed(moveWave(event.clientX));
+  };
+  const scrubEnd = (cancelled: boolean) => {
+    const key = scrubKey.current;
+    scrubKey.current = null;
+    moveWave(null);
+    setScrubbed(null);
+    const card = hand.find((candidate) => cardKey(candidate) === key);
+    const playable = card && currentTurnUserId === currentUserId && playableCards.some((p) => p.suit === card.suit && p.value === card.value);
+    if (cancelled || !card || !playable || (selectedCard && cardKey(selectedCard) === key)) return;
+    const element = board.current?.querySelector(`[data-testid="hand-card-${key}"]`);
+    if (element) cardOrigin.current = { key: cardKey(card), rect: element.getBoundingClientRect() };
+    onCardClick(card);
+  };
+
   const handCards = hand.map((card, index) => {
       const isPlayable = playableCards.some(
         (playable) => playable.suit === card.suit && playable.value === card.value,
@@ -198,7 +239,7 @@ export default function GameBoard({
           }}
           size="lg"
           aria-pressed={selectedCard ? cardKey(selectedCard) === cardKey(card) : undefined}
-          className={`xl:w-[5.5rem] xl:h-[7.75rem] xl:hover:scale-105 ${selectedCard && cardKey(selectedCard) === cardKey(card) ? "hand-card-selected " : ""}${
+          className={`xl:w-[5.5rem] xl:h-[7.75rem] xl:hover:scale-105 ${selectedCard && cardKey(selectedCard) === cardKey(card) ? "hand-card-selected " : ""}${scrubbed === cardKey(card) ? "hand-card-scrub " : ""}${
             presentingHand
               ? index < deal.dealtCards
                 ? "arcade-deal-revealed !opacity-100 !grayscale-0"
@@ -212,7 +253,8 @@ export default function GameBoard({
           } : undefined}
           style={{ "--fan-rot": `${(index - (hand.length - 1) / 2) * 2.6}deg`, "--fan-y": `${((index - (hand.length - 1) / 2) ** 2) * 0.9}px` } as CSSProperties}
           onDragActiveChange={setDragging}
-          onHold={(active) => setPeek(active ? card : null)}
+          onScrub={scrubTo}
+          onScrubEnd={scrubEnd}
           clickable={isCurrentTurn && isPlayable}
           disabled={!isCurrentTurn || !isPlayable}
           data-testid={`hand-card-${cardKey(card)}`}
@@ -276,8 +318,7 @@ export default function GameBoard({
             )}
           </div>
 
-          {peek && <div className="card-zoom" aria-hidden="true"><PlayingCard suit={peek.suit} value={peek.value} size="lg" className="!h-[min(78dvh,360px)] !w-auto aspect-[63/100]" /></div>}
-          {dragging && <div className="arcade-drop-zone" aria-hidden="true"><span>RILASCIA PER GIOCARE</span></div>}
+          {dragging && <div className="arcade-drop-zone" aria-hidden="true"><span>{signalPicker ? "RILASCIA PER SCEGLIERE IL SEGNALE" : "RILASCIA PER GIOCARE"}</span></div>}
           <TableCenter
             winnerUserId={completedTrick?.winnerUserId}
             cards={playedCards.map((card) => ({
@@ -313,6 +354,9 @@ export default function GameBoard({
         <div
           className="flex max-w-5xl flex-wrap justify-center gap-2"
           data-testid="player-hand"
+          onPointerMove={hoverHand}
+          onPointerLeave={(event) => { if (event.pointerType === "mouse") { moveWave(null); setScrubbed(null); } }}
+          style={{ "--amp": signalPicker?.open ? 0.4 : 1 } as CSSProperties}
         >
           {hand.length === 0 && (
             <div
@@ -334,7 +378,7 @@ export default function GameBoard({
               onToggle={signalPicker?.open ? signalPicker.onCancel : undefined}
               expanded={signalPicker?.open}
             />
-            {signalPicker && <SignalPicker open={signalPicker.open} onSelect={signalPicker.onSelect} />}
+            {signalPicker && <SignalPicker open={signalPicker.open && !dragging} onSelect={signalPicker.onSelect} />}
           </div>
         )}
       </div>

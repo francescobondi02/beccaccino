@@ -1,6 +1,7 @@
 import { useRef, type MouseEvent, type ReactNode } from "react";
 import { ArrowRight, Bot, Hash, Loader2, Pause, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { initials } from "@/lib/utils";
 import Skeleton from "@/components/Skeleton";
 import type { Room } from "@contract/rooms";
 
@@ -50,7 +51,14 @@ function RoomRow({ code, tone, badge, players, note, action }: {
         <div className="arcade-room-seats">
           {players ? (
             <>
-              {[0, 1, 2, 3].map((seat) => <i key={seat} aria-hidden="true" data-filled={seat < players.length ? "" : undefined} />)}
+              {[0, 1, 2, 3].map((slot) => {
+                const player = players[slot];
+                return (
+                  <i key={slot} className="arcade-room-chip" aria-hidden="true" data-team={player?.team ?? undefined} data-empty={player ? undefined : ""} title={player?.user.username}>
+                    {player ? initials(player.user.username) : "+"}
+                  </i>
+                );
+              })}
               <span>{players.length} / 4 giocatori</span>
             </>
           ) : (

@@ -1,4 +1,4 @@
-/* ───────── Google sign-in confirmed in the real browser for the installed app ───────── */
+/* ───────── Google sign-in redirect page and the installed app's Google button ───────── */
 .app-login { display: grid; min-height: 100dvh; place-items: center; padding: 24px 16px; background: #101014; }
 .app-login-card { display: flex; width: min(460px, 100%); flex-direction: column; align-items: center; gap: 16px; padding: 28px 26px 30px; border: 2px solid hsl(260 100% 69%); border-radius: 24px; background: #131018; text-align: center; box-shadow: 6px 6px 0 hsl(260 60% 32%); }
 .app-login-brand { display: flex; align-items: center; gap: 10px; font-family: "Arial Black", sans-serif; font-size: 22px; font-style: italic; }
@@ -7,20 +7,9 @@
 .app-login h1 { margin: 0; font-family: "Arial Black", "Avenir Next", sans-serif; font-size: clamp(28px, 7vw, 38px); font-style: italic; line-height: 1; letter-spacing: -.04em; text-transform: uppercase; }
 .app-login p { margin: 0; color: hsl(var(--muted-foreground)); font-size: 15px; line-height: 1.5; }
 .app-login strong { color: #fff; }
-.app-login-warning { font-size: 13px !important; }
-.app-login-google { display: flex; min-height: 44px; width: 100%; justify-content: center; }
-.app-login-notice { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid hsl(var(--accent) / .45); border-radius: 14px; background: hsl(var(--accent) / .12); }
+.app-login-wait { display: flex; align-items: center; gap: 10px; }
 .app-login-form { display: flex; width: 100%; flex-direction: column; gap: 10px; text-align: left; }
 .app-login-back { min-height: 40px; color: hsl(var(--primary)); font-size: 14px; }
-.app-login-check { display: grid; place-items: center; width: 64px; height: 64px; border: 2px solid #17171b; border-radius: 20px; background: hsl(var(--primary)); color: #17171b; box-shadow: 4px 4px 0 hsl(var(--accent)); animation: app-login-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
-.app-login-check svg { width: 34px; height: 34px; stroke-width: 3; }
-@keyframes app-login-pop { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
-
-/* The code both screens show, so a link sent by someone else is noticed. */
-.handoff-code { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 4px; padding: 14px; border: 2px dashed hsl(var(--primary) / .6); border-radius: 16px; background: hsl(var(--primary) / .08); }
-.handoff-code span { color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 800; letter-spacing: .16em; }
-.handoff-code b { color: hsl(var(--primary)); font-family: "Arial Black", sans-serif; font-size: clamp(34px, 9vw, 46px); font-style: italic; letter-spacing: .08em; }
-.handoff-wait { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: hsl(var(--muted-foreground)); font-size: 13px; }
 
 /* Google's look, drawn by us, inside the installed app */
 .google-app-button { display: inline-flex; min-height: 44px; width: 100%; max-width: 400px; align-items: center; justify-content: center; gap: 12px; padding: 0 16px; border: 1px solid #8e918f; border-radius: 4px; background: #131314; color: #e3e3e3; font-family: "Roboto", system-ui, sans-serif; font-size: 14px; font-weight: 500; transition: background-color .15s; }

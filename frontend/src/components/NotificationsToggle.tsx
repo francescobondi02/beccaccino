@@ -76,7 +76,7 @@ export default function NotificationsToggle() {
   };
 
   return (
-    <Card className="mt-4">
+    <Card className="arcade-notify mt-4">
       <CardHeader><CardTitle>Notifiche</CardTitle></CardHeader>
       <CardContent>
         {supported() ? (

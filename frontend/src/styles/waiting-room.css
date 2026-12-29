@@ -80,3 +80,11 @@ html[data-ui="arcade"] .waiting-room-players .circolo-surface { min-width: 0; bo
   .waiting-room-layout { grid-template-columns: minmax(0, 1fr); }
   .waiting-room-invite, .waiting-room-actions { justify-content: space-between; }
 }
+
+/* Portrait phones: side seats are narrow, so they stack avatar over name instead of cutting the name. */
+@media (max-width: 520px) {
+  .waiting-seat:is([data-spot="left"], [data-spot="right"]) { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; }
+  .waiting-seat:is([data-spot="left"], [data-spot="right"]) .waiting-seat-text { align-items: center; }
+  .waiting-seat:is([data-spot="left"], [data-spot="right"]) .waiting-seat-name { font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+  html[data-ui] .waiting-table-legend { max-width: none; padding: 3px 8px; font-size: 10px; letter-spacing: 0; white-space: nowrap; }
+}

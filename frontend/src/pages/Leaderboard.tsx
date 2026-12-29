@@ -12,7 +12,9 @@ import { Button } from "@/components/ui/button";
 import Header from "@/components/Header";
 import Skeleton from "@/components/Skeleton";
 import { toast } from "sonner";
+import { initials } from "@/lib/utils";
 import { apiGet } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 
 interface LeaderboardEntry {
   username: string;
@@ -23,12 +25,13 @@ interface LeaderboardEntry {
 }
 
 const Leaderboard = () => {
+  const { user } = useAuth();
   const query = useQuery({
     queryKey: ["leaderboard"],
     queryFn: async () => (await apiGet<{ leaderboard: LeaderboardEntry[] }>("/users/leaderboard")).leaderboard,
     staleTime: 30_000,
   });
-  const leaderboard = query.data ?? [];
+  const leaderboard = (query.data ?? []).slice(0, 10);
   const status: "loading" | "error" | "ready" = query.data ? "ready" : query.isError ? "error" : "loading";
   const fetchLeaderboard = () => { void query.refetch(); };
 
@@ -112,12 +115,13 @@ const Leaderboard = () => {
                     key={`${entry.username}-${index}`}
                     className="arcade-podium-card"
                     data-rank={index + 1}
+                    data-me={entry.username === user?.username ? "" : undefined}
                   >
                     <div className="arcade-podium-top">
                       <span aria-label={`${index + 1}° posto`}>0{index + 1}</span>
                       <Trophy size={25} aria-hidden="true" />
                     </div>
-                    <div className="arcade-podium-avatar" aria-hidden="true">{entry.username.slice(0, 2).toUpperCase()}</div>
+                    <div className="arcade-podium-avatar" aria-hidden="true">{initials(entry.username)}</div>
                     <h2>{entry.username}</h2>
                     <p className="arcade-podium-wins"><strong>{entry.wins}</strong> vittorie</p>
                     <dl className="arcade-ranking-stats">
@@ -136,7 +140,7 @@ const Leaderboard = () => {
                   </div>
                   <ol className="arcade-ranking-list" start={4} aria-label="Classifica dal quarto posto">
                     {leaderboard.slice(3).map((entry, index) => (
-                      <li key={`${entry.username}-${index}`} className="arcade-ranking-row">
+                      <li key={`${entry.username}-${index}`} className="arcade-ranking-row" data-me={entry.username === user?.username ? "" : undefined}>
                         <span className="arcade-ranking-place">{index + 4}</span>
                         <h3>{entry.username}</h3>
                         <dl className="arcade-ranking-stats">

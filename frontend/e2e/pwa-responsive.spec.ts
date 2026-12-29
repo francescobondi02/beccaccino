@@ -289,25 +289,41 @@ for (const viewport of phones) {
       expect(plays[0]).toMatchObject({ suit: "coppe", value: "sette", signal: null });
     });
 
-    test("long press peeks at a card without playing it", async ({ page }) => {
+    test("holding a card changes nothing, and dragging it while leading offers the signals", async ({ page }) => {
       const plays: unknown[] = [];
-      await page.route("**/api/games/ROOM/cards", async (route) => { plays.push(route.request().postDataJSON()); await route.abort(); });
+      await page.route("**/api/games/ROOM/cards", async (route) => {
+        plays.push(route.request().postDataJSON());
+        await route.fulfill({ json: withCurrentServerTime(gameState({ myHand: hand.slice(1), playableCards: hand.slice(1), trick: { number: 1, cards: [] } })) });
+      });
       await mockGame(page, {
         myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
-        trick: { number: 1, cards: [{ ...hand[9], userId: 4, signal: null }] },
+        trick: { number: 1, cards: [] },
       });
       await page.goto("/game/ROOM");
-      const box = (await page.getByTestId("hand-card-coppe-sette").boundingBox())!;
-      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const card = page.getByTestId("hand-card-coppe-sette");
+      const box = (await card.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      const picker = page.getByRole("group", { name: /Vuoi dichiarare un segnale/ });
+
+      // Holding still neither zooms the card nor plays it.
       const client = await page.context().newCDPSession(page);
-      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ ...point, id: 1 }] });
-      await expect(page.locator(".card-zoom")).toBeVisible();
-      await page.screenshot({ path: test.info().outputPath("peek.png") });
-      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      await page.waitForTimeout(500);
       await expect(page.locator(".card-zoom")).toHaveCount(0);
-      await page.waitForTimeout(300);
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+      // Dropping the card on the table while leading selects it and offers the signals, it does not play it.
+      await touchDrag(page, { x, y }, { x: x + 20, y: y - 140 }, async () => {
+        await expect(page.locator(".arcade-drop-zone")).toContainText("SEGNALE");
+        await expect(picker).toBeHidden();
+      });
+      await expect(picker).toBeVisible();
+      await expect(card).toHaveAttribute("aria-pressed", "true");
       expect(plays).toEqual([]);
-      await expect(page.getByTestId("hand-card-coppe-sette")).not.toHaveAttribute("aria-pressed", "true");
+
+      await page.getByTestId("signal-option-busso").click();
+      await expect.poll(() => plays.length).toBe(1);
+      expect(plays[0]).toMatchObject({ suit: "coppe", value: "sette", signal: "busso" });
     });
 
     test("tap selects, second tap plays", async ({ page }) => {
@@ -464,17 +480,149 @@ for (const viewport of phones) {
   });
 }
 
-test.describe("phone in portrait", () => {
+test("manifest allows any orientation", async ({ page }) => {
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect(await manifest.json()).toMatchObject({ orientation: "any" });
+});
+
+test.describe("phone portrait table", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("asks to rotate and covers the app", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("alert")).toContainText("Ruota il telefono");
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(page.getByRole("alert")).toBeHidden();
+
+  test("the signal bubbles float above the hand without moving the table", async ({ page }, testInfo) => {
+    await mockGame(page, {
+      myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+      trick: { number: 1, cards: [] },
+    });
+    await page.goto("/game/ROOM");
+    const cards = page.getByTestId("player-hand").locator("button");
+    await expect(cards).toHaveCount(10);
+    await page.screenshot({ path: testInfo.outputPath("portrait-table.png") });
+    await page.waitForTimeout(500);
+    const before = await page.getByTestId("player-hand").boundingBox();
+    await cards.nth(4).click();
+    const picker = page.getByRole("group", { name: /Vuoi dichiarare un segnale/ });
+    await expect(picker).toBeVisible();
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: testInfo.outputPath("portrait-signals.png") });
+    expect(await page.getByTestId("player-hand").boundingBox()).toEqual(before);
+    const bounds = await picker.boundingBox();
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(before!.y + 1);
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+    expect(await fits(page)).toEqual({ scrolls: false, outside: [] });
+  });
+
+  test("sliding a finger over the hand lifts the card under it and release selects it", async ({ page }, testInfo) => {
+    await mockGame(page, {
+      myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+      trick: { number: 1, cards: [] },
+    });
+    await page.goto("/game/ROOM");
+    const cards = page.getByTestId("player-hand").locator("button");
+    await expect(cards).toHaveCount(10);
+    const first = (await cards.first().boundingBox())!;
+    const last = (await cards.last().boundingBox())!;
+    const y = first.y + first.height / 2;
+    await touchDrag(page, { x: first.x + 10, y }, { x: last.x + 20, y }, async () => {
+      const lifted = page.locator(".hand-card-scrub");
+      await expect(lifted).toHaveCount(1);
+      await expect(lifted).toHaveAttribute("data-testid", "hand-card-coppe-re");
+      await page.screenshot({ path: testInfo.outputPath("portrait-scrub.png") });
+    });
+    await expect(page.locator(".hand-card-scrub")).toHaveCount(0);
+    await expect(page.getByTestId("hand-card-coppe-re")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("the four played cards are fully visible and do not overlap", async ({ page }, testInfo) => {
+    await mockGame(page, {
+      myHand: hand.slice(1), playableCards: [], turn: { userId: 2, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+      trick: { number: 1, cards: [hand[0], hand[1], hand[2], hand[3]].map((card, index) => ({ ...card, userId: [2, 3, 4, 1][index], signal: index === 1 ? "busso" : null })) },
+    });
+    await page.goto("/game/ROOM");
+    const cards = page.locator('[data-testid^="table-card-position"]');
+    await expect(cards).toHaveCount(4);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: testInfo.outputPath("portrait-played.png") });
+    const boxes = await cards.evaluateAll((elements) => elements.map((element) => {
+      const inner = element.querySelector(".circolo-card") ?? element;
+      const rect = inner.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom };
+    }));
+    for (const box of boxes) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(390);
+    }
+    for (let a = 0; a < boxes.length; a++) for (const b of boxes.slice(a + 1)) {
+      expect(boxes[a].right <= b.x + 1 || b.right <= boxes[a].x + 1 || boxes[a].bottom <= b.y + 1 || b.bottom <= boxes[a].y + 1).toBe(true);
+    }
+  });
+
+  test("Gioca gives the screen to the rooms and starts a game from the floating +", async ({ page }) => {
+    await page.goto("/lobby");
+    await expect(page.getByText("ROOM", { exact: true }).first()).toBeVisible();
+    await expect(page.getByTestId("create-room-button")).toBeHidden();
+    const fab = page.getByRole("button", { name: "Nuova partita" });
+    await expect(fab).toBeVisible();
+    const bounds = (await fab.boundingBox())!;
+    const nav = (await page.locator(".arcade-mobile-nav").boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(nav.y);
+    await fab.tap();
+    for (const name of ["Crea una stanza", "Allenati con i bot", "Entra con un codice"]) {
+      await expect(page.getByRole("button", { name })).toBeVisible();
+    }
   });
 });
 
-test("manifest asks for landscape", async ({ page }) => {
-  const manifest = await page.request.get("/manifest.webmanifest");
-  expect(await manifest.json()).toMatchObject({ orientation: "landscape" });
+test.describe("website hand", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("moving the mouse over the hand makes a smooth wave: the card under it peaks and the others fall off", async ({ page }, testInfo) => {
+    await mockGame(page, {
+      myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+      trick: { number: 1, cards: [] },
+    });
+    await page.goto("/game/ROOM");
+    const cards = page.getByTestId("player-hand").locator("button");
+    await expect(cards).toHaveCount(10);
+    const box = (await cards.nth(5).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator(".hand-card-scrub")).toHaveAttribute("data-testid", "hand-card-coppe-sei");
+    const wave = (index: number) => cards.nth(index).evaluate((element) => Number((element as HTMLElement).style.getPropertyValue("--wave")));
+    expect(await wave(5)).toBeGreaterThan(0.95);
+    expect(await wave(4)).toBeGreaterThan(0.1);
+    expect(await wave(4)).toBeLessThan(0.9);
+    expect(await wave(4)).toBeGreaterThan(await wave(3));
+    expect(await wave(0)).toBeLessThan(0.05);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: testInfo.outputPath("hand-hover.png") });
+    await page.mouse.move(640, 100);
+    await expect(page.locator(".hand-card-scrub")).toHaveCount(0);
+  });
+});
+
+test.describe("portrait hand with the signals open", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the picked card stays lifted and the wave cannot reach the signals above", async ({ page }, testInfo) => {
+    await mockGame(page, {
+      myHand: hand, playableCards: hand, turn: { userId: 1, phase: "play_card", startedAt: new Date().toISOString(), deadline: null },
+      trick: { number: 1, cards: [] },
+    });
+    await page.goto("/game/ROOM");
+    const cards = page.getByTestId("player-hand").locator("button");
+    await expect(cards).toHaveCount(10);
+    await cards.nth(5).click();
+    const picker = page.getByRole("group", { name: /Vuoi dichiarare un segnale/ });
+    await expect(picker).toBeVisible();
+    await expect(cards.nth(5)).toHaveClass(/hand-card-selected/);
+    const box = (await cards.nth(7).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: testInfo.outputPath("hand-signals.png") });
+    const pickerBox = (await picker.boundingBox())!;
+    for (let index = 0; index < 10; index++) {
+      const rect = (await cards.nth(index).boundingBox())!;
+      expect(rect.y, `card ${index} stays under the signals`).toBeGreaterThanOrEqual(pickerBox.y + pickerBox.height - 1);
+    }
+  });
 });
