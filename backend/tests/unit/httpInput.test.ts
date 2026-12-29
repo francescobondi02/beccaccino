@@ -6,7 +6,9 @@ import {
   parseTeam,
 } from "../../src/http/input/rooms";
 import {
+  parseGoogleLogin,
   parseLoginInput,
+  parseNativeLoginInput,
   parseRegistrationInput,
   parseUsernameUpdate,
 } from "../../src/http/input/users";
@@ -23,9 +25,14 @@ function expectBadRequest(operation: () => unknown) {
 
 describe("HTTP input parsers", () => {
   it.each([
-    [() => parseRegistrationInput({ username: "ab", password: "123456" })],
-    [() => parseRegistrationInput({ username: "valid", password: "123" })],
-    [() => parseLoginInput({ username: "valid" })],
+    [() => parseRegistrationInput({ username: "ab", password: "123456" }, { requireEmail: false })],
+    [() => parseRegistrationInput({ username: "valid", password: "123" }, { requireEmail: false })],
+    [() => parseRegistrationInput({ username: "valid", password: "123456" }, { requireEmail: true })],
+    [() => parseRegistrationInput({ username: "valid", password: "123456", email: "nope" }, { requireEmail: false })],
+    [() => parseLoginInput({ username: "valid", password: "123456" })],
+    [() => parseLoginInput({ email: "f@example.com" })],
+    [() => parseNativeLoginInput({ username: "valid" })],
+    [() => parseGoogleLogin({ credential: "token", handoffCode: "12" })],
     [() => parseUsernameUpdate({ username: 42 })],
     [() => parseRoomCode("")],
     [() => parsePracticeTier({ tier: "impossible" })],
@@ -37,15 +44,22 @@ describe("HTTP input parsers", () => {
 
   it("normalizes valid user and room inputs", () => {
     expect(
-      parseRegistrationInput({
-        username: "  Francesco  ",
-        password: "secret",
-        email: "f@example.com",
-      }),
+      parseRegistrationInput(
+        { username: "  Francesco  ", password: "secret", email: "  F@Example.com " },
+        { requireEmail: true },
+      ),
     ).toEqual({
       username: "Francesco",
       password: "secret",
       email: "f@example.com",
+    });
+    expect(parseLoginInput({ email: " F@Example.com ", password: "secret" })).toEqual({
+      email: "f@example.com",
+      password: "secret",
+    });
+    expect(parseGoogleLogin({ credential: "token", handoffCode: "abc-234" })).toMatchObject({
+      createNew: false,
+      handoffCode: "ABC234",
     });
     expect(parsePracticeTier({ tier: "esperto" })).toBe("esperto");
     expect(parseRoomCode("ABC123")).toBe("ABC123");

@@ -75,7 +75,7 @@ describe("Bot turn driver", () => {
     process.env.BOT_THINK_DELAY_MS = String(THINK_DELAY_MS);
     const res = await api()
       .post("/api/users/register")
-      .send({ username: "human", password: "test123" });
+      .send({ username: "human", email: "human@example.com", password: "test123" });
     userId = res.body.id;
   });
 

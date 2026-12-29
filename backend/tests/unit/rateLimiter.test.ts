@@ -63,9 +63,9 @@ describe("rateLimiter", () => {
     expect(hit(loginRateLimiter, { ip: "203.0.113.4", username: "alice" })).toBe(200);
   });
 
-  it("caps the login username key at the registration maximum", () => {
+  it("caps the login key at the longest email so a long suffix cannot dodge the limit", () => {
     const ip = "203.0.113.5";
-    const username = "a".repeat(20);
+    const username = "a".repeat(254);
     expect(exhaust(loginRateLimiter, { ip, username }, 10)).toBe(200);
     expect(hit(loginRateLimiter, { ip, username: username + "x".repeat(1000) })).toBe(429);
   });

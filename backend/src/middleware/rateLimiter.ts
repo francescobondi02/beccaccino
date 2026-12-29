@@ -8,7 +8,8 @@
 
 import { Request, Response, NextFunction } from "express";
 import { ClientError } from "../http/errors";
-import { USERNAME_MAX_LENGTH } from "../utils/validateUsername";
+// An email can be up to 254 characters.
+const MAX_IDENTIFIER_LENGTH = 254;
 
 interface RateLimitEntry {
   count: number;
@@ -29,11 +30,11 @@ const userOrIp = (req: Request) =>
   req.user ? `user:${req.user.userId}` : clientIp(req);
 
 // Behind the Vercel proxy many players can share an IP, so a failed login
-// burst only blocks that username from that IP.
+// burst only blocks that email or username from that IP.
 const usernameAndIp = (req: Request) => {
-  const username: unknown = req.body?.username;
-  const name = typeof username === "string"
-    ? username.trim().slice(0, USERNAME_MAX_LENGTH)
+  const identifier: unknown = req.body?.email ?? req.body?.username;
+  const name = typeof identifier === "string"
+    ? identifier.trim().toLowerCase().slice(0, MAX_IDENTIFIER_LENGTH)
     : "invalid";
   return `${name}@${clientIp(req)}`;
 };
@@ -109,6 +110,12 @@ export const registerRateLimiter = rateLimiter(authLimit);
 
 // Stops one IP from cycling through many usernames.
 export const loginIpRateLimiter = rateLimiter({ ...authLimit, maxRequests: 60 });
+
+// Linking Google to a password account is a password check: 10 attempts per minute per IP.
+export const googleLinkRateLimiter = rateLimiter(authLimit);
+
+// Starting an app sign-in allocates server memory: a few per minute per IP.
+export const googleHandoffRateLimiter = rateLimiter(authLimit);
 
 export const loginRateLimiter = rateLimiter({ ...authLimit, key: usernameAndIp });
 

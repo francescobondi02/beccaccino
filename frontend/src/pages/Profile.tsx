@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import Header from "@/components/Header";
 import CardLoader from "@/components/CardLoader";
 import NotificationsToggle from "@/components/NotificationsToggle";
+import InstallCard from "@/components/install/InstallCard";
 import Skeleton from "@/components/Skeleton";
 import AuthErrorState from "@/components/AuthErrorState";
 import {
@@ -338,6 +339,8 @@ const Profile = () => {
               </Card>
             </>
           )}
+
+          <InstallCard />
 
           <NotificationsToggle />
 

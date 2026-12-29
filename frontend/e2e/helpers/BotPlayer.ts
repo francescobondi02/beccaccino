@@ -41,6 +41,7 @@ export class BotPlayer {
     // Switch to register mode
     await this.page.getByTestId("toggle-auth-mode").click();
 
+    await this.page.getByTestId("email-input").fill(`${this.name.toLowerCase()}@example.com`);
     await this.page.getByTestId("username-input").fill(this.name);
     await this.page.getByTestId("password-input").fill("test123");
     await this.page.getByTestId("auth-submit-button").click();

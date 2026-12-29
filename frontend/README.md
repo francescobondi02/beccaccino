@@ -5,8 +5,15 @@ installable PWA for phones, tablets and desktop. The native app remains independ
 
 ## PWA
 
-Use **Installa** in the header, or Safari's **Condividi > Aggiungi alla schermata
-Home** on iPhone/iPad. Installation requires HTTPS or localhost. Plain HTTP on
+On the first visit to the landing page a wide install guide opens (`components/install/`). A mockup plays
+the steps for iPhone (Safari), Android (Chrome), Windows (Chrome or Edge) or macOS (Safari, or Chrome or
+Edge), opened on the visitor's own platform; **Installa ora** uses the browser prompt when there is one.
+Closing it counts as seen (`localStorage` key `becca.installGuide`). It can be opened again from the account
+menu (**Installa l'app**), the **Installa l'app** link on the landing hero, the **BECCA sulla tua Home**
+card in Profilo, and a small bubble (landing and lobby only, bottom corner) that appears once the guide
+was seen and can be hidden for good (`becca.installBubble`). Automated browsers (`navigator.webdriver`)
+never get the first-visit popup, so e2e tests are not blocked. Manual steps: Safari's **Condividi >
+Aggiungi alla schermata Home** on iPhone/iPad. Installation requires HTTPS or localhost. Plain HTTP on
 a LAN address supports responsive testing but not service workers.
 
 `make dev` serves responsive layouts with hot reload. To test installation and
@@ -24,13 +31,39 @@ The service worker caches only build assets and a dedicated offline page.
 It never caches API responses, sockets, credentials or game state. Games still
 require a connection; going offline does not pause or abandon them.
 
+Sign-in: the web form registers with email, username and password, and logs in with email and
+password (`POST /api/users/login`, `POST /api/users/register`). Emails are stored lowercase and are
+unique. The native app keeps its own username endpoints (`/api/users/native/*`) until its screens move
+to email.
+
+Google sign-in: the dialog shows Google'"'"'s button when `VITE_GOOGLE_CLIENT_ID` is set. The
+button returns a signed ID token, `POST /api/users/google` verifies it against the backend's
+`GOOGLE_CLIENT_ID` and sets the usual `authToken` cookie. A Google account is matched by its Google id
+only. If a password account already has the same verified email, the dialog asks the user
+to link the two by entering that account's password (`POST /api/users/google/link`) or to create a
+separate account; an email alone never links, because those emails are not verified. New accounts get
+a username from the Google name and can rename it in Profilo. Google
+Cloud Console setup is in [RUNBOOK.md](../RUNBOOK.md).
+
+Inside the installed app (standalone display mode) Google's button cannot see the accounts of the real
+browser, because an installed web app has its own cookies. There the dialog shows **Continua con Google**
+(our own button) and hands the sign-in to the browser: `POST /api/users/google/handoff` returns a short
+code and a secret, the dialog shows the code and a link to `/app-login?code=...`, the person confirms it
+there with Google (`POST /api/users/google` with `handoffCode`, or `/google/link` for the password step),
+and the app, which polls `POST /api/users/google/handoff/claim`, receives the session cookie. The
+confirming browser keeps no session. Codes live 5 minutes in backend memory (single instance), the secret
+stays in the app, and both screens show the code so a link sent by someone else is noticed. A web app
+cannot force the system browser to open, so the dialog also offers **Copia link** for pasting into Safari.
+
 Turn notifications: in **Profilo**, **Attiva notifiche** subscribes the browser
 (`NotificationsToggle`). The backend pushes "È il tuo turno" in multiplayer
 games when the player has no open table, and the service worker shows it only if
 no BECCA window is visible. Needs `VAPID_*` on the backend (see
 [RUNBOOK.md](../RUNBOOK.md)); on iPhone the app must be installed first. For
-local testing, run `docker compose exec backend npx web-push generate-vapid-keys`
-and export `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` before `make dev`.
+local testing, run `docker compose exec backend npx web-push generate-vapid-keys` and put
+`VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in the root `.env` (gitignored; use dev-only keys, never the
+production ones), then `make dev`. The toggle needs a registered service worker, so test it on the
+production preview (port 4173, see above), not on the dev server.
 
 Updates activate only through **Ricarica**, never automatically during a game.
 Build chunks are precached so other tabs can finish using the previous build

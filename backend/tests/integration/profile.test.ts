@@ -31,8 +31,7 @@ async function registerUser(
   password = "test123",
   email?: string
 ) {
-  const payload: any = { username, password };
-  if (email) payload.email = email;
+  const payload = { username, password, email: email ?? `${username}@example.com` };
 
   const res = await request(getServer())
     .post("/api/users/register")
@@ -105,7 +104,7 @@ describe("Profile API", () => {
       // Login as one of the players (user "userA") to check stats
       const loginRes = await request(getServer())
         .post("/api/users/login")
-        .send({ username: "userA", password: "test123" });
+        .send({ email: "userA@example.com", password: "test123" });
       expect(loginRes.statusCode).toBe(200);
 
       const cookie = extractAuthCookie(loginRes);
@@ -237,7 +236,7 @@ describe("Profile API", () => {
       // Login as player A who is in the active game
       const loginRes = await request(getServer())
         .post("/api/users/login")
-        .send({ username: "userA", password: "test123" });
+        .send({ email: "userA@example.com", password: "test123" });
       expect(loginRes.statusCode).toBe(200);
 
       const cookie = extractAuthCookie(loginRes);

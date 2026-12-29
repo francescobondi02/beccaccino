@@ -147,7 +147,7 @@ function authHeaders(user: TestUser) {
 async function createUser(username: string): Promise<TestUser> {
   const res = await request(httpServer)
     .post("/api/users/register")
-    .send({ username, password: "test123" });
+    .send({ username, email: `${username}@example.com`, password: "test123" });
   expect(res.statusCode).toBe(201);
   return { id: res.body.id, username };
 }

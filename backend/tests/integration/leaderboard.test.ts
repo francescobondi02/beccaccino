@@ -119,7 +119,7 @@ describe("Leaderboard API", () => {
       // Create a user in a room that hasn't started
       const registerRes = await api()
         .post("/api/users/register")
-        .send({ username: "lonely_player", password: "test123" });
+        .send({ username: "lonely_player", email: "lonely_player@example.com", password: "test123" });
 
       const userId = registerRes.body.id;
 

@@ -5,6 +5,10 @@ import {
   login,
   nativeLogin,
   nativeRegister,
+  googleLogin,
+  googleLink,
+  googleHandoffStart,
+  googleHandoffClaim,
   logout,
 } from "../controllers/authController";
 import {
@@ -19,6 +23,8 @@ import {
 import { authenticateToken } from "../middleware/auth";
 import {
   generalRateLimiter,
+  googleLinkRateLimiter,
+  googleHandoffRateLimiter,
   loginIpRateLimiter,
   loginRateLimiter,
   registerRateLimiter,
@@ -30,6 +36,10 @@ router.post("/register", registerRateLimiter, register);
 router.post("/login", loginIpRateLimiter, loginRateLimiter, login);
 router.post("/native/register", registerRateLimiter, nativeRegister);
 router.post("/native/login", loginIpRateLimiter, loginRateLimiter, nativeLogin);
+router.post("/google", loginIpRateLimiter, googleLogin);
+router.post("/google/handoff", googleHandoffRateLimiter, googleHandoffStart);
+router.post("/google/handoff/claim", generalRateLimiter, googleHandoffClaim);
+router.post("/google/link", loginIpRateLimiter, googleLinkRateLimiter, googleLink);
 router.post("/logout", logout); // Always clears the cookie, even for a dead session
 router.get("/me", authenticateToken, getCurrentUser);
 router.get("/me/stats", authenticateToken, getUserStats);

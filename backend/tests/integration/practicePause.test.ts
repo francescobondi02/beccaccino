@@ -55,7 +55,7 @@ describe("Practice pause and resume", () => {
     process.env.BOT_THINK_DELAY_MS = "100000";
     const user = await api()
       .post("/api/users/register")
-      .send({ username: "pause-human", password: "test123" });
+      .send({ username: "pause-human", email: "pause-human@example.com", password: "test123" });
     userId = user.body.id;
   });
 
@@ -200,7 +200,7 @@ describe("Practice pause and resume", () => {
 
     const friends = [];
     for (const username of ["friend-1", "friend-2", "friend-3"]) {
-      friends.push((await api().post("/api/users/register").send({ username, password: "test123" })).body);
+      friends.push((await api().post("/api/users/register").send({ username, email: `${username}@example.com`, password: "test123" })).body);
     }
     const created = await apiAs(userId, "pause-human").post("/api/rooms").send({});
     const multiplayerCode = created.body.code as string;
@@ -287,7 +287,7 @@ describe("Practice pause and resume", () => {
     const roomCode = await startPractice();
     const other = await api()
       .post("/api/users/register")
-      .send({ username: "pause-other", password: "test123" });
+      .send({ username: "pause-other", email: "pause-other@example.com", password: "test123" });
 
     expect(
       (

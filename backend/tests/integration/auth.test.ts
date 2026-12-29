@@ -9,7 +9,7 @@ beforeEach(async () => {
 });
 
 describe("Auth Lifecycle", () => {
-  const credentials = { username: "testuser", password: "secure123" };
+  const credentials = { username: "testuser", email: "testuser@example.com", password: "secure123" };
 
   describe("Registration", () => {
     it("registers successfully and returns user without password", async () => {
@@ -64,7 +64,7 @@ describe("Auth Lifecycle", () => {
 
       const res = await request(getServer())
         .post("/api/users/register")
-        .send({ username: "testuser", password: "different" });
+        .send({ username: "testuser", email: "other@example.com", password: "different" });
 
       expect(res.statusCode).toBe(409);
       expect(res.body.error).toMatch(/already/i);
@@ -99,16 +99,16 @@ describe("Auth Lifecycle", () => {
     it("rejects login with wrong password", async () => {
       const res = await request(getServer())
         .post("/api/users/login")
-        .send({ username: "testuser", password: "wrongpass" });
+        .send({ email: "testuser@example.com", password: "wrongpass" });
 
       expect(res.statusCode).toBe(401);
       expect(res.body.error).toMatch(/invalid/i);
     });
 
-    it("rejects login with non-existent username", async () => {
+    it("rejects login with an unknown email", async () => {
       const res = await request(getServer())
         .post("/api/users/login")
-        .send({ username: "ghost", password: "nope123" });
+        .send({ email: "ghost@example.com", password: "nope123" });
 
       expect(res.statusCode).toBe(401);
     });
@@ -116,7 +116,15 @@ describe("Auth Lifecycle", () => {
     it("rejects login with missing fields", async () => {
       const res = await request(getServer())
         .post("/api/users/login")
-        .send({ username: "testuser" });
+        .send({ email: "testuser@example.com" });
+
+      expect(res.statusCode).toBe(400);
+    });
+
+    it("does not log in by username on the web", async () => {
+      const res = await request(getServer())
+        .post("/api/users/login")
+        .send({ username: "testuser", password: "secure123" });
 
       expect(res.statusCode).toBe(400);
     });
@@ -264,5 +272,65 @@ describe("Auth Lifecycle", () => {
       expect(res.body.message).toMatch(/logged out/i);
       expect(res.headers["set-cookie"][0]).toMatch(/^authToken=;.*Expires=Thu, 01 Jan 1970/);
     });
+  });
+});
+
+describe("Email accounts", () => {
+  const register = (body: Record<string, unknown>) =>
+    request(getServer()).post("/api/users/register").send(body);
+  const login = (body: Record<string, unknown>) =>
+    request(getServer()).post("/api/users/login").send(body);
+  const account = { username: "giulia", password: "secure123", email: "Giulia@Example.com" };
+
+  it("stores the email lowercase", async () => {
+    const res = await register(account);
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.email).toBe("giulia@example.com");
+  });
+
+  it("logs in with the email in any case", async () => {
+    await register(account);
+
+    const res = await login({ email: "GIULIA@example.COM", password: "secure123" });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.username).toBe("giulia");
+  });
+
+  it("rejects a wrong password for an email login", async () => {
+    await register(account);
+
+    const res = await login({ email: "giulia@example.com", password: "nope" });
+
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("rejects an email that is already registered, in any case", async () => {
+    await register(account);
+
+    const res = await register({ username: "other", password: "secure123", email: "GIULIA@example.com" });
+
+    expect(res.statusCode).toBe(409);
+  });
+
+  it("rejects an invalid email", async () => {
+    const res = await register({ ...account, email: "not-an-email" });
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("requires an email to register on the web", async () => {
+    const res = await register({ username: "giulia", password: "secure123" });
+
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("lets the native app register with a username only", async () => {
+    const res = await request(getServer())
+      .post("/api/users/native/register")
+      .send({ username: "nativeuser", password: "secure123" });
+
+    expect(res.statusCode).toBe(201);
   });
 });

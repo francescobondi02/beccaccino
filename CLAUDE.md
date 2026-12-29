@@ -183,8 +183,10 @@ cd ai && pytest
 | backend | `BOT_SERVICE_TOKEN` | Shared secret for the bot service |
 | backend | `BOT_THINK_DELAY_MS` | Pause before a bot move, default 1000 |
 | backend | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys; unset disables turn notifications |
+| backend | `GOOGLE_CLIENT_ID` | Google OAuth client id; unset disables Google sign-in |
 | backend | `LOG_LEVEL` | Pino log level |
 | backend | `RUNTIME_RECONCILE_INTERVAL_MS` | Reconciler interval, default 30000 |
 | frontend | `BACKEND_URL` | Dev proxy target, default `http://localhost:8000` |
+| frontend | `VITE_GOOGLE_CLIENT_ID` | Same client id as the backend, set at build time; unset hides the Google button |
 | mobile | `EXPO_PUBLIC_BACKEND_URL` | API origin; empty means production |
 | ai | `BOT_SERVICE_TOKEN` | Required by `/act` and `/ready` |

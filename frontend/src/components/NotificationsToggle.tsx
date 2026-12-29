@@ -14,9 +14,17 @@ function keyBytes(base64Url: string): Uint8Array {
   return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 }
 
+const NO_WORKER = "no-service-worker";
+
+// `serviceWorker.ready` never settles when nothing registered a worker (dev server), so check first.
+async function registration() {
+  const current = await navigator.serviceWorker.getRegistration();
+  if (!current) throw new Error(NO_WORKER);
+  return current;
+}
+
 async function currentSubscription() {
-  const registration = await navigator.serviceWorker.ready;
-  return registration.pushManager.getSubscription();
+  return (await registration()).pushManager.getSubscription();
 }
 
 export default function NotificationsToggle() {
@@ -34,8 +42,7 @@ export default function NotificationsToggle() {
     if (permission !== "granted") { setDenied(permission === "denied"); return; }
     const { publicKey } = await apiGet<{ publicKey: string | null }>("/push/public-key");
     if (!publicKey) { toast.error("Le notifiche non sono attive sul server."); return; }
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.subscribe({
+    const subscription = await (await registration()).pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: keyBytes(publicKey),
     });
@@ -58,7 +65,11 @@ export default function NotificationsToggle() {
       await (enabled ? disable() : enable());
     } catch (error) {
       console.error("Push toggle failed:", error);
-      toast.error("Non riesco a cambiare le notifiche. Riprova.");
+      toast.error(
+        error instanceof Error && error.message === NO_WORKER
+          ? "Le notifiche funzionano solo nell'app installata o nella versione di produzione."
+          : "Non riesco a cambiare le notifiche. Riprova.",
+      );
     } finally {
       setBusy(false);
     }

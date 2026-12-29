@@ -57,7 +57,7 @@ describeLive("Live bot service (real model)", () => {
     await clearDatabase();
     const res = await api()
       .post("/api/users/register")
-      .send({ username: "human", password: "test123" });
+      .send({ username: "human", email: "human@example.com", password: "test123" });
     userId = res.body.id;
   });
 
