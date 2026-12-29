@@ -37,7 +37,7 @@ make reset   # delete the database and dependency volumes, then make dev
 | Adminer | http://localhost:8080 (server `db`, user and password `postgres`) |
 | PostgreSQL | localhost:5432, databases `becca` and `becca_test` |
 
-- Log in as `alice`, `bob`, `carol` or `dave`, password `password`.
+- Log in on the web as `alice@becca.test`, `bob@becca.test`, `carol@becca.test` or `dave@becca.test`, password `password`. The native app still logs in with the username (`alice`).
 - Phone: install Expo Go, join the same Wi-Fi as the computer and scan the QR
   code. The Makefile finds the LAN IP with macOS `ipconfig`. If it is wrong or
   missing, run `make dev LAN_IP=192.168.1.20`.

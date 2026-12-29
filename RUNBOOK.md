@@ -51,6 +51,7 @@ Render, backend:
 | `TURN_TIMEOUT_SECONDS`, `BRISCOLA_TIMEOUT_SECONDS` | Optional, defaults 60 and 90. |
 | `BOT_THINK_DELAY_MS` | Optional, default 1000. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys for "è il tuo turno" notifications. Generate once with `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` is `mailto:you@example.com`. Without the keys, notifications are off. Changing the keys invalidates every saved subscription. |
+| `GOOGLE_CLIENT_ID` | Google OAuth client id (Web application) for "Continua con Google". Unset turns Google sign-in off. Set the same value as `VITE_GOOGLE_CLIENT_ID` on Vercel and redeploy the website, since Vite reads it at build time. |
 | `LOG_LEVEL` | Optional, default `info`. Use `debug` for more detail. |
 | `RUNTIME_RECONCILE_INTERVAL_MS` | Optional, default 30000. |
 
@@ -117,6 +118,22 @@ applied at the first monorepo release.
    and Vercel. Otherwise a push there still deploys the old code.
 
 Keep `JWT_SECRET` unchanged between releases. Changing it only logs users out.
+
+### Google sign-in
+
+1. Google Cloud Console, APIs & Services, OAuth consent screen: set the app
+   name, support email and the authorized domain of the website. Publish the
+   app to "In production", otherwise only listed test users can sign in.
+2. Credentials, Create credentials, OAuth client ID, type **Web application**.
+   Authorized JavaScript origins: the production website origin (for example
+   `https://becca.example`) and `http://localhost:8081` for local work. No
+   redirect URIs are needed.
+3. Set the client id (it is public, not a secret) as `GOOGLE_CLIENT_ID` on
+   Render and as `VITE_GOOGLE_CLIENT_ID` on Vercel, then redeploy both. Locally,
+   put `GOOGLE_CLIENT_ID=...` in the root `.env` and run `make dev`.
+4. Check: the login dialog shows "Continua con Google". Without the Vercel
+   variable the button is hidden; without the Render variable
+   `POST /api/users/google` answers 503.
 
 ## Incidents
 
