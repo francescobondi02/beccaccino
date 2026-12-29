@@ -50,14 +50,14 @@ describe("DELETE /api/users/me (account deletion)", () => {
 
     const before = await request(getServer())
       .post("/api/users/login")
-      .send({ username: "userA", password: PLAYER_PASSWORD });
+      .send({ email: "userA@example.com", password: PLAYER_PASSWORD });
     expect(before.statusCode).toBe(200);
 
     await apiAs(user!.id, "userA").delete("/api/users/me");
 
     const after = await request(getServer())
       .post("/api/users/login")
-      .send({ username: "userA", password: PLAYER_PASSWORD });
+      .send({ email: "userA@example.com", password: PLAYER_PASSWORD });
     expect(after.statusCode).toBe(401);
   });
 

@@ -64,6 +64,8 @@ services:
       BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:-dev-only-bot-token}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:dev@localhost.invalid}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
       start_period: 10m
@@ -94,6 +96,7 @@ services:
     environment:
       <<: *node-env
       BACKEND_URL: http://backend:8000
+      VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes:
       - ./frontend:/app
       - ./backend/src/contract:/backend/src/contract:ro

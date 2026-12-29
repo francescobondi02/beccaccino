@@ -270,7 +270,7 @@ describe("Game Error Cases", () => {
     it("returns 400 before the game starts", async () => {
       const registered = await api()
         .post("/api/users/register")
-        .send({ username: "stateWaiting", password: "test123" });
+        .send({ username: "stateWaiting", email: "stateWaiting@example.com", password: "test123" });
       const created = await apiAs(registered.body.id, "stateWaiting")
         .post("/api/rooms")
         .send({});
@@ -329,7 +329,7 @@ describe("Game Error Cases", () => {
 
       const outsiderRes = await api()
         .post("/api/users/register")
-        .send({ username: "outsider", password: "test123" });
+        .send({ username: "outsider", email: "outsider@example.com", password: "test123" });
 
       const res = await apiAs(outsiderRes.body.id, "outsider")
         .get(`/api/games/${roomCode}/state`);

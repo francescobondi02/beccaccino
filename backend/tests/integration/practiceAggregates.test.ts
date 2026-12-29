@@ -66,13 +66,13 @@ describe("Practice games are excluded from aggregates", () => {
   it("hides practice rooms from the joinable-rooms list", async () => {
     const created = await api()
       .post("/api/users/register")
-      .send({ username: "host", password: "test123" });
+      .send({ username: "host", email: "host@example.com", password: "test123" });
     const hostRoom = await apiAs(created.body.id, "host").post("/api/rooms").send({});
     const roomCode = hostRoom.body.code;
 
     const outsider = await api()
       .post("/api/users/register")
-      .send({ username: "outsider", password: "test123" });
+      .send({ username: "outsider", email: "outsider@example.com", password: "test123" });
     const asOutsider = () => apiAs(outsider.body.id, "outsider").get("/api/rooms/available");
 
     const before = await asOutsider();

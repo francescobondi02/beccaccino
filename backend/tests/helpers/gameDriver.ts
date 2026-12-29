@@ -11,7 +11,7 @@ export async function setupGame() {
   for (const name of usernames) {
     const res = await api()
       .post("/api/users/register")
-      .send({ username: name, password: "test123" });
+      .send({ username: name, email: `${name}@example.com`, password: "test123" });
     expect(res.statusCode).toBe(201);
     userIds.push(res.body.id);
   }

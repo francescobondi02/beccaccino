@@ -168,7 +168,7 @@ describe("Concurrent join-room requests", () => {
     for (const name of usernames) {
       const res = await api()
         .post("/api/users/register")
-        .send({ username: name, password: "test123" });
+        .send({ username: name, email: `${name}@example.com`, password: "test123" });
       expect(res.statusCode).toBe(201);
       userIds.push(res.body.id);
     }
@@ -212,7 +212,7 @@ async function setupTeamRace() {
   for (const username of usernames) {
     const response = await api()
       .post("/api/users/register")
-      .send({ username, password: "test123" });
+      .send({ username, email: `${username}@example.com`, password: "test123" });
     userIds.push(response.body.id);
   }
 

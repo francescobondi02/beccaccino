@@ -34,7 +34,7 @@ describe("Practice room creation", () => {
     process.env.BOT_SERVICE_TOKEN = TOKEN;
     const res = await api()
       .post("/api/users/register")
-      .send({ username: "human", password: "test123" });
+      .send({ username: "human", email: "human@example.com", password: "test123" });
     userId = res.body.id;
   });
 
@@ -155,7 +155,7 @@ describe("Practice room creation", () => {
     const practice = await createPractice("medio");
     const owner = await api()
       .post("/api/users/register")
-      .send({ username: "owner", password: "test123" });
+      .send({ username: "owner", email: "owner@example.com", password: "test123" });
     const target = await apiAs(owner.body.id, "owner")
       .post("/api/rooms")
       .send({});

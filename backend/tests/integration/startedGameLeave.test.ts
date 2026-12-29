@@ -341,7 +341,7 @@ describe("Started multiplayer leave rule", () => {
     for (const username of ["raceA", "raceB", "raceC", "raceD"]) {
       const response = await api()
         .post("/api/users/register")
-        .send({ username, password: "test123" });
+        .send({ username, email: `${username}@example.com`, password: "test123" });
       users.push({ id: response.body.id, username });
     }
 
