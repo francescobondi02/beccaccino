@@ -24,9 +24,8 @@
 
 @media (max-width: 1023px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
   .arcade-self-seat { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .arcade-self-seat .signal-picker { position: relative; top: auto; left: auto; translate: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(424px, calc(100vw - 40px)); height: auto; padding-bottom: 6px; }
-  .arcade-self-seat .signal-picker-goo { display: none; }
-  .arcade-self-seat .signal-picker-option { position: relative; left: auto !important; top: auto; width: 100%; min-height: 44px; }
+  /* The signal bubbles float above the hand like on the landscape table, so choosing one moves nothing. */
+  .arcade-self-seat .signal-picker { top: auto; bottom: calc(100% + var(--hand-h, 7.75rem) + 38px); left: 50%; translate: -50% 0; transform-origin: 50% 100%; pointer-events: auto; }
 }
 
 @media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
@@ -40,9 +39,10 @@
   .account-chip-name { max-width: 90px; }
   .account-chip-caret { display: none; }
   .arcade-mobile-nav { position: fixed; inset: auto 12px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-around; gap: 4px; padding: 6px; border: 1px solid hsl(var(--border)); border-radius: 22px; background: hsl(var(--card) / .95); backdrop-filter: blur(20px); box-shadow: 0 8px 24px hsl(240 15% 8% / .5); }
-  .arcade-mobile-nav button { flex: 1; min-width: 0; min-height: 44px; padding: 8px 6px; border-radius: 16px; color: hsl(var(--foreground)); font-size: 13px; font-weight: 800; }
+  .arcade-mobile-nav button { display: flex; flex: 1; min-width: 0; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; border-radius: 16px; color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 800; letter-spacing: .02em; transition: background-color 160ms, color 160ms; }
+  .arcade-mobile-nav button svg { width: 22px; height: 22px; }
   .arcade-mobile-nav button[aria-current="page"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: none; }
-  .arcade-lobby { min-height: 100dvh; padding-top: calc(72px + env(safe-area-inset-top)); padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .arcade-lobby { min-height: 100dvh; padding-top: calc(72px + env(safe-area-inset-top)); padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   .club-main { padding-inline: 20px; }
   .arcade-live-hero .club-hero { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 28px 42px; }
   .club-hero h1 { margin-top: 20px; font-size: clamp(50px, 13vw, 82px); }
@@ -93,7 +93,7 @@
   html[data-ui="arcade"] .trump-hand .trump-card:first-child { margin-left: 0; }
   .trump-suits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-ui="arcade"] .last-trick-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .waiting-room-main { padding: calc(96px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom)); }
+  .waiting-room-main { padding: calc(96px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)); }
   .waiting-room-invite { flex-wrap: wrap; }
   .waiting-room-heading h1 { font-size: 30px; }
   .waiting-table { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
@@ -120,9 +120,9 @@
   .arcade-game-page .game-seat-avatar { width: 32px; height: 32px; font-size: 14px; }
   .arcade-game-page [data-testid^="table-card-position"] .circolo-card { width: 44px; height: 64px; }
   .arcade-game-page [data-testid="player-hand"] { flex-wrap: nowrap; gap: 0; padding-top: 12px; max-width: 100%; }
+  .arcade-game-page { --hand-h: 78px; }
   .arcade-game-page [data-testid="player-hand"] .circolo-card { flex: 0 0 52px; width: 52px; height: 78px; margin-left: -24px; }
   .arcade-game-page [data-testid="player-hand"] .circolo-card:first-child { margin-left: 0; }
-  .arcade-self-seat .signal-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(320px, calc(100vw - 40px)); }
   html[data-ui="arcade"] .arcade-game-tools { top: calc(88px + env(safe-area-inset-top)); right: 10px; left: 10px; justify-content: center; gap: 6px; padding: 6px; }
   .arcade-game-page [data-testid="team-points-panel"] { padding-inline: 8px; }
   .arcade-game-page [data-testid="team-points-panel"] .arcade-score-side { min-width: 70px; }
@@ -143,4 +143,199 @@
 
 @media (max-width: 380px) {
   .account-chip-name { display: none; }
+}
+
+/* The bubbles keep their size and shape; they are scaled down to fit narrow portrait screens. */
+@media (max-width: 430px) { .arcade-self-seat .signal-picker { scale: .84; } }
+@media (max-width: 340px) { .arcade-self-seat .signal-picker { scale: .72; } }
+
+/* Portrait table HUD, two ordered rows: the briscola on the left and the table tools on the right, then a wide, slim score bar. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-game-page .arcade-score-wrap { top: calc(68px + env(safe-area-inset-top)); padding-inline: 10px; }
+  .arcade-game-page [data-testid="team-points-panel"] { display: grid; width: 100%; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 8px; padding: 4px 16px; border-radius: 16px; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-teams { display: contents; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-vs { display: none; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-round { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; font-size: 10px; line-height: 1.25; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-side { grid-row: 1; min-width: 0; flex-direction: row; align-items: center; gap: 8px; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-side:first-of-type { grid-column: 1; justify-self: start; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-side:last-of-type { grid-column: 3; justify-self: end; flex-direction: row-reverse; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-name small { display: none; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-value { min-width: 0; padding: 0 8px; }
+  .arcade-game-page [data-testid="team-points-panel"] .arcade-score-value b { font-size: 24px; }
+  .arcade-game-page [data-testid="briscola-panel"] { top: calc(10px + env(safe-area-inset-top)); left: 10px; padding: 4px 14px 4px 8px; border-radius: 999px; }
+  .arcade-game-page [data-testid="briscola-panel"] > div { flex-direction: row; align-items: center; gap: 8px; }
+  .arcade-game-page [data-testid="briscola-panel"] img { width: 30px; height: 30px; }
+  .arcade-game-page [data-testid="briscola-panel"] .trump-label { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+  .arcade-game-page [data-testid="briscola-panel"] .trump-name { font-size: 14px; line-height: 1.1; }
+  .arcade-game-page [data-testid="briscola-panel"] .trump-round { display: none; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-tools { top: calc(10px + env(safe-area-inset-top)); left: auto; right: 10px; justify-content: flex-end; gap: 8px; padding: 0; border: 0; background: none; }
+  .arcade-game-page .arcade-game-tools > span { display: none; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-tools button { width: 44px; height: 44px; min-height: 0; border: 2px solid hsl(240 15% 8%); border-radius: 50%; background: hsl(var(--card)); box-shadow: 2px 2px 0 hsl(240 15% 8%); }
+  /* Played cards: full-size cards in a clear cross, with the status line below it, so no card is cropped or cramped. */
+  html[data-ui="arcade"] .arcade-game-page .arcade-game-layout { padding-top: calc(126px + env(safe-area-inset-top)); }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena .circolo-table { position: relative; display: block; width: 202px; height: 212px; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena [data-card-user-id] { position: absolute; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena [data-card-user-id] .circolo-card { width: 62px; height: 98px; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena [data-testid="table-card-position-top"] { top: 0; left: calc(50% - 31px); }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena [data-testid="table-card-position-bottom"] { bottom: 0; left: calc(50% - 31px); }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena [data-testid="table-card-position-left"] { top: calc(50% - 49px); left: 0; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena [data-testid="table-card-position-right"] { top: calc(50% - 49px); right: 0; }
+  html[data-ui="arcade"] .arcade-game-page .arcade-arena .arcade-table-status { position: absolute; top: calc(100% + 14px); left: 50%; width: 240px; translate: -50% 0; }
+
+}
+
+/* Portrait phones: a room is a compact card, status colour on the left, the action a pill on the right, seats as chips. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-rooms-heading { padding-bottom: 12px; }
+  .arcade-rooms-heading p { display: none; }
+  .arcade-room-scroll { max-height: none; overflow: visible; padding: 2px; }
+  .arcade-room-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id cta" "cap cap"; gap: 10px 12px; padding: 12px 12px 12px 14px; border: 1px solid hsl(var(--tone) / .4); border-radius: 18px; background: linear-gradient(135deg, hsl(var(--tone) / .14), hsl(var(--tone) / .04) 60%), hsl(var(--card)); }
+  .arcade-room-identity { grid-area: id; }
+  .arcade-room-icon { display: none; }
+  .arcade-room-code strong { font-size: 22px; line-height: 1; }
+  .arcade-room-players { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .arcade-room-code { gap: 6px 8px; }
+  .arcade-room-code strong { white-space: nowrap; }
+  .arcade-room-badge { padding: 1px 8px; font-size: 10px; white-space: nowrap; }
+  .arcade-room-capacity { grid-area: cap; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .arcade-room-seats { flex-wrap: nowrap; gap: 6px; }
+  .arcade-room-seats span { margin-left: 4px; font-size: 12px; white-space: nowrap; }
+  .arcade-room-seats:has(.arcade-room-chip) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arcade-room-availability { margin: 0; text-align: right; white-space: nowrap; }
+  .arcade-room-action { grid-area: cta; grid-column: auto; }
+  .arcade-room-action button { width: auto; min-height: 44px; justify-content: center; gap: 6px; padding-inline: 18px; border-radius: 999px; }
+}
+
+/* Portrait: the three big action cards give way to the floating "+", so the rooms get the screen. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-lobby-actions, .arcade-hub-head p { display: none; }
+  .arcade-lobby:has(.new-game-fab) { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
+}
+
+/* Portrait phones, Profilo and Classifica: no hero, minimal elements, as little scrolling as possible. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-dashboard { margin-inline: 12px; padding: calc(84px + env(safe-area-inset-top)) 0 calc(100px + env(safe-area-inset-bottom)); }
+  .arcade-dashboard-hero { display: block; margin-bottom: 12px; }
+  .arcade-dashboard-copy, .arcade-dashboard .arcade-section-heading > span, .arcade-match-result { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .arcade-ranking-banner { display: none; }
+  .arcade-dashboard .space-y-6 > * + * { margin-top: 12px; }
+  .arcade-dashboard .arcade-section-heading { margin-bottom: 8px; }
+  .arcade-dashboard .arcade-section-heading :is(h2, h3) { font-size: 17px; }
+
+  /* Profilo: identity row */
+  .arcade-dashboard .arcade-player-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; box-shadow: 3px 3px 0 hsl(260 60% 32%); }
+  .arcade-player-card > div { padding: 0; }
+  .arcade-player-card > div:last-child { flex: 1; min-width: 0; }
+  .arcade-player-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .arcade-player-avatar { width: 48px; height: 48px; border-radius: 14px; font-size: 18px; }
+  .arcade-name-view { flex-wrap: nowrap; gap: 10px; }
+  .arcade-name-view .arcade-username { overflow: hidden; font-size: 20px; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Profilo: the four numbers as one strip */
+  .arcade-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  #profile-stats-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #profile-stats-title ~ span { display: none; }
+  .arcade-dashboard .arcade-stat { border-radius: 14px; box-shadow: 3px 3px 0 hsl(260 60% 32%); text-align: center; }
+  .arcade-stat > div { padding: 8px 2px 9px; }
+  .arcade-stat svg { display: none; }
+  .arcade-stat-value { margin-top: 0; font-size: 24px; letter-spacing: -.04em; }
+  .arcade-stat p:last-child { margin-top: 2px; font-size: 10px; }
+
+  /* Profilo: recent games, five rows, the rest on demand */
+  .arcade-history-card > div { padding: 12px 12px 0; }
+  .arcade-history-card > div:last-child { padding-bottom: 12px; }
+  .arcade-history-card .arcade-section-heading { margin-bottom: 4px; }
+  .arcade-match-list { gap: 6px; }
+  .arcade-match-row { gap: 10px; padding: 8px 10px; border-radius: 12px; }
+  .arcade-match-icon { width: 32px; height: 32px; border-radius: 10px; }
+  .arcade-match-icon svg { width: 16px; height: 16px; }
+  .arcade-match-row .min-w-0 { overflow: hidden; }
+  .arcade-match-row .min-w-0 > p { overflow: hidden; font-size: 14px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+  .arcade-match-row .min-w-0 > p + p { font-size: 11px; }
+  .arcade-match-score { margin-top: 0; font-size: 18px; }
+  .arcade-match-list:not([data-expanded]) > [data-extra] { display: none; }
+  .arcade-more { display: block; width: 100%; min-height: 44px; margin-top: 6px; color: hsl(var(--primary)); font-size: 13px; font-weight: 800; }
+
+  /* Profilo: install and notifications as slim rows */
+  .arcade-dashboard .install-card { min-height: 0; border-radius: 16px; }
+  .arcade-dashboard .install-card-phone, .arcade-dashboard .install-card p { display: none; }
+  .arcade-dashboard .install-card-copy { max-width: none; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 14px; }
+  .arcade-dashboard .install-card h3 { font-size: 16px; }
+  .arcade-dashboard .install-card .install-primary { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+  .arcade-notify { margin-top: 12px; }
+  .arcade-notify > div { padding: 10px 14px 0; }
+  .arcade-notify > div:last-child { padding-bottom: 12px; }
+  .arcade-notify h3 { font-size: 16px; }
+  .arcade-notify p { margin-bottom: 8px; font-size: 13px; }
+
+  /* Classifica: a compact podium and slim rows, yours highlighted */
+  .arcade-dashboard .arcade-podium { flex-direction: row; align-items: flex-end; gap: 8px; padding-bottom: 0; }
+  .arcade-dashboard .arcade-podium-card { max-width: none; }
+  .arcade-dashboard .arcade-podium-card[data-rank="1"] { order: 2; }
+  .arcade-dashboard .arcade-podium-card[data-rank="2"] { order: 1; }
+  .arcade-dashboard .arcade-podium-card[data-rank="3"] { order: 3; }
+  .arcade-dashboard .arcade-podium-card { padding: 8px 6px 10px; border-radius: 16px; box-shadow: 3px 3px 0 hsl(260 60% 32%); }
+  .arcade-dashboard .arcade-podium-card[data-rank="1"] { padding-block: 14px 12px; }
+  .arcade-dashboard .arcade-podium-top > span { font-size: 15px; }
+  .arcade-dashboard .arcade-podium-avatar { width: 40px; height: 40px; margin: 4px auto 6px; border-radius: 12px; font-size: 15px; }
+  .arcade-dashboard .arcade-podium-card h2 { font-size: 14px; }
+  .arcade-dashboard .arcade-podium-wins { margin-block: 4px 8px; font-size: 10px; }
+  .arcade-dashboard .arcade-podium-wins > strong { font-size: 28px; letter-spacing: -.05em; }
+  .arcade-dashboard .arcade-podium-card .arcade-ranking-stats, .arcade-dashboard .arcade-podium-top svg { display: none; }
+  .arcade-dashboard section.mt-12 { margin-top: 16px; }
+  .arcade-dashboard .arcade-ranking-list { gap: 6px; }
+  .arcade-dashboard .arcade-ranking-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; padding: 9px 12px; border-radius: 12px; }
+  .arcade-dashboard .arcade-ranking-place { font-size: 17px; }
+  .arcade-dashboard .arcade-ranking-row h3 { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  .arcade-dashboard .arcade-ranking-row .arcade-ranking-stats { grid-column: auto; grid-template-columns: repeat(2, auto); gap: 14px; }
+  .arcade-dashboard .arcade-ranking-row .arcade-ranking-stats > div:is(:nth-child(2), :nth-child(4)) { display: none; }
+  .arcade-dashboard .arcade-ranking-row dt { font-size: 9px; }
+  .arcade-dashboard .arcade-ranking-row dd { margin-top: 0; font-size: 15px; }
+  [data-me] { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+}
+
+/* Portrait phones, Gioca: no panel and no inner scroll, just tables in plain sections. Waiting room: two equal buttons. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  .arcade-lobby main.arcade-hub { padding-top: 0; }
+  .arcade-hub-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-ui="arcade"] .arcade-live-rooms { padding: 0; border: 0; border-radius: 0; background: none; }
+  .arcade-live-rooms .arcade-rooms-heading { flex-wrap: nowrap; padding-bottom: 6px; border-bottom: 0; }
+  .arcade-live-rooms .arcade-rooms-heading h2 { font-size: 26px; font-style: italic; letter-spacing: -.04em; }
+  .arcade-live-rooms .arcade-rooms-connection { gap: 6px; padding: 6px 10px; border: 0; background: hsl(var(--card)); }
+  .arcade-live-rooms .arcade-room-scroll { max-height: none; overflow: visible; padding: 0; scrollbar-gutter: auto; }
+  .arcade-live-rooms .arcade-room-scroll > * + * { margin-top: 18px; }
+  .arcade-room-scroll h3 { margin-bottom: 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  .arcade-room-scroll h3 .arcade-rooms-count { min-width: 20px; height: 20px; font-size: 11px; }
+
+  .waiting-room-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 10px; }
+  .waiting-room-actions button { width: 100%; min-width: 0; min-height: 52px; padding-inline: 10px; font-size: 15px; font-weight: 800; }
+  .waiting-room-actions [data-testid="leave-room-button"] { border: 2px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }
+  .waiting-room-ready { flex: none; min-width: 0; }
+}
+
+/* Portrait phones, waiting room: the table, one bot switch and two big buttons. Everything else is for the big screens. */
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) {
+  html[data-ui] .waiting-room-main { padding-top: calc(76px + env(safe-area-inset-top)); padding-bottom: calc(250px + env(safe-area-inset-bottom)); }
+  .waiting-room-heading { gap: 10px; margin-bottom: 12px; }
+  .waiting-room-heading > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .waiting-room-invite { width: 100%; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 16px; }
+  .waiting-room-invite > div > span { display: none; }
+  .waiting-room-invite strong { font-size: 22px; line-height: 1; }
+  .waiting-room-invite button { padding-inline: 14px; }
+  .waiting-room-layout { gap: 8px; }
+  .waiting-room-main .waiting-table { min-height: 290px; }
+  .waiting-room-players .waiting-room-section-heading { display: none; }
+  .waiting-room-bots { gap: 0; padding: 4px 14px; border-radius: 16px; }
+  .waiting-room-bots .waiting-room-section-heading, .waiting-room-bots > p, .waiting-room-bot-warning { display: none; }
+  html[data-ui] .waiting-room-bot-toggle { min-height: 48px; padding-block: 6px; border-block: 0 !important; font-size: 15px; font-weight: 700; }
+  .waiting-room-bots[data-bots="false"] .waiting-room-difficulty { display: none; }
+  .waiting-room-difficulty { padding-bottom: 10px; }
+  .waiting-room-difficulty legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .waiting-room-difficulty span { min-height: 40px; font-size: 12px; }
+
+  /* The two actions stay in reach above the tab bar. */
+  .waiting-room-footer { position: fixed; z-index: 20; inset: auto 12px calc(92px + env(safe-area-inset-bottom)); gap: 8px; margin: 0; padding: 10px 10px 12px; border: 1px solid hsl(var(--border)); border-radius: 20px; background: hsl(var(--background) / .92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .waiting-room-footer [role="status"] { text-align: center; font-size: 13px; }
+  html[data-ui="arcade"] .waiting-room-actions { display: grid; grid-template-columns: 1fr 1fr; flex-wrap: nowrap; width: 100%; gap: 10px; }
+  html[data-ui="arcade"] .waiting-room-actions button { width: 100%; min-width: 0; min-height: 52px; padding-inline: 8px; font-size: 14px; font-weight: 800; }
 }

@@ -1,6 +1,5 @@
 import { badRequest } from "../errors";
 import { validateUsername } from "../../utils/validateUsername";
-import { normalizeHandoffCode } from "../../services/googleHandoff";
 
 type Body = Record<string, unknown> | null | undefined;
 
@@ -87,23 +86,10 @@ function parseGoogleCredential(body: Body): string {
   return credential;
 }
 
-const HANDOFF_CODE_PATTERN = /^[A-Z0-9]{6}$/;
-
-function parseHandoffCode(value: unknown): string {
-  const code = typeof value === "string" ? normalizeHandoffCode(value) : "";
-  if (!HANDOFF_CODE_PATTERN.test(code)) throw badRequest("Invalid sign-in code");
-  return code;
-}
-
-// With a handoffCode the sign-in is for the installed app, not for this browser.
-const parseOptionalHandoffCode = (body: Body): string | undefined =>
-  body?.handoffCode === undefined ? undefined : parseHandoffCode(body.handoffCode);
-
 export function parseGoogleLogin(body: Body) {
   return {
     credential: parseGoogleCredential(body),
     createNew: body?.createNew === true,
-    handoffCode: parseOptionalHandoffCode(body),
   };
 }
 
@@ -112,13 +98,5 @@ export function parseGoogleLink(body: Body) {
   if (typeof password !== "string" || password.length === 0) {
     throw badRequest("Password is required");
   }
-  return { credential: parseGoogleCredential(body), password, handoffCode: parseOptionalHandoffCode(body) };
-}
-
-export function parseHandoffClaim(body: Body) {
-  const secret = body?.secret;
-  if (typeof secret !== "string" || secret.length === 0 || secret.length > 128) {
-    throw badRequest("Invalid sign-in secret");
-  }
-  return { code: parseHandoffCode(body?.code), secret };
+  return { credential: parseGoogleCredential(body), password };
 }

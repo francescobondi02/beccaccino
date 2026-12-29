@@ -32,7 +32,6 @@ describe("HTTP input parsers", () => {
     [() => parseLoginInput({ username: "valid", password: "123456" })],
     [() => parseLoginInput({ email: "f@example.com" })],
     [() => parseNativeLoginInput({ username: "valid" })],
-    [() => parseGoogleLogin({ credential: "token", handoffCode: "12" })],
     [() => parseUsernameUpdate({ username: 42 })],
     [() => parseRoomCode("")],
     [() => parsePracticeTier({ tier: "impossible" })],
@@ -57,10 +56,7 @@ describe("HTTP input parsers", () => {
       email: "f@example.com",
       password: "secret",
     });
-    expect(parseGoogleLogin({ credential: "token", handoffCode: "abc-234" })).toMatchObject({
-      createNew: false,
-      handoffCode: "ABC234",
-    });
+    expect(parseGoogleLogin({ credential: "token" })).toMatchObject({ createNew: false });
     expect(parsePracticeTier({ tier: "esperto" })).toBe("esperto");
     expect(parseRoomCode("ABC123")).toBe("ABC123");
     expect(parseReady({ isReady: false })).toBe(false);

@@ -35,7 +35,7 @@ export default function GameScoreHeader({
 
   return (
     <>
-      <div className="container absolute inset-x-0 top-4 mx-auto flex justify-center px-4">
+      <div className="arcade-score-wrap container absolute inset-x-0 top-4 mx-auto flex justify-center px-4">
         <Card
           className="arcade-score-panel circolo-panel border-[hsl(39_45%_50%_/_0.6)] px-4 py-2 backdrop-blur-sm"
           data-testid="team-points-panel"

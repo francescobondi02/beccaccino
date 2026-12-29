@@ -17,7 +17,8 @@ type PlayingCardProps = {
   // Drag the card up onto the table to play it (resolves false to send it back).
   onDragPlay?: () => Promise<boolean> | boolean;
   onDragActiveChange?: (active: boolean) => void;
-  onHold?: (active: boolean) => void;
+  onScrub?: (x: number, y: number) => void;
+  onScrubEnd?: (cancelled: boolean) => void;
   style?: CSSProperties;
 };
 
@@ -59,12 +60,13 @@ const PlayingCard = ({
   "data-match": dataMatch,
   onDragPlay,
   onDragActiveChange,
-  onHold,
+  onScrub,
+  onScrubEnd,
   style,
 }: PlayingCardProps) => {
   const [imgError, setImgError] = useState(false);
-  const draggable = (Boolean(onDragPlay) || Boolean(onHold)) && !disabled;
-  const dragRef = useCardDrag<HTMLElement>({ enabled: draggable, onDrop: () => onDragPlay?.() ?? false, onActiveChange: onDragActiveChange, onHold });
+  const draggable = (Boolean(onDragPlay) || Boolean(onScrub)) && !disabled;
+  const dragRef = useCardDrag<HTMLElement>({ enabled: draggable, onDrop: () => onDragPlay?.() ?? false, onActiveChange: onDragActiveChange, onScrub, onScrubEnd });
 
   // Reset error state when card identity changes (prevents stale error from reused component)
   useEffect(() => {

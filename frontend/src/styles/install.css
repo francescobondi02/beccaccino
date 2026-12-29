@@ -249,7 +249,7 @@ html[data-ui="arcade"] .install-lead { margin: 0; max-width: 46ch; color: hsl(va
 .install-bubble-hide { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #17171b; color: #fff; box-shadow: 0 0 0 1px hsl(0 0% 100% / .25); }
 .install-bubble-hide svg { width: 12px; height: 12px; }
 @media (min-width: 1024px) { .install-bubble { left: auto; right: 22px; } }
-@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) { .install-bubble { bottom: calc(88px + env(safe-area-inset-bottom)); } }
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) { .install-bubble { bottom: calc(104px + env(safe-area-inset-bottom)); } }
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .install-bubble { bottom: calc(max(var(--safe-b, 0px), 8px) + 8px); } .install-bubble-go { width: 44px; height: 44px; } .install-bubble-go svg { width: 20px; height: 20px; } [data-testid="hero-install-link"] { display: none; } }
 
 .install-card { --phone-fs: 8px; position: relative; display: flex; min-height: 190px; overflow: hidden; border: 2px solid var(--install-purple); border-radius: 18px; background: linear-gradient(160deg, hsl(262 80% 50%), hsl(268 90% 36%) 65%, hsl(256 80% 26%)); box-shadow: 5px 5px 0 hsl(260 60% 32%); }

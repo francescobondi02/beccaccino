@@ -172,8 +172,17 @@ const GameTable = () => {
     }
   };
 
-  // Dragging a card onto the table plays it at once, without a signal, like the native app.
-  const handleCardDrop = async (card: PlayingCard) => (isPlayingCard ? false : sendPlayCard(card));
+  // Dragging a card onto the table plays it at once, like the native app. The player who opens the trick may signal, so
+  // there the drop selects the card (it springs back to the hand) and the signal choices appear instead.
+  const handleCardDrop = async (card: PlayingCard) => {
+    if (isPlayingCard) return false;
+    if (opensTrick) {
+      touchFeedback();
+      setPendingCard(card);
+      return false;
+    }
+    return sendPlayCard(card);
+  };
 
   // GameBoard only enables my playable cards on my turn.
   const handleCardClick = async (card: PlayingCard) => {

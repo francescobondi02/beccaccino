@@ -86,17 +86,12 @@ describe("Header", () => {
 
   it("shows user avatar when authenticated", () => {
     renderHeader("Francesco");
-    expect(screen.getByText("F")).toBeInTheDocument();
+    expect(screen.getByText("FR")).toBeInTheDocument();
   });
 
-  it("shows single initial for a single-name username", () => {
-    renderHeader("Mario");
-    expect(screen.getByText("M")).toBeInTheDocument();
-  });
-
-  it("shows two initials for a two-word username", () => {
+  it("shows the first two letters of the username, like the profile", () => {
     renderHeader("Mario Rossi");
-    expect(screen.getByText("MR")).toBeInTheDocument();
+    expect(screen.getByText("MA")).toBeInTheDocument();
   });
 
   it("does not show an avatar when anonymous", () => {

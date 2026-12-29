@@ -14,35 +14,24 @@ export interface PendingLink {
 }
 
 interface Options {
-  /** Set when this browser confirms a sign-in for the installed app: no session is kept here. */
-  handoffCode?: string;
-  /** `user` is null for a handoff, which the app collects itself. */
-  onDone: (user: SignedInUser | null, linked: boolean) => void;
+  onDone: (user: SignedInUser, linked: boolean) => void;
   onError: (message: string) => void;
 }
 
-function describe(error: unknown, fallback: string): string {
-  if (error instanceof ApiError && error.status === 410) return "Il codice è scaduto: riparti dall'app.";
-  return error instanceof Error ? error.message : fallback;
-}
+const describe = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
 
-// Google sign-in with the link step for an existing password account, for the dialog and the app page.
-export function useGoogleSignIn({ handoffCode, onDone, onError }: Options) {
+// Google sign-in with the link step for an existing password account, for the dialog and the redirect page.
+export function useGoogleSignIn({ onDone, onError }: Options) {
   const [busy, setBusy] = useState(false);
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const handlers = useRef({ onDone, onError });
   handlers.current = { onDone, onError };
 
-  const body = useCallback(
-    (credential: string, extra: Record<string, unknown> = {}) => ({ credential, ...extra, ...(handoffCode ? { handoffCode } : {}) }),
-    [handoffCode],
-  );
-
   const signIn = useCallback(async (credential: string, createNew = false) => {
     setBusy(true);
     try {
-      const response = await apiPost<SignedInUser>("/users/google", body(credential, createNew ? { createNew } : {}));
-      handlers.current.onDone(handoffCode ? null : response, false);
+      const response = await apiPost<SignedInUser>("/users/google", { credential, ...(createNew ? { createNew } : {}) });
+      handlers.current.onDone(response, false);
     } catch (error) {
       if (error instanceof ApiError && error.body?.code === "google_email_in_use") {
         setPendingLink({ credential, username: error.body.username ?? "" });
@@ -53,21 +42,21 @@ export function useGoogleSignIn({ handoffCode, onDone, onError }: Options) {
     } finally {
       setBusy(false);
     }
-  }, [body, handoffCode]);
+  }, []);
 
   const link = useCallback(async (password: string) => {
     if (!pendingLink || !password) return;
     setBusy(true);
     try {
-      const response = await apiPost<SignedInUser>("/users/google/link", body(pendingLink.credential, { password }));
+      const response = await apiPost<SignedInUser>("/users/google/link", { credential: pendingLink.credential, password });
       setPendingLink(null);
-      handlers.current.onDone(handoffCode ? null : response, true);
+      handlers.current.onDone(response, true);
     } catch (error) {
       handlers.current.onError(error instanceof ApiError && error.status === 401 ? "Password non corretta" : describe(error, "Errore durante il collegamento"));
     } finally {
       setBusy(false);
     }
-  }, [body, handoffCode, pendingLink]);
+  }, [pendingLink]);
 
   const createSeparate = useCallback(() => {
     if (!pendingLink) return;

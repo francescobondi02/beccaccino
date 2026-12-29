@@ -126,8 +126,10 @@ Keep `JWT_SECRET` unchanged between releases. Changing it only logs users out.
    app to "In production", otherwise only listed test users can sign in.
 2. Credentials, Create credentials, OAuth client ID, type **Web application**.
    Authorized JavaScript origins: the production website origin (for example
-   `https://becca.example`) and `http://localhost:8081` for local work. No
-   redirect URIs are needed.
+   `https://becca.example`) and `http://localhost:8081` for local work.
+   Authorized redirect URIs: `<website origin>/auth/google` (and
+   `http://localhost:5173/auth/google` locally). The installed app signs in
+   with a full-page redirect to Google and returns there.
 3. Set the client id (it is public, not a secret) as `GOOGLE_CLIENT_ID` on
    Render and as `VITE_GOOGLE_CLIENT_ID` on Vercel, then redeploy both. Locally,
    put `GOOGLE_CLIENT_ID=...` in the root `.env` and run `make dev`.

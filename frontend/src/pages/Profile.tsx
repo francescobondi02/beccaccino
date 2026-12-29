@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { initials } from "@/lib/utils";
 import Header from "@/components/Header";
 import CardLoader from "@/components/CardLoader";
 import NotificationsToggle from "@/components/NotificationsToggle";
@@ -72,6 +73,7 @@ const Profile = () => {
   } = useAuth({ redirectOnFail: true });
   const username = user?.username ?? "";
   const [isEditing, setIsEditing] = useState(false);
+  const [showAllGames, setShowAllGames] = useState(false);
   const [newUsername, setNewUsername] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   // Cached, so coming back to the profile shows the numbers at once and refreshes them quietly.
@@ -169,7 +171,7 @@ const Profile = () => {
           </div>
           <Card className="arcade-player-card">
             <CardHeader className="arcade-player-heading flex-row space-y-0">
-              <span className="arcade-player-avatar" aria-hidden="true">{username.slice(0, 2).toUpperCase()}</span>
+              <span className="arcade-player-avatar" aria-hidden="true">{initials(username)}</span>
               <h2>Nome utente</h2>
             </CardHeader>
             <CardContent>
@@ -268,7 +270,7 @@ const Profile = () => {
                   {[
                     { label: "Partite", value: stats.totalGames, Icon: Users, tone: "purple" },
                     { label: "Vittorie", value: stats.wins, Icon: Trophy, tone: "lime" },
-                    { label: "Percentuale vittorie", value: `${stats.winRate}%`, Icon: Star, tone: "pink" },
+                    { label: "% vittorie", value: `${stats.winRate}%`, Icon: Star, tone: "pink" },
                     { label: "Punti", value: stats.totalPoints, Icon: Zap, tone: "purple" },
                   ].map(({ label, value, Icon, tone }) => (
                     <Card key={label} className="arcade-stat" data-tone={tone}>
@@ -302,12 +304,14 @@ const Profile = () => {
                       <Button asChild className="mt-5"><Link to="/lobby">Vai ai tavoli <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
                     </div>
                   ) : (
-                    <ol className="arcade-match-list">
-                      {stats.recentGames.map((game) => (
+                    <>
+                    <ol className="arcade-match-list" data-expanded={showAllGames ? "" : undefined}>
+                      {stats.recentGames.map((game, index) => (
                         <li
                           key={game.id}
                           className="arcade-match-row"
                           data-result={game.result}
+                          data-extra={index >= 5 ? "" : undefined}
                         >
                           <span className="arcade-match-icon" aria-hidden="true">{game.result === "Vittoria" ? <Trophy size={20} /> : <Users size={20} />}</span>
                           <div className="min-w-0 flex-1">
@@ -334,6 +338,12 @@ const Profile = () => {
                         </li>
                       ))}
                     </ol>
+                    {stats.recentGames.length > 5 && (
+                      <button type="button" className="arcade-more" aria-expanded={showAllGames} onClick={() => setShowAllGames((value) => !value)}>
+                        {showAllGames ? "Mostra meno" : `Mostra tutte (${stats.recentGames.length})`}
+                      </button>
+                    )}
+                    </>
                   )}
                 </CardContent>
               </Card>

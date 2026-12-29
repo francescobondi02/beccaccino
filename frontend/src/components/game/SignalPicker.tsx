@@ -10,6 +10,8 @@ const OPTIONS: { value: Choice; label: string; hint: string }[] = [
   { value: "none", label: "Niente", hint: "Gioca la carta senza dire nulla" },
 ];
 
+// The bubbles rise from below the hand, the middle two first, then the outer two.
+const RISE_ORDER = [1, 0, 0, 1];
 const WIDTH = 100;
 const GAP = 8;
 
@@ -43,9 +45,9 @@ export default function SignalPicker({ open, onSelect }: SignalPickerProps) {
                 className="signal-picker-blob"
                 data-signal={option.value}
                 style={{ left: index * (WIDTH + GAP) }}
-                initial={{ x: -(index * (WIDTH + GAP)) - 70, scale: 0.25, opacity: 1 }}
-                animate={{ x: 0, scale: 1, opacity: 0, transition: { type: "spring", stiffness: 170, damping: 14, delay: index * 0.07, opacity: { delay: 0.6 + index * 0.07, duration: 0.25 } } }}
-                exit={{ x: -(index * (WIDTH + GAP)) - 70, scale: 0.25, opacity: 1, transition: { duration: 0.22, delay: (OPTIONS.length - 1 - index) * 0.03 } }}
+                initial={{ y: 56, scale: 0.35, opacity: 1 }}
+                animate={{ y: 0, scale: 1, opacity: 0, transition: { type: "spring", stiffness: 170, damping: 14, delay: RISE_ORDER[index] * 0.06, opacity: { delay: 0.55 + RISE_ORDER[index] * 0.06, duration: 0.25 } } }}
+                exit={{ y: 40, scale: 0.35, opacity: 1, transition: { duration: 0.2 } }}
               />
             ))}
           </div>
@@ -59,9 +61,9 @@ export default function SignalPicker({ open, onSelect }: SignalPickerProps) {
               title={option.hint}
               style={{ left: index * (WIDTH + GAP) }}
               onClick={() => onSelect(option.value === "none" ? null : option.value)}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1, transition: { delay: 0.28 + index * 0.07, type: "spring", stiffness: 300, damping: 16 } }}
-              exit={{ opacity: 0, scale: 0.6, transition: { duration: 0.12 } }}
+              initial={{ opacity: 0, y: 44, scale: 0.7 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: 0.12 + RISE_ORDER[index] * 0.06, type: "spring", stiffness: 320, damping: 17 } }}
+              exit={{ opacity: 0, y: 28, scale: 0.7, transition: { duration: 0.14 } }}
             >
               {option.label}
             </motion.button>

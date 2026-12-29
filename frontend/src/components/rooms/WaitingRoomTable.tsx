@@ -1,5 +1,6 @@
 import { Bot, Check, Plus } from "lucide-react";
 import type { RoomPlayer } from "@contract/rooms";
+import { initials } from "@/lib/utils";
 import { BOT_TIER_LABELS, type SelectableBotTier } from "@/lib/botTiers";
 import { canTakeSeat, SEAT_PLACES, waitingRoomSeats } from "@/rooms/waitingRoomState";
 
@@ -12,10 +13,6 @@ interface WaitingRoomTableProps {
 }
 
 const SPOTS = ["bottom", "left", "top", "right"] as const;
-
-function initials(username: string): string {
-  return username.split(" ").map((name) => name[0]).join("").toUpperCase().slice(0, 2);
-}
 
 // The waiting room as the table it will become: four fixed seats, taken by tapping a free one.
 export default function WaitingRoomTable({ players, currentUserId, hasBots, disabled = false, onSit }: WaitingRoomTableProps) {

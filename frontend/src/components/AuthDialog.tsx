@@ -10,16 +10,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Copy, ExternalLink, Eye, EyeOff, Loader2, Lock, Mail, User, type LucideIcon } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, User, type LucideIcon } from "lucide-react";
 import { apiPost } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import GoogleAppButton from "@/components/GoogleAppButton";
-import { useGoogleHandoff } from "@/hooks/useGoogleHandoff";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 import { GOOGLE_CLIENT_ID } from "@/lib/googleClientId";
 import { isInstalledApp } from "@/lib/installGuide";
-import "@/styles/app-login.css";
+import { startGoogleRedirect } from "@/lib/googleRedirect";
+import "@/styles/google-signin.css";
 
 interface AuthDialogProps {
   open: boolean;
@@ -75,31 +75,16 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
   const google = useGoogleSignIn({
     onDone: (user, linked) => {
       setLinkPassword("");
-      if (user) complete(user, linked ? "Account collegato!" : "Accesso effettuato!");
+      complete(user, linked ? "Account collegato!" : "Accesso effettuato!");
     },
-    onError: (message) => toast.error(message),
-  });
-  // Inside the installed app Google cannot see the browser's accounts: the browser confirms instead.
-  const handoff = useGoogleHandoff({
-    onUser: (user) => complete(user, "Accesso effettuato!"),
     onError: (message) => toast.error(message),
   });
   const installed = isInstalledApp();
   const busy = isLoading || google.busy;
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) { google.cancelLink(); handoff.cancel(); setLinkPassword(""); }
+    if (!next) { google.cancelLink(); setLinkPassword(""); }
     onOpenChange(next);
-  };
-
-  const copyHandoffLink = async () => {
-    if (!handoff.session) return;
-    try {
-      await navigator.clipboard.writeText(handoff.session.link);
-      toast.success("Link copiato: incollalo nel tuo browser");
-    } catch {
-      toast.error("Non riesco a copiare il link");
-    }
   };
 
   const fail = (error: unknown) => {
@@ -156,43 +141,7 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="auth-dialog max-w-md bg-card" data-testid="auth-dialog">
-        {handoff.session || handoff.expired ? (
-          <>
-        <DialogHeader className="auth-dialog-head">
-          <DialogTitle className="text-center text-2xl">Continua nel browser</DialogTitle>
-          <DialogDescription className="text-center">
-            {handoff.expired
-              ? "Il codice è scaduto. Riprova: ne generiamo uno nuovo."
-              : "Dentro l'app Google non vede i tuoi account. Conferma l'accesso nel browser dove sei già connesso."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="auth-dialog-form mt-4 space-y-4" data-testid="handoff-panel">
-          {handoff.session ? (
-            <>
-              <div className="handoff-code" aria-label={`Codice ${handoff.session.code.split("").join(" ")}`}>
-                <span>CODICE</span>
-                <b>{handoff.session.code.slice(0, 3)} {handoff.session.code.slice(3)}</b>
-              </div>
-              <Button type="button" variant="gradient" className="w-full" size="lg" onClick={() => window.open(handoff.session!.link, "_blank", "noopener,noreferrer")} data-testid="handoff-open">
-                <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" /> Apri nel browser
-              </Button>
-              <Button type="button" variant="outline" className="w-full" onClick={() => void copyHandoffLink()} data-testid="handoff-copy">
-                <Copy className="mr-2 h-4 w-4" aria-hidden="true" /> Copia link
-              </Button>
-              <p className="handoff-wait" role="status"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> In attesa della conferma dal browser…</p>
-              <p className="text-center text-xs text-muted-foreground">Se la pagina si apre dentro l'app, copia il link e incollalo in Safari o Chrome.</p>
-            </>
-          ) : (
-            <Button type="button" variant="gradient" className="w-full" size="lg" disabled={handoff.starting} onClick={() => void handoff.start()}>Riprova</Button>
-          )}
-        </div>
-
-        <div className="auth-dialog-switch mt-4 text-center text-sm">
-          <button type="button" onClick={handoff.cancel} className="text-primary hover:underline">Annulla</button>
-        </div>
-          </>
-        ) : google.pendingLink ? (
+        {google.pendingLink ? (
           <>
         <DialogHeader className="auth-dialog-head">
           <DialogTitle className="text-center text-2xl">Collega il tuo account</DialogTitle>
@@ -320,7 +269,7 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
               <p className="auth-dialog-or text-center text-xs uppercase tracking-widest text-muted-foreground" aria-hidden="true">oppure</p>
               <div className="flex justify-center" aria-busy={busy}>
                 {installed ? (
-                  <GoogleAppButton disabled={handoff.starting || busy} onClick={() => void handoff.start()} />
+                  <GoogleAppButton disabled={busy} onClick={() => GOOGLE_CLIENT_ID && startGoogleRedirect(GOOGLE_CLIENT_ID)} />
                 ) : (
                   <GoogleSignInButton onSuccess={(credential) => void google.signIn(credential)} />
                 )}

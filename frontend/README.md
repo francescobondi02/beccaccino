@@ -45,15 +45,13 @@ separate account; an email alone never links, because those emails are not verif
 a username from the Google name and can rename it in Profilo. Google
 Cloud Console setup is in [RUNBOOK.md](../RUNBOOK.md).
 
-Inside the installed app (standalone display mode) Google's button cannot see the accounts of the real
-browser, because an installed web app has its own cookies. There the dialog shows **Continua con Google**
-(our own button) and hands the sign-in to the browser: `POST /api/users/google/handoff` returns a short
-code and a secret, the dialog shows the code and a link to `/app-login?code=...`, the person confirms it
-there with Google (`POST /api/users/google` with `handoffCode`, or `/google/link` for the password step),
-and the app, which polls `POST /api/users/google/handoff/claim`, receives the session cookie. The
-confirming browser keeps no session. Codes live 5 minutes in backend memory (single instance), the secret
-stays in the app, and both screens show the code so a link sent by someone else is noticed. A web app
-cannot force the system browser to open, so the dialog also offers **Copia link** for pasting into Safari.
+Inside the installed app (standalone display mode) Google's button cannot see any account, so the
+dialog shows **Continua con Google** (our own button) and signs in with a full-page redirect
+(`lib/googleRedirect.ts`): the person goes to Google, which returns to `/auth/google` with an ID token
+in the URL fragment (`response_type=id_token`, no client secret). The page checks the `state` and
+`nonce` stored in `sessionStorage`, then posts the token to `POST /api/users/google` (or `/google/link`
+for the password step) like the button does, and returns to the screen the person came from. The
+redirect URI must be listed in Google Cloud Console (see [RUNBOOK.md](../RUNBOOK.md)).
 
 Turn notifications: in **Profilo**, **Attiva notifiche** subscribes the browser
 (`NotificationsToggle`). The backend pushes "È il tuo turno" in multiplayer
@@ -68,13 +66,13 @@ production preview (port 4173, see above), not on the dev server.
 Updates activate only through **Ricarica**, never automatically during a game.
 Build chunks are precached so other tabs can finish using the previous build
 after an update. Old caches are removed on activation when no tabs remain open.
-Phones are played sideways, like the native app. The manifest asks for landscape
-(honoured by Android; iOS ignores it), and a phone held upright shows a
-"Ruota il telefono" screen. In landscape (`styles/phone.css`) the home and the
+Every screen, including the game table, works in portrait and landscape: the manifest
+allows any orientation, and portrait screens get a bottom tab bar. In portrait the
+signal bubbles float above the hand like in landscape. In landscape (`styles/phone.css`) the home and the
 table fill the screen without scrolling, the table is a full-screen stage, and
 vibration marks a picked card, a played card and your turn (Android only).
-Gestures copy the native app: drag a hand card up onto the table to play it (a short drag springs back),
-tap a card to select and tap again to play (touch only), long-press to peek at it, and swipe from the
+Gestures copy the native app: drag a hand card up onto the table to play it (a short drag springs back; when you open the trick the drop selects the card and offers the signals),
+tap a card to select and tap again to play (touch only), slide a finger over the hand to lift the card under it, and swipe from the
 left edge to go back on Gioca and the practice page (not in a room or at the table). Screens stack like a
 native navigator: Gioca and the room push from the right, the profile and ranking rise from the bottom, the
 table fades up (`lib/navigation.ts`, `App.tsx`). Every touch on a control ticks and squishes.

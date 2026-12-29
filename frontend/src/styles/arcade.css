@@ -244,8 +244,9 @@ html[data-ui="arcade"] .arcade-live-rooms button { min-height: 44px; }
 .arcade-room-code strong { font-family: "Arial Black", "Avenir Next", sans-serif; font-size: 20px; font-style: italic; letter-spacing: .04em; }
 .arcade-room-badge { padding: 2px 9px; border: 1px solid hsl(var(--tone)); border-radius: 999px; color: hsl(var(--tone)); font-size: 12px; font-weight: 700; letter-spacing: .06em; }
 .arcade-room-seats { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: hsl(var(--muted-foreground)); font-size: 13px; }
-.arcade-room-seats i { width: 12px; height: 18px; border: 1px solid hsl(var(--tone) / .55); border-radius: 4px; }
-.arcade-room-seats i[data-filled] { background: hsl(var(--tone)); }
+.arcade-room-chip { display: inline-grid; width: 28px; height: 28px; place-items: center; border: 2px solid hsl(240 15% 8%); border-radius: 9px; background: hsl(var(--tone)); color: hsl(240 15% 8%); font-size: 11px; font-style: normal; font-weight: 900; }
+.arcade-room-chip[data-team="1"] { background: hsl(var(--accent)); }
+.arcade-room-chip[data-empty] { border: 2px dashed hsl(var(--tone) / .55); background: transparent; color: hsl(var(--tone) / .8); font-size: 15px; font-weight: 700; }
 .arcade-room-seats span { margin-left: 6px; }
 .arcade-room-players { margin-top: 6px; color: hsl(var(--muted-foreground)); font-size: 12px; }
 .arcade-room-availability { display: block; margin-top: 7px; color: hsl(var(--tone)); font-size: 12px; font-weight: 650; }
@@ -298,7 +299,7 @@ html[data-ui="arcade"] .arcade-live-rooms button { min-height: 44px; }
 .arcade-match-list { display: grid; gap: 12px; }
 .arcade-match-row { display: flex; align-items: center; gap: 18px; padding: 18px; border: 1px solid hsl(var(--border)); border-radius: 13px; background: hsl(var(--background) / .5); overflow-wrap: anywhere; }
 .arcade-match-icon { display: grid; width: 44px; height: 44px; flex-shrink: 0; place-items: center; border-radius: 12px; background: hsl(var(--secondary)); color: hsl(var(--muted-foreground)); }
-.arcade-match-row[data-result="Vittoria"] { border-left: 3px solid hsl(var(--primary)); }
+.arcade-match-row[data-result="Vittoria"] { border-color: hsl(var(--primary) / .35); background: linear-gradient(135deg, hsl(var(--primary) / .1), transparent 60%), hsl(var(--background) / .5); }
 .arcade-match-row[data-result="Vittoria"] .arcade-match-icon { background: hsl(72 100% 63% / .12); color: hsl(var(--primary)); }
 .arcade-match-row[data-result="Vittoria"] .arcade-match-result { color: hsl(var(--primary)); }
 .arcade-match-result { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
@@ -724,3 +725,23 @@ html[data-ui="arcade"] [data-testid="player-hand"] .hand-card-selected { transfo
   .arcade-skeleton { background: linear-gradient(100deg, hsl(var(--muted) / .5) 30%, hsl(var(--muted) / .9) 50%, hsl(var(--muted) / .5) 70%) 0 0 / 220% 100%; animation: arcade-skeleton-shimmer 1.4s linear infinite; }
 }
 @keyframes arcade-skeleton-shimmer { to { background-position: -220% 0; } }
+
+.arcade-play { position: relative; display: inline-flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 20px 0 16px; overflow: hidden; border: 2px solid hsl(240 15% 8%); border-radius: 16px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: 3px 3px 0 hsl(var(--accent)); font-size: 14px; font-weight: 900; letter-spacing: .01em; white-space: nowrap; transition: transform 160ms cubic-bezier(.22, 1, .36, 1), box-shadow 160ms; }
+.arcade-play svg { width: 14px; height: 14px; transition: transform 200ms cubic-bezier(.22, 1, .36, 1); }
+.arcade-play::after { position: absolute; inset: 0; content: ""; background: linear-gradient(105deg, transparent 35%, hsl(0 0% 100% / .55) 50%, transparent 65%); transform: translateX(-120%); }
+.arcade-play:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 hsl(var(--accent)); }
+.arcade-play:focus-visible { outline: 3px solid hsl(var(--accent)); outline-offset: 3px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .arcade-play:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 hsl(var(--accent)); }
+  .arcade-play:hover svg { transform: scale(1.25) rotate(-8deg); }
+  .arcade-play:hover::after { transform: translateX(120%); transition: transform 600ms ease; }
+}
+@media (max-width: 767px) and (not ((pointer: coarse) and (orientation: landscape) and (max-height: 500px))) { .arcade-play { display: none; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .arcade-play { padding: 0 14px; } .arcade-play span { display: none; } }
+
+/* Going over the hand (finger or mouse): a fluid dock-like wave. --wave (0 to 1) is set per card from its distance to the pointer. */
+html[data-ui="arcade"] [data-testid="player-hand"] .circolo-card:not(.hand-card-selected) { transform: translateY(calc(var(--wave, 0) * var(--amp, 1) * -34px)) scale(calc(1 + var(--wave, 0) * var(--amp, 1) * .34)); transition: transform 110ms cubic-bezier(.22, 1, .36, 1), box-shadow 160ms, border-color 160ms; }
+html[data-ui="arcade"] [data-testid="player-hand"] .hand-card-scrub:not(.hand-card-selected) { border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary)), 0 0 24px 3px hsl(var(--primary) / .5), 0 18px 26px -8px hsl(260 45% 5% / .75); }
+/* The picked card stays lifted while the signals float above it, and the wave calms down so the two never collide. */
+html[data-ui="arcade"] [data-testid="player-hand"] .hand-card-selected { transform: translateY(-22px) scale(1.1); box-shadow: 0 0 0 3px hsl(var(--primary)), 0 0 22px 2px hsl(var(--primary) / .45), 0 18px 24px -8px hsl(260 45% 5% / .75); }
+@media (prefers-reduced-motion: reduce) { html[data-ui="arcade"] [data-testid="player-hand"] .circolo-card { transition: none !important; } }
