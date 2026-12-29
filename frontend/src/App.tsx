@@ -26,6 +26,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Practice = lazy(() => import("./pages/Practice"));
 const LobbyPage = lazy(() => import("./pages/LobbyPage"));
+const AppLogin = lazy(() => import("./pages/AppLogin"));
 
 // The free-tier backend can need about a minute to wake: retry server and network
 // failures patiently, but never a 4xx answer.
@@ -120,6 +121,7 @@ function AnimatedRoutes() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/leaderboard" element={<Leaderboard />} />
                 <Route path="/practice" element={<Practice />} />
+                <Route path="/app-login" element={<AppLogin />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

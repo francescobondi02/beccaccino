@@ -679,7 +679,7 @@ test.describe("Arcade interface", () => {
     await expect(page.getByTestId("auth-dialog")).toBeVisible();
     await expect(page.getByTestId("create-room-button")).toHaveCount(0);
     expect(roomRequests).toBe(0);
-    await page.getByTestId("username-input").fill("Giulia");
+    await page.getByTestId("email-input").fill("giulia@example.com");
     await page.getByTestId("password-input").fill("password");
     await page.getByTestId("auth-submit-button").click();
     await expect(page).toHaveURL("/lobby?join=ABC123");

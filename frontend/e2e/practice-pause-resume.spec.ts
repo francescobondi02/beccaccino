@@ -9,7 +9,7 @@ test("practice game can be paused, resumed, and abandoned", async ({
   const username = `pause${Date.now().toString().slice(-10)}`;
   const api = await playwright.request.newContext({ baseURL: apiURL });
   const registration = await api.post("/api/users/register", {
-    data: { username, password: "browser-test-password" },
+    data: { username, email: `${username}@example.com`, password: "browser-test-password" },
   });
   expect(registration.ok()).toBe(true);
 

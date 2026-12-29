@@ -39,7 +39,7 @@ describe("AuthDialog", () => {
     render(<AuthDialog {...defaultProps} />);
     // "Accedi" appears as both title and button
     expect(screen.getAllByText("Accedi").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByLabelText("Nome utente")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
@@ -61,20 +61,20 @@ describe("AuthDialog", () => {
     expect(screen.getByText("Hai già un account? Accedi")).toBeInTheDocument();
   });
 
-  it("shows error toast when username is empty", async () => {
+  it("shows error toast when the email is empty", async () => {
     render(<AuthDialog {...defaultProps} />);
 
     const form = screen.getByLabelText("Password").closest("form")!;
     fireEvent.submit(form);
 
-    expect(toast.error).toHaveBeenCalledWith("Inserisci un nome utente");
+    expect(toast.error).toHaveBeenCalledWith("Inserisci un'email valida");
   });
 
   it("shows error toast when password is empty", async () => {
     render(<AuthDialog {...defaultProps} />);
 
-    fireEvent.change(screen.getByLabelText("Nome utente"), {
-      target: { value: "TestUser" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.com" },
     });
 
     const form = screen.getByLabelText("Password").closest("form")!;
@@ -86,8 +86,8 @@ describe("AuthDialog", () => {
   it("shows error toast when password is too short", async () => {
     render(<AuthDialog {...defaultProps} />);
 
-    fireEvent.change(screen.getByLabelText("Nome utente"), {
-      target: { value: "TestUser" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "abc" },
@@ -110,8 +110,8 @@ describe("AuthDialog", () => {
 
     render(<AuthDialog {...defaultProps} />);
 
-    fireEvent.change(screen.getByLabelText("Nome utente"), {
-      target: { value: "TestUser" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "password123" },
@@ -125,7 +125,7 @@ describe("AuthDialog", () => {
         expect.stringContaining("/users/login"),
         expect.objectContaining({
           method: "POST",
-          body: JSON.stringify({ username: "TestUser", password: "password123" }),
+          body: JSON.stringify({ email: "test@example.com", password: "password123" }),
         })
       );
     });
@@ -143,6 +143,9 @@ describe("AuthDialog", () => {
     // Switch to register mode
     fireEvent.click(screen.getByText("Non hai un account? Registrati"));
 
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "new@example.com" },
+    });
     fireEvent.change(screen.getByLabelText("Nome utente"), {
       target: { value: "NewUser" },
     });
@@ -158,6 +161,7 @@ describe("AuthDialog", () => {
         expect.stringContaining("/users/register"),
         expect.objectContaining({
           method: "POST",
+          body: JSON.stringify({ email: "new@example.com", username: "NewUser", password: "newpass123" }),
         })
       );
     });
@@ -172,8 +176,8 @@ describe("AuthDialog", () => {
 
     render(<AuthDialog {...defaultProps} />);
 
-    fireEvent.change(screen.getByLabelText("Nome utente"), {
-      target: { value: "TestUser" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "password123" },
@@ -202,8 +206,8 @@ describe("AuthDialog", () => {
 
     render(<AuthDialog {...defaultProps} />);
 
-    fireEvent.change(screen.getByLabelText("Nome utente"), {
-      target: { value: "TestUser" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "wrongpass" },
@@ -222,8 +226,8 @@ describe("AuthDialog", () => {
 
     render(<AuthDialog {...defaultProps} />);
 
-    fireEvent.change(screen.getByLabelText("Nome utente"), {
-      target: { value: "TestUser" },
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "test@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "password123" },
@@ -235,5 +239,30 @@ describe("AuthDialog", () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith("Network error");
     });
+  });
+
+  it("asks for a valid email when registering", () => {
+    render(<AuthDialog {...defaultProps} />);
+    fireEvent.click(screen.getByText("Non hai un account? Registrati"));
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "not-an-email" } });
+    fireEvent.change(screen.getByLabelText("Nome utente"), { target: { value: "NewUser" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "newpass123" } });
+    fireEvent.submit(screen.getByLabelText("Password").closest("form")!);
+
+    expect(toast.error).toHaveBeenCalledWith("Inserisci un'email valida");
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("shows and hides the password", () => {
+    render(<AuthDialog {...defaultProps} />);
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Mostra password" }));
+    expect(password).toHaveAttribute("type", "text");
+
+    fireEvent.click(screen.getByRole("button", { name: "Nascondi password" }));
+    expect(password).toHaveAttribute("type", "password");
   });
 });
