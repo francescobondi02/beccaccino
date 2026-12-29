@@ -15,7 +15,10 @@ import NotFound from "./pages/NotFound";
 import "./styles/arcade.css";
 import "./styles/responsive.css";
 import "./styles/phone.css";
+import "./styles/install.css";
 import { OfflineNotice, RotateNotice } from "./components/Pwa";
+import InstallGuide from "./components/install/InstallGuide";
+import InstallBubble from "./components/install/InstallBubble";
 
 const GameRoom = lazy(() => import("./pages/GameRoom"));
 const GameTable = lazy(() => import("./pages/GameTable"));
@@ -139,6 +142,8 @@ const App = () => {
       <RotateNotice />
       <BrowserRouter>
         <AnimatedRoutes />
+        <InstallGuide />
+        <InstallBubble />
       </BrowserRouter>
     </QueryClientProvider>
   );

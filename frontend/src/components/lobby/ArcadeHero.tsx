@@ -1,9 +1,10 @@
 import { motion, useMotionValue, useSpring } from "framer-motion";
-import { ArrowDown, ArrowUpRight, Layers3 } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Download, Layers3 } from "lucide-react";
 import BeccaMark from "@/components/BeccaMark";
 import CardsIcon from "@/components/CardsIcon";
 import LandingCardArtwork from "@/components/lobby/LandingCardArtwork";
 import { useScreenBack } from "@/hooks/useScreenBack";
+import { isInstalledApp, openInstallGuide } from "@/lib/installGuide";
 
 // U+FE0E keeps iOS from rendering the asterisk as a green emoji.
 const STAR = "\u2733\uFE0E";
@@ -36,6 +37,11 @@ export default function ArcadeHero({ onPlay, motionStopped }: ArcadeHeroProps) {
               Come si gioca <ArrowUpRight size={18} aria-hidden="true" />
               <span className="sr-only">su Wikipedia (si apre in una nuova scheda)</span>
             </a>
+            {!isInstalledApp() && (
+              <button type="button" className="club-text-button" onClick={openInstallGuide} data-testid="hero-install-link">
+                Installa l'app <Download size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
           <div className="club-hero-note"><span className="club-people" aria-hidden="true"><i>G</i><i>L</i><i>M</i><i>Tu</i></span><span>4 giocatori. 2 squadre.<br /><strong>Un sacco di "ma le hai contate?"</strong></span></div>
         </motion.div>

@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useIsPresent } from "framer-motion";
-import { ChevronDown, ChevronLeft, User, LogOut, Trophy } from "lucide-react";
+import { ChevronDown, ChevronLeft, Download, User, LogOut, Trophy } from "lucide-react";
 import BeccaMark from "@/components/BeccaMark";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { parentPath } from "@/lib/navigation";
-import { InstallButton } from "@/components/Pwa";
+import { isInstalledApp, openInstallGuide } from "@/lib/installGuide";
 
 interface HeaderProps {
   onAuthenticate?: () => void;
@@ -84,7 +84,6 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
         </button>
 
         <div className="arcade-header-actions">
-        <InstallButton />
         {username ? (
           <div className="flex items-center gap-4">
             <DropdownMenu>
@@ -101,6 +100,9 @@ const Header = ({ onAuthenticate, onBeforeNavigate }: HeaderProps) => {
                 <ArcadeMenuItem icon={<User />} title="Profilo" description="Statistiche e partite" onSelect={() => void handleNavigate("/profile")} />
                 <ArcadeMenuItem icon={<Trophy />} title="Classifica" description="I migliori giocatori" onSelect={() => void handleNavigate("/leaderboard")} />
                 <DropdownMenuSeparator className="arcade-menu-separator" />
+                {!isInstalledApp() && (
+                  <ArcadeMenuItem icon={<Download />} title="Installa l'app" description="BECCA sulla tua Home" onSelect={openInstallGuide} />
+                )}
                 <ArcadeMenuItem icon={<LogOut />} title="Esci" description="Disconnetti l'account" onSelect={() => void handleLogout()} />
               </ArcadeMenuContent>
             </DropdownMenu>
