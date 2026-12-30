@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Loader2, Lock, Mail, User, type LucideIcon } from "lucide-react";
 import { apiPost } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import GoogleAppButton from "@/components/GoogleAppButton";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
@@ -63,6 +64,7 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const [linkPassword, setLinkPassword] = useState("");
 
   const complete = (data: AuthResponse, message: string) => {
@@ -83,7 +85,7 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
   const busy = isLoading || google.busy;
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) { google.cancelLink(); setLinkPassword(""); }
+    if (!next) { google.cancelLink(); setLinkPassword(""); setForgot(false); }
     onOpenChange(next);
   };
 
@@ -141,7 +143,22 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="auth-dialog max-w-md bg-card" data-testid="auth-dialog">
-        {google.pendingLink ? (
+        {forgot ? (
+          <>
+        <DialogHeader className="auth-dialog-head">
+          <DialogTitle className="text-center text-2xl">Password dimenticata?</DialogTitle>
+          <DialogDescription className="text-center">
+            Inserisci l'email del tuo account: ti mandiamo un link per sceglierne una nuova.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="auth-dialog-form mt-4"><ForgotPasswordForm initialEmail={email} /></div>
+        <div className="auth-dialog-switch mt-4 text-center text-sm">
+          <button type="button" onClick={() => setForgot(false)} className="text-primary hover:underline" data-testid="forgot-back">
+            Torna al login
+          </button>
+        </div>
+          </>
+        ) : google.pendingLink ? (
           <>
         <DialogHeader className="auth-dialog-head">
           <DialogTitle className="text-center text-2xl">Collega il tuo account</DialogTitle>
@@ -244,6 +261,14 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
             }
           />
 
+          {isLogin && (
+            <div className="-mt-2 text-right">
+              <button type="button" onClick={() => setForgot(true)} className="inline-flex min-h-[44px] items-center text-sm text-primary hover:underline" data-testid="forgot-link">
+                Password dimenticata?
+              </button>
+            </div>
+          )}
+
           <Button
             type="submit"
             variant="gradient"
@@ -277,6 +302,12 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
             </>
           )}
         </form>
+
+        {!isLogin && (
+          <p className="mt-3 text-center text-xs text-muted-foreground" data-testid="auth-privacy-note">
+            Registrandoti confermi di avere almeno 14 anni e di aver letto l'<a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">Informativa sulla privacy</a>.
+          </p>
+        )}
 
         <div className="auth-dialog-switch mt-4 text-center text-sm">
           <button

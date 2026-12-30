@@ -354,6 +354,8 @@ const Profile = () => {
 
           <NotificationsToggle />
 
+          <p className="arcade-legal-link"><Link to="/privacy">Informativa sulla privacy</Link></p>
+
           <details className="arcade-account-settings">
             <summary>Gestione account</summary>
             <Card className="mt-4 border-destructive/30">

@@ -50,9 +50,25 @@ model User {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt @default(now())
   deletedAt DateTime?                  // Set when the account is anonymized (soft delete)
+  passwordChangedAt DateTime?          // Sessions issued before this stop working (password reset)
 
   players   Player[]
   pushSubscriptions PushSubscription[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+// One-time password reset link. Only the SHA-256 of the token is stored, never the token itself.
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // Web Push endpoint of one browser install; deleted when the push service reports it gone.

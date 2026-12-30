@@ -745,3 +745,20 @@ html[data-ui="arcade"] [data-testid="player-hand"] .hand-card-scrub:not(.hand-ca
 /* The picked card stays lifted while the signals float above it, and the wave calms down so the two never collide. */
 html[data-ui="arcade"] [data-testid="player-hand"] .hand-card-selected { transform: translateY(-22px) scale(1.1); box-shadow: 0 0 0 3px hsl(var(--primary)), 0 0 22px 2px hsl(var(--primary) / .45), 0 18px 24px -8px hsl(260 45% 5% / .75); }
 @media (prefers-reduced-motion: reduce) { html[data-ui="arcade"] [data-testid="player-hand"] .circolo-card { transition: none !important; } }
+
+/* Legal pages */
+.legal-page { max-width: 760px; margin: 0 auto; padding: 110px 20px 64px; line-height: 1.7; }
+.legal-page h1 { margin-bottom: 8px; font-family: "Arial Black", "Avenir Next", sans-serif; font-size: clamp(28px, 6vw, 42px); font-style: italic; line-height: 1.1; letter-spacing: -.04em; }
+.legal-meta { margin-bottom: 20px; color: hsl(var(--muted-foreground)); font-size: 14px; }
+.legal-toc { display: grid; gap: 2px; margin-bottom: 28px; padding: 14px 18px; border: 1px solid hsl(var(--border)); border-radius: 14px; background: hsl(var(--card)); }
+.legal-toc a { padding-block: 4px; color: hsl(var(--primary)); font-size: 14px; }
+.legal-section { margin-top: 28px; scroll-margin-top: 96px; }
+.legal-section h2 { margin-bottom: 8px; font-size: 20px; font-weight: 900; }
+.legal-section p, .legal-section li { color: hsl(var(--foreground) / .88); font-size: 15px; }
+.legal-section p + p, .legal-section ul + p, .legal-section p + ul { margin-top: 10px; }
+.legal-section ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+.legal-section a { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
+.legal-section code { padding: 1px 6px; border-radius: 6px; background: hsl(var(--secondary)); font-size: 13px; }
+@media (max-width: 767px) { .legal-page { padding: calc(88px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)); } }
+.arcade-legal-link { margin-top: 16px; font-size: 13px; }
+.arcade-legal-link a { display: inline-flex; min-height: 44px; align-items: center; color: hsl(var(--muted-foreground)); text-decoration: underline; text-underline-offset: 3px; }

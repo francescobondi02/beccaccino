@@ -36,6 +36,25 @@ function parseOptionalEmail(email: unknown): string | null {
   return normalized;
 }
 
+export function parseForgotPassword(body: Body) {
+  const email = parseOptionalEmail(body?.email);
+  if (!email) throw badRequest("Email is required");
+  return { email };
+}
+
+export function parseResetPassword(body: Body) {
+  const token = body?.token;
+  const password = body?.password;
+  if (typeof token !== "string" || token.length < 20 || token.length > 200) {
+    throw badRequest("This link is invalid or has expired");
+  }
+  if (typeof password !== "string" || password.length < 6) {
+    throw badRequest("Password must be at least 6 characters");
+  }
+  if (password.length > 72) throw badRequest("Password must be at most 72 characters");
+  return { token, password };
+}
+
 // Web login is by email.
 export function parseLoginInput(body: Body) {
   const email = body?.email;

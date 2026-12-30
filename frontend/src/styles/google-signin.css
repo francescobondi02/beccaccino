@@ -21,3 +21,14 @@
   .app-login-card { gap: 10px; padding: 14px 18px 18px; }
   .app-login h1 { font-size: 24px; }
 }
+
+/* Forgot password: the confirmation after the request */
+.forgot-sent { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.forgot-sent p { margin: 0; line-height: 1.5; }
+.forgot-sent strong { overflow-wrap: anywhere; }
+.forgot-sent .forgot-hint { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.forgot-sent-icon { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid #17171b; border-radius: 18px; background: hsl(var(--primary)); color: #17171b; box-shadow: 3px 3px 0 hsl(var(--accent)); }
+.forgot-sent-icon svg { width: 28px; height: 28px; }
+.app-login-check { display: grid; place-items: center; width: 64px; height: 64px; border: 2px solid #17171b; border-radius: 20px; background: hsl(var(--primary)); color: #17171b; box-shadow: 4px 4px 0 hsl(var(--accent)); }
+.app-login-check svg { width: 34px; height: 34px; stroke-width: 3; }
+.app-login .app-login-form .text-destructive { margin: 0; }

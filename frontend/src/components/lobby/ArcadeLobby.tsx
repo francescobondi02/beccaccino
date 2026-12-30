@@ -1,4 +1,5 @@
 import { MotionConfig } from "framer-motion";
+import { Link } from "react-router-dom";
 import BeccaMark from "@/components/BeccaMark";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import CardsIcon from "@/components/CardsIcon";
@@ -23,7 +24,7 @@ export default function ArcadeLobby({ onPlay }: { onPlay: () => void }) {
             </section>
           </div>
         </main>
-        <footer className="club-footer"><span>BECCA <span>©</span> {new Date().getFullYear()}</span><span>IL BECCACCINO, DOVE VUOI TU.</span></footer>
+        <footer className="club-footer"><span>BECCA <span>©</span> {new Date().getFullYear()}</span><span>IL BECCACCINO, DOVE VUOI TU.</span><Link to="/privacy">Privacy</Link></footer>
       </div>
     </MotionConfig>
   );

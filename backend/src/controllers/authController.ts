@@ -1,15 +1,18 @@
 import { Request, Response } from "express";
 import { clearAuthCookie, setAuthCookie } from "../http/authCookie";
 import {
+  parseForgotPassword,
   parseGoogleLink,
   parseGoogleLogin,
   parseLoginInput,
   parseNativeLoginInput,
   parseRegistrationInput,
+  parseResetPassword,
 } from "../http/input/users";
 import { verifyGoogleCredential } from "../services/googleIdentity";
 import { linkGoogleAccount, loginUser, loginWithGoogle, registerUser } from "../services/userAuth";
 import { generateToken } from "../utils/jwt";
+import { requestPasswordReset, resetPassword } from "../services/passwordReset";
 
 export const register = async (req: Request, res: Response) => {
   const user = await registerUser(parseRegistrationInput(req.body, { requireEmail: true }));
@@ -56,4 +59,17 @@ export const nativeLogin = async (req: Request, res: Response) =>
 export const logout = async (_req: Request, res: Response) => {
   clearAuthCookie(res);
   return res.status(200).json({ message: "Logged out successfully" });
+};
+
+// The answer never says whether the email has an account; the mail goes out after the response.
+export const forgotPassword = (req: Request, res: Response) => {
+  const { email } = parseForgotPassword(req.body);
+  void requestPasswordReset(email).catch((error: unknown) => req.log.error({ err: error }, "password_reset_request_failed"));
+  return res.status(202).json({ status: "sent" });
+};
+
+export const resetPasswordWithToken = async (req: Request, res: Response) => {
+  const { token, password } = parseResetPassword(req.body);
+  await resetPassword(token, password);
+  return res.status(200).json({ status: "reset" });
 };

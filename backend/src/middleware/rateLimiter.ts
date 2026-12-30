@@ -114,6 +114,13 @@ export const loginIpRateLimiter = rateLimiter({ ...authLimit, maxRequests: 60 })
 // Linking Google to a password account is a password check: 10 attempts per minute per IP.
 export const googleLinkRateLimiter = rateLimiter(authLimit);
 
+// Reset emails cost money and can be used to pester someone: 5 per 10 minutes per IP.
+export const forgotPasswordRateLimiter = rateLimiter({
+  windowMs: 10 * 60_000,
+  maxRequests: 5,
+  message: "Too many requests, please try again in a few minutes",
+});
+
 export const loginRateLimiter = rateLimiter({ ...authLimit, key: usernameAndIp });
 
 // General API: 100 requests per minute
