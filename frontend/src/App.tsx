@@ -27,6 +27,7 @@ const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Practice = lazy(() => import("./pages/Practice"));
 const LobbyPage = lazy(() => import("./pages/LobbyPage"));
 const GoogleCallback = lazy(() => import("./pages/GoogleCallback"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 
 // The free-tier backend can need about a minute to wake: retry server and network
 // failures patiently, but never a 4xx answer.
@@ -55,7 +56,9 @@ const OFFSCREEN = {
   sheet: { y: "100%" },
   fade: { opacity: 0, y: 28 },
 } as const;
-const timing = (ctx: Ctx) => (ctx.instant ? { duration: 0 } : SPRING);
+// The table does not slide: the old screen fades out, then the table fades up, so the two never show at once.
+const FADE = { duration: 0.18, ease: "easeOut" } as const;
+const timing = (ctx: Ctx) => (ctx.instant ? { duration: 0 } : ctx.kind === "fade" ? FADE : SPRING);
 
 const screen = {
   initial: (ctx: Ctx) => ({ ...(ctx.back ? AWAY[ctx.kind] : OFFSCREEN[ctx.kind]), zIndex: ctx.back ? 1 : 3 }),
@@ -95,7 +98,7 @@ function AnimatedRoutes() {
     <MotionConfig reducedMotion="user">
       <motion.div style={{ x: dragX }}>
         <AnimatePresence
-          mode="popLayout"
+          mode={ctx.kind === "fade" ? "wait" : "popLayout"}
           initial={false}
           custom={ctx}
           onExitComplete={() => window.scrollTo({ top: 0, left: 0, behavior: "instant" })}
@@ -122,6 +125,7 @@ function AnimatedRoutes() {
                 <Route path="/leaderboard" element={<Leaderboard />} />
                 <Route path="/practice" element={<Practice />} />
                 <Route path="/auth/google" element={<GoogleCallback />} />
+                <Route path="/privacy" element={<Privacy />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

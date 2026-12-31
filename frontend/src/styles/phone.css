@@ -254,7 +254,7 @@
 @media (prefers-reduced-motion: reduce) { .arcade-drop-zone { animation: none; } }
 
 /* A screen is an opaque card, so the stack reads like the native one while pages overlap. */
-.screen { min-height: 100dvh; background: hsl(var(--background)); }
+.screen { position: relative; min-height: 100dvh; background: hsl(var(--background)); }
 .screen[data-kind="push"] { box-shadow: -18px 0 40px hsl(240 15% 4% / .55); }
 .screen[data-kind="sheet"] { box-shadow: 0 -18px 40px hsl(240 15% 4% / .55); }
 

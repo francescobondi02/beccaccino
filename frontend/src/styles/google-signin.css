@@ -21,3 +21,34 @@
   .app-login-card { gap: 10px; padding: 14px 18px 18px; }
   .app-login h1 { font-size: 24px; }
 }
+
+/* Forgot password: the confirmation after the request */
+.forgot-sent { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.forgot-sent p { margin: 0; line-height: 1.5; }
+.forgot-sent strong { overflow-wrap: anywhere; }
+.forgot-sent .forgot-hint { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.forgot-sent-icon { display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid #17171b; border-radius: 18px; background: hsl(var(--primary)); color: #17171b; box-shadow: 3px 3px 0 hsl(var(--accent)); }
+.forgot-sent-icon svg { width: 28px; height: 28px; }
+.app-login-check { display: grid; place-items: center; width: 64px; height: 64px; border: 2px solid #17171b; border-radius: 20px; background: hsl(var(--primary)); color: #17171b; box-shadow: 4px 4px 0 hsl(var(--accent)); }
+.app-login-check svg { width: 34px; height: 34px; stroke-width: 3; }
+.app-login .app-login-form .text-destructive { margin: 0; }
+
+/* Password reset inside the login dialog: step bar, code cells, step change */
+.reset-steps { display: flex; gap: 6px; margin: 16px 0 4px; padding: 0; list-style: none; }
+.reset-steps li { flex: 1; height: 5px; border-radius: 999px; background: hsl(var(--border)); transition: background-color 250ms; }
+.reset-steps li[data-done] { background: hsl(var(--primary)); }
+.reset-step { margin-top: 18px; animation: reset-step-in 260ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes reset-step-in { from { opacity: 0; transform: translateX(18px); } }
+.otp { position: relative; margin-inline: auto; max-width: 340px; cursor: text; }
+.otp-native { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border: 0; background: transparent; color: transparent; caret-color: transparent; font-size: 16px; opacity: .01; }
+.otp-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.otp-cell { display: grid; place-items: center; aspect-ratio: 5 / 6; border: 2px solid hsl(240 15% 8%); border-radius: 14px; background: hsl(var(--secondary)); box-shadow: 2px 3px 0 hsl(240 15% 6%); color: hsl(var(--foreground)); font-family: "Arial Black", "Avenir Next", sans-serif; font-size: 26px; font-weight: 900; transition: border-color 140ms, background-color 140ms, transform 140ms; }
+.otp-cell[data-filled] { border-color: hsl(var(--primary) / .7); background: hsl(var(--primary) / .12); color: hsl(var(--primary)); animation: otp-pop 160ms ease-out; }
+.otp-cell[data-active] { border-color: hsl(var(--primary)); box-shadow: 0 0 0 3px hsl(var(--primary) / .3), 2px 3px 0 hsl(240 15% 6%); }
+.otp-cell[data-active]:not([data-filled])::after { content: ""; width: 2px; height: 28px; background: hsl(var(--primary)); animation: otp-caret 1s steps(1) infinite; }
+.otp[data-invalid] .otp-cells { animation: otp-shake 360ms; }
+.otp[data-invalid] .otp-cell { border-color: hsl(var(--destructive)); }
+@keyframes otp-pop { from { transform: scale(.85); } }
+@keyframes otp-caret { 50% { opacity: 0; } }
+@keyframes otp-shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .reset-step, .otp-cell, .otp[data-invalid] .otp-cells, .otp-cell[data-active]:not([data-filled])::after { animation: none; } }

@@ -18,7 +18,8 @@ export const generateToken = (payload: JwtPayload): string => {
   });
 };
 
-export const verifyToken = (token: string): JwtPayload | null => {
+// The claims of a valid token, with the second it was issued at.
+export const verifyTokenClaims = (token: string): (JwtPayload & { issuedAt: number }) | null => {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     if (
@@ -27,12 +28,18 @@ export const verifyToken = (token: string): JwtPayload | null => {
       !Number.isInteger(decoded.userId) ||
       decoded.userId < 1 ||
       typeof decoded.username !== "string" ||
-      decoded.username.length === 0
+      decoded.username.length === 0 ||
+      typeof decoded.iat !== "number"
     ) {
       return null;
     }
-    return { userId: decoded.userId, username: decoded.username };
+    return { userId: decoded.userId, username: decoded.username, issuedAt: decoded.iat };
   } catch {
     return null;
   }
+};
+
+export const verifyToken = (token: string): JwtPayload | null => {
+  const claims = verifyTokenClaims(token);
+  return claims && { userId: claims.userId, username: claims.username };
 };

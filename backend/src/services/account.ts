@@ -52,6 +52,7 @@ export async function deleteAccount(userId: number): Promise<void> {
     },
   });
   await prisma.pushSubscription.deleteMany({ where: { userId } });
+  await prisma.passwordResetToken.deleteMany({ where: { userId } });
   const anonToken = randomUUID();
   await prisma.user.update({
     where: { id: userId },
