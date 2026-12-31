@@ -2,9 +2,6 @@ import { logger } from "../logger";
 
 export type Mail = { to: string; subject: string; text: string; html: string };
 
-// Where the website lives: the base of the links sent by email.
-export const appOrigin = () => (process.env.APP_ORIGIN ?? "http://localhost:8081").replace(/\/+$/, "");
-
 const mailConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 
 // Sends through Resend's HTTP API. Without credentials (local work, tests) the message is only logged.

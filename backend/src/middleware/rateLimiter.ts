@@ -121,6 +121,13 @@ export const forgotPasswordRateLimiter = rateLimiter({
   message: "Too many requests, please try again in a few minutes",
 });
 
+// Guessing the 6 digit code: 10 tries per 10 minutes per IP (each code also allows only 5 guesses).
+export const resetCodeRateLimiter = rateLimiter({
+  windowMs: 10 * 60_000,
+  maxRequests: 10,
+  message: "Too many attempts, please try again in a few minutes",
+});
+
 export const loginRateLimiter = rateLimiter({ ...authLimit, key: usernameAndIp });
 
 // General API: 100 requests per minute

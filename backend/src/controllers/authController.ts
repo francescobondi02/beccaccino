@@ -8,11 +8,12 @@ import {
   parseNativeLoginInput,
   parseRegistrationInput,
   parseResetPassword,
+  parseVerifyResetCode,
 } from "../http/input/users";
 import { verifyGoogleCredential } from "../services/googleIdentity";
 import { linkGoogleAccount, loginUser, loginWithGoogle, registerUser } from "../services/userAuth";
 import { generateToken } from "../utils/jwt";
-import { requestPasswordReset, resetPassword } from "../services/passwordReset";
+import { requestPasswordReset, resetPassword, verifyResetCode } from "../services/passwordReset";
 
 export const register = async (req: Request, res: Response) => {
   const user = await registerUser(parseRegistrationInput(req.body, { requireEmail: true }));
@@ -68,8 +69,15 @@ export const forgotPassword = (req: Request, res: Response) => {
   return res.status(202).json({ status: "sent" });
 };
 
-export const resetPasswordWithToken = async (req: Request, res: Response) => {
-  const { token, password } = parseResetPassword(req.body);
-  await resetPassword(token, password);
-  return res.status(200).json({ status: "reset" });
+export const verifyResetCodeRequest = async (req: Request, res: Response) => {
+  const { email, code } = parseVerifyResetCode(req.body);
+  return res.status(200).json({ ticket: await verifyResetCode(email, code) });
+};
+
+// Proving control of the email also signs the person in; every older session is ended.
+export const resetPasswordWithTicket = async (req: Request, res: Response) => {
+  const { ticket, password } = parseResetPassword(req.body);
+  const user = await resetPassword(ticket, password);
+  setAuthCookie(res, user);
+  return res.status(200).json(user);
 };

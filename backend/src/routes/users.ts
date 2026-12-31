@@ -8,7 +8,8 @@ import {
   googleLogin,
   googleLink,
   forgotPassword,
-  resetPasswordWithToken,
+  verifyResetCodeRequest,
+  resetPasswordWithTicket,
   logout,
 } from "../controllers/authController";
 import {
@@ -23,6 +24,7 @@ import {
 import { authenticateToken } from "../middleware/auth";
 import {
   forgotPasswordRateLimiter,
+  resetCodeRateLimiter,
   generalRateLimiter,
   googleLinkRateLimiter,
   loginIpRateLimiter,
@@ -39,7 +41,8 @@ router.post("/native/login", loginIpRateLimiter, loginRateLimiter, nativeLogin);
 router.post("/google", loginIpRateLimiter, googleLogin);
 router.post("/google/link", loginIpRateLimiter, googleLinkRateLimiter, googleLink);
 router.post("/forgot-password", forgotPasswordRateLimiter, forgotPassword);
-router.post("/reset-password", loginIpRateLimiter, resetPasswordWithToken);
+router.post("/reset-password/verify", resetCodeRateLimiter, verifyResetCodeRequest);
+router.post("/reset-password", loginIpRateLimiter, resetPasswordWithTicket);
 router.post("/logout", logout); // Always clears the cookie, even for a dead session
 router.get("/me", authenticateToken, getCurrentUser);
 router.get("/me/stats", authenticateToken, getUserStats);

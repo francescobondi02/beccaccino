@@ -57,12 +57,15 @@ model User {
   passwordResetTokens PasswordResetToken[]
 }
 
-// One-time password reset link. Only the SHA-256 of the token is stored, never the token itself.
+// Password reset in two steps. First a 6 digit code sent by email, stored only as an HMAC and with a cap on wrong
+// guesses; once it is right the code is dropped and a ticket (stored as a hash) lets the person set the password.
 model PasswordResetToken {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  tokenHash String   @unique
-  expiresAt DateTime
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  codeHash   String?
+  attempts   Int      @default(0)
+  ticketHash String?  @unique
+  expiresAt  DateTime
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -27,7 +27,6 @@ const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Practice = lazy(() => import("./pages/Practice"));
 const LobbyPage = lazy(() => import("./pages/LobbyPage"));
 const GoogleCallback = lazy(() => import("./pages/GoogleCallback"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 
 // The free-tier backend can need about a minute to wake: retry server and network
@@ -124,7 +123,6 @@ function AnimatedRoutes() {
                 <Route path="/leaderboard" element={<Leaderboard />} />
                 <Route path="/practice" element={<Practice />} />
                 <Route path="/auth/google" element={<GoogleCallback />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>

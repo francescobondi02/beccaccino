@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { Eye, EyeOff, Loader2, Lock, Mail, User, type LucideIcon } from "lucide-react";
 import { apiPost } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
+import PasswordResetFlow from "@/components/auth/PasswordResetFlow";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import GoogleAppButton from "@/components/GoogleAppButton";
 import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
@@ -144,20 +144,11 @@ const AuthDialog = ({ open, onOpenChange, onAuthenticated }: AuthDialogProps) =>
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="auth-dialog max-w-md bg-card" data-testid="auth-dialog">
         {forgot ? (
-          <>
-        <DialogHeader className="auth-dialog-head">
-          <DialogTitle className="text-center text-2xl">Password dimenticata?</DialogTitle>
-          <DialogDescription className="text-center">
-            Inserisci l'email del tuo account: ti mandiamo un link per sceglierne una nuova.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="auth-dialog-form mt-4"><ForgotPasswordForm initialEmail={email} /></div>
-        <div className="auth-dialog-switch mt-4 text-center text-sm">
-          <button type="button" onClick={() => setForgot(false)} className="text-primary hover:underline" data-testid="forgot-back">
-            Torna al login
-          </button>
-        </div>
-          </>
+          <PasswordResetFlow
+            initialEmail={email}
+            onBack={() => setForgot(false)}
+            onSignedIn={(user) => { setForgot(false); complete(user, "Password aggiornata: sei dentro!"); }}
+          />
         ) : google.pendingLink ? (
           <>
         <DialogHeader className="auth-dialog-head">

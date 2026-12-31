@@ -25,7 +25,7 @@ for (const key of REQUIRED_ENV) {
 }
 
 if (process.env.NODE_ENV === "production") {
-  for (const key of ["APP_ORIGIN", "RESEND_API_KEY", "MAIL_FROM"]) {
+  for (const key of ["RESEND_API_KEY", "MAIL_FROM"]) {
     if (!process.env[key]) logger.error({ envVar: key }, "password_reset_mail_env_missing");
   }
 }

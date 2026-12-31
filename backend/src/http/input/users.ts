@@ -42,17 +42,23 @@ export function parseForgotPassword(body: Body) {
   return { email };
 }
 
+export function parseVerifyResetCode(body: Body) {
+  const code = body?.code;
+  if (typeof code !== "string" || !/^\d{6}$/.test(code)) throw badRequest("This code is invalid or has expired");
+  return { ...parseForgotPassword(body), code };
+}
+
 export function parseResetPassword(body: Body) {
-  const token = body?.token;
+  const ticket = body?.ticket;
   const password = body?.password;
-  if (typeof token !== "string" || token.length < 20 || token.length > 200) {
-    throw badRequest("This link is invalid or has expired");
+  if (typeof ticket !== "string" || ticket.length < 20 || ticket.length > 200) {
+    throw badRequest("This session has expired, start again");
   }
   if (typeof password !== "string" || password.length < 6) {
     throw badRequest("Password must be at least 6 characters");
   }
   if (password.length > 72) throw badRequest("Password must be at most 72 characters");
-  return { token, password };
+  return { ticket, password };
 }
 
 // Web login is by email.
