@@ -56,7 +56,9 @@ const OFFSCREEN = {
   sheet: { y: "100%" },
   fade: { opacity: 0, y: 28 },
 } as const;
-const timing = (ctx: Ctx) => (ctx.instant ? { duration: 0 } : SPRING);
+// The table does not slide: the old screen fades out, then the table fades up, so the two never show at once.
+const FADE = { duration: 0.18, ease: "easeOut" } as const;
+const timing = (ctx: Ctx) => (ctx.instant ? { duration: 0 } : ctx.kind === "fade" ? FADE : SPRING);
 
 const screen = {
   initial: (ctx: Ctx) => ({ ...(ctx.back ? AWAY[ctx.kind] : OFFSCREEN[ctx.kind]), zIndex: ctx.back ? 1 : 3 }),
@@ -96,7 +98,7 @@ function AnimatedRoutes() {
     <MotionConfig reducedMotion="user">
       <motion.div style={{ x: dragX }}>
         <AnimatePresence
-          mode="popLayout"
+          mode={ctx.kind === "fade" ? "wait" : "popLayout"}
           initial={false}
           custom={ctx}
           onExitComplete={() => window.scrollTo({ top: 0, left: 0, behavior: "instant" })}
