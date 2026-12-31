@@ -4,6 +4,7 @@ import { badRequest } from "../http/errors";
 import { logger } from "../logger";
 import { hashPassword } from "../utils/password";
 import { sendMail } from "./mailer";
+import { resetMail } from "./resetMail";
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const TICKET_TTL_MS = 10 * 60 * 1000;
@@ -15,30 +16,6 @@ const secret = () => process.env.JWT_SECRET as string;
 const codeHash = (userId: number, code: string) => createHmac("sha256", secret()).update(`${userId}:${code}`).digest("hex");
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 const sameHash = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-
-// The code sits on its own line and in the subject, with the words "codice di verifica" next to it: that is what the
-// code suggestions of Apple Mail and Gmail look for.
-function resetMail(code: string) {
-  const text = [
-    `Il tuo codice di verifica BECCA è ${code}`,
-    "",
-    "Inseriscilo nell'app per scegliere una nuova password. Vale 10 minuti.",
-    "Non condividerlo con nessuno: BECCA non ti chiederà mai questo codice.",
-    "",
-    "Se non l'hai richiesto tu, ignora questa email: la tua password resta quella di prima.",
-  ].join("\n");
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>Codice di verifica BECCA</title></head>
-<body style="margin:0;padding:0;background:#101014">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">Il tuo codice di verifica BECCA è ${code}</div>
-<div style="font-family:Arial,Helvetica,sans-serif;max-width:460px;margin:0 auto;padding:28px 24px;background:#101014;color:#f4f2fa">
-<p style="margin:0 0 20px;font-size:26px;font-weight:900;font-style:italic;letter-spacing:-1px">BECCA</p>
-<p style="margin:0 0 16px;font-size:16px;line-height:1.5">Il tuo codice di verifica è:</p>
-<p style="margin:0 0 20px;padding:18px 0;text-align:center;background:#d9ff43;color:#101014;border-radius:14px;font-size:38px;font-weight:900;letter-spacing:8px;font-family:'Courier New',monospace">${code}</p>
-<p style="margin:0 0 8px;font-size:15px;line-height:1.5">Inseriscilo nell'app per scegliere una nuova password. Vale 10 minuti.</p>
-<p style="margin:0 0 20px;font-size:13px;line-height:1.5;color:#b9b4c9">Non condividerlo con nessuno: BECCA non ti chiederà mai questo codice. Se non l'hai richiesto tu, ignora questa email: la tua password resta quella di prima.</p>
-</div></body></html>`;
-  return { subject: `${code} è il tuo codice di verifica BECCA`, text, html };
-}
 
 const findUser = (email: string) =>
   prisma.user.findFirst({

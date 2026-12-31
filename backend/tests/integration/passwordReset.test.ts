@@ -34,7 +34,7 @@ describe("Password reset with a code", () => {
     expect(code).toMatch(/^\d{6}$/);
     expect(mail.subject).toContain("codice di verifica");
     expect(mail.text).toContain(`Il tuo codice di verifica BECCA è ${code}`);
-    expect(mail.html).toContain(`>${code}</p>`);
+    expect(mail.html).toContain(`>${code}</td>`);
 
     const ticket = (await verify("alice@example.com", code)).body.ticket;
     expect(ticket).toBeDefined();

@@ -50,6 +50,7 @@ Render, backend:
 | `GAME_WIN_POINTS` | Optional, default 41. Read at startup; applies to every game after a restart. |
 | `TURN_TIMEOUT_SECONDS`, `BRISCOLA_TIMEOUT_SECONDS` | Optional, defaults 60 and 90. |
 | `BOT_THINK_DELAY_MS` | Optional, default 1000. |
+| `APP_ORIGIN` | Optional. Public origin of the website, for example `https://becca.example`. The reset email loads its logo from `<origin>/icons/pwa-192.png`; without it the mail shows the wordmark only. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Resend API key and the verified sender, for example `BECCA <no-reply@becca.example>`. Without them no reset email is sent (production logs `mail_not_configured`; local work logs the link instead). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push keys for "è il tuo turno" notifications. Generate once with `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` is `mailto:you@example.com`. Without the keys, notifications are off. Changing the keys invalidates every saved subscription. |
 | `GOOGLE_CLIENT_ID` | Google OAuth client id (Web application) for "Continua con Google". Unset turns Google sign-in off. Set the same value as `VITE_GOOGLE_CLIENT_ID` on Vercel and redeploy the website, since Vite reads it at build time. |
